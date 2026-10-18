@@ -12,6 +12,12 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
+ * LEGACY — Manual UPI is no longer offered at checkout (UPI is paid through
+ * Razorpay Checkout; PlaceOrderRequest/CheckoutService reject `manual_upi`).
+ * Kept so customers with an EXISTING manual_upi order — who may already have
+ * paid — can still submit or resubmit their UTR reference and view their
+ * proof. Do not remove while such orders can still be pending.
+ *
  * The page manual_upi-method orders land on after checkout, and return to
  * in order to resubmit proof after a rejection. Every action re-checks
  * order ownership the same way RazorpayPaymentController/OrderController

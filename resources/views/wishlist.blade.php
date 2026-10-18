@@ -255,6 +255,4 @@
     <script src="{{ asset('lib/js/bvselect.js') }}"></script>
     <script src="{{ asset('lib/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ admin_asset('js/main.js') }}"></script>
-  </body>
-</html>
 </x-layouts.app>

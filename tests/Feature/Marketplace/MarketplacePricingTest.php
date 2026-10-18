@@ -575,6 +575,8 @@ class MarketplacePricingTest extends TestCase
             $this->offer($p, 'amazon', ['selling_price' => 200 + $i]);
         };
         $measure = function () {
+            // Same cache state for both loads (the Shop sidebar caches its sale-product ids for 5 minutes).
+            \Illuminate\Support\Facades\Cache::flush();
             $count = 0;
             $listener = function ($query) use (&$count) {
                 if (str_contains($query->sql, 'product_marketplace_prices')) {

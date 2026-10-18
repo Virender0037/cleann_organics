@@ -6,9 +6,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One generic homepage slider item. `section` picks the slider: 'hero'
- * (main slideshow) or 'benefit' (the trust strip under it). Future homepage
- * sliders reuse this table with a new section value.
+ * One generic storefront banner item. `section` picks where it shows: 'hero'
+ * (main homepage slideshow), 'benefit' (the trust strip under it) or
+ * 'shop_promo' (the Shop sidebar promo image — first active one only). Future
+ * banners/sliders reuse this table with a new section value.
  */
 class HomeBanner extends Model
 {
@@ -16,12 +17,18 @@ class HomeBanner extends Model
 
     public const SECTION_BENEFIT = 'benefit';
 
-    public const SECTIONS = [self::SECTION_HERO, self::SECTION_BENEFIT];
+    public const SECTION_SHOP_PROMO = 'shop_promo';
+
+    public const SECTIONS = [self::SECTION_HERO, self::SECTION_BENEFIT, self::SECTION_SHOP_PROMO];
 
     public const SECTION_LABELS = [
         self::SECTION_HERO => 'Hero Slides',
         self::SECTION_BENEFIT => 'Benefits Strip',
+        self::SECTION_SHOP_PROMO => 'Shop Promo Banner',
     ];
+
+    /** Sections whose items are pictures first (an image is required). */
+    public const IMAGE_SECTIONS = [self::SECTION_HERO, self::SECTION_SHOP_PROMO];
 
     public const LINK_TYPES = ['url', 'product', 'category', 'tag', 'none'];
 

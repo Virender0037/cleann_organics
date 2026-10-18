@@ -189,7 +189,7 @@
                   >Return to Shop</a
                 >
                 @if ($lines->isNotEmpty())
-                  <form action="{{ route('cart.clear') }}" method="POST" data-cart-form="clear" style="display:inline;">
+                  <form action="{{ route('cart.clear') }}" method="POST" data-cart-form="clear" style="display:inline;" onsubmit="return confirm('Remove every item from your cart?');">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="button button--md button--disable update">Clear Cart</button>
@@ -305,7 +305,7 @@
                   class="button button--md button--disable shop"
                   >Return to Shop</a
                 >
-                <form action="{{ route('cart.clear') }}" method="POST" data-cart-form="clear" style="display:inline;">
+                <form action="{{ route('cart.clear') }}" method="POST" data-cart-form="clear" style="display:inline;" onsubmit="return confirm('Remove every item from your cart?');">
                   @csrf
                   @method('DELETE')
                   <button type="submit" class="button button--md button--disable update">Clear Cart</button>
@@ -350,7 +350,7 @@
               <div class="bill-card__content">
                 <div class="bill-card__header">
                   <h2 class="bill-card__header-title font-body--xxl-500">
-                    Order Summery
+                    Order Summary
                   </h2>
                 </div>
                 <div class="bill-card__body">
@@ -417,6 +417,4 @@
     <script src="{{ asset('lib/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ admin_asset('js/main.js') }}"></script>
     <script src="{{ admin_asset('js/cart.js') }}"></script>
-  </body>
-</html>
 </x-layouts.app>

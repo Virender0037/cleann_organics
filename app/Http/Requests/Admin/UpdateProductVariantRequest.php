@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Admin\Concerns\ValidatesComparisonPrice;
 use App\Http\Requests\Admin\Concerns\ValidatesVariantMediaLimits;
 use App\Models\ProductVariant;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -11,6 +12,7 @@ use Illuminate\Validation\Validator;
 
 class UpdateProductVariantRequest extends FormRequest
 {
+    use ValidatesComparisonPrice;
     use ValidatesVariantMediaLimits;
 
     /**
@@ -20,7 +22,7 @@ class UpdateProductVariantRequest extends FormRequest
      */
     public function rules(): array
     {
-        return array_merge($this->variantMediaRules(), [
+        return array_merge($this->variantMediaRules(), $this->comparisonPriceRules(), [
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'variant_name' => ['nullable', 'string', 'max:255'],
             'sku' => ['nullable', 'string', 'max:255', Rule::unique(ProductVariant::class)->ignore($this->route('variant'))],
@@ -52,5 +54,6 @@ class UpdateProductVariantRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $this->withValidatorMediaLimits($validator, $this->route('variant'));
+        $this->withValidatorComparisonPrice($validator);
     }
 }

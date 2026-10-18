@@ -362,12 +362,14 @@ class ProductReviewTest extends TestCase
         $review = ProductReview::create(['user_id' => User::factory()->create()->id, 'product_id' => $product->id, 'rating' => 5, 'review' => 'Great produce overall', 'status' => 'pending']);
 
         // Still pending: doesn't count yet.
-        $this->get('/products/'.$product->slug)->assertSee('0 Reviews');
+        $this->get('/products/'.$product->slug)->assertSee('No reviews yet')->assertDontSee('rating-badge__count', false);
 
         // Admin approves it — the live calculation must reflect this
         // immediately, with no separate "recalculate" step required.
         $review->update(['status' => 'approved']);
 
-        $this->get('/products/'.$product->slug)->assertSee('1 Review')->assertDontSee('99 Review');
+        $this->get('/products/'.$product->slug)
+            ->assertSee('<span class="rating-badge__count" aria-hidden="true">1</span>', false)
+            ->assertDontSee('>99<', false);
     }
 }

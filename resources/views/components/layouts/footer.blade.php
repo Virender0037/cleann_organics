@@ -5,9 +5,11 @@
                 <!-- Brand information-->
                 <div class="col-lg-4">
                     <div class="footer__brand-info">
-                        <div class="footer__brand-info-logo">
+                        @php($footerLogo = \App\Support\SiteImages::footerLogo($generalSettings))
+                        {{-- A dedicated footer logo is made for the dark footer; the shared logo is dark artwork, so it gets a light card. --}}
+                        <div @class(['footer__brand-info-logo', 'footer__brand-info-logo--own' => $footerLogo['dedicated']])>
                             <a href="{{ route('home') }}" aria-label="{{ $generalSettings['site_name'] ?? 'Cleann Organics' }} — Home">
-                            <img src="{{ storage_image_url($generalSettings['logo'] ?? null, asset('images/vertical-logo.jpeg')) }}"
+                            <img src="{{ $footerLogo['url'] }}"
                             alt="{{ $generalSettings['site_name'] ?? 'Cleann Organics' }}"
                             style="max-width:min(240px,100%);max-height:72px;">
                             </a>

@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -275,5 +276,145 @@ class RazorpayWebhookTest extends TestCase
         $this->postWebhook($this->capturedEvent('order_amt_sig', 'pay_amt_sig', 10000), 'wrong_secret')->assertStatus(400);
 
         $this->assertSame('pending', $order->fresh()->payment_status);
+    }
+
+    public function test_order_paid_event_marks_order_paid(): void
+    {
+        $order = $this->orderWithRazorpayPayment('order_op1');
+
+        $this->postWebhook([
+            'event' => 'order.paid',
+            'payload' => [
+                'payment' => ['entity' => ['id' => 'pay_op1', 'order_id' => 'order_op1', 'status' => 'captured', 'amount' => 10000, 'currency' => 'INR', 'method' => 'upi']],
+                'order' => ['entity' => ['id' => 'order_op1', 'amount' => 10000, 'amount_paid' => 10000, 'currency' => 'INR', 'status' => 'paid']],
+            ],
+        ])->assertOk();
+
+        $order->refresh();
+        $this->assertSame('paid', $order->payment_status);
+        $this->assertSame('confirmed', $order->order_status);
+        $this->assertSame('pay_op1', $order->payment->gateway_payment_id);
+        $this->assertSame('order.paid', $order->payment->meta['event']);
+    }
+
+    public function test_order_paid_event_with_a_wrong_amount_is_not_marked_paid(): void
+    {
+        $order = $this->orderWithRazorpayPayment('order_op2');
+
+        $this->postWebhook([
+            'event' => 'order.paid',
+            'payload' => [
+                'payment' => ['entity' => ['id' => 'pay_op2', 'order_id' => 'order_op2', 'status' => 'captured', 'amount' => 500, 'currency' => 'INR']],
+                'order' => ['entity' => ['id' => 'order_op2', 'amount_paid' => 500, 'currency' => 'INR', 'status' => 'paid']],
+            ],
+        ])->assertOk();
+
+        $this->assertSame('pending', $order->fresh()->payment_status);
+    }
+
+    public function test_a_different_captured_payment_for_a_paid_order_is_logged_and_recorded_but_changes_nothing(): void
+    {
+        $order = $this->orderWithRazorpayPayment('order_dupcap');
+        $this->postWebhook($this->capturedEvent('order_dupcap', 'pay_original'))->assertOk();
+        $paidBefore = $order->fresh()->payment;
+
+        Log::spy();
+
+        $this->postWebhook($this->capturedEvent('order_dupcap', 'pay_extra'))->assertOk();
+        // A redelivery of the same extra payment is not listed twice.
+        $this->postWebhook($this->capturedEvent('order_dupcap', 'pay_extra'))->assertOk();
+
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn ($message, $context = []) => $message === 'razorpay.duplicate_capture'
+                && $context['order_id'] === $order->id
+                && $context['paid_gateway_payment_id'] === 'pay_original'
+                && $context['duplicate_gateway_payment_id'] === 'pay_extra'
+                && $context['amount_paise'] === 10000)
+            ->once();
+
+        $payment = $order->fresh()->payment;
+        $this->assertSame('paid', $payment->status);
+        $this->assertSame('pay_original', $payment->gateway_payment_id);
+        $this->assertSame('pay_original', $payment->transaction_id);
+        $this->assertTrue($paidBefore->paid_at->equalTo($payment->paid_at));
+        $this->assertCount(1, $payment->meta['duplicate_captures']);
+        $this->assertSame('pay_extra', $payment->meta['duplicate_captures'][0]['gateway_payment_id']);
+        $this->assertSame(10000, $payment->meta['duplicate_captures'][0]['amount_paise']);
+
+        // Shown to the admin for a refund review.
+        $admin = User::factory()->create(['role' => 'superadmin']);
+        $this->actingAs($admin)->get(route('admin.sales.payments.show', $payment))
+            ->assertOk()
+            ->assertSee('Duplicate payment')
+            ->assertSee('pay_extra');
+    }
+
+    public function test_redelivery_of_the_same_capture_is_not_treated_as_a_duplicate(): void
+    {
+        $order = $this->orderWithRazorpayPayment('order_same');
+        $this->postWebhook($this->capturedEvent('order_same', 'pay_same'))->assertOk();
+        $this->postWebhook($this->capturedEvent('order_same', 'pay_same'))->assertOk();
+
+        $this->assertArrayNotHasKey('duplicate_captures', $order->fresh()->payment->meta ?? []);
+    }
+
+    public function test_webhook_does_not_store_customer_pii_in_payment_meta(): void
+    {
+        $order = $this->orderWithRazorpayPayment('order_pii');
+
+        $this->postWebhook([
+            'event' => 'payment.captured',
+            'created_at' => 1760000000,
+            'payload' => ['payment' => ['entity' => [
+                'id' => 'pay_pii',
+                'order_id' => 'order_pii',
+                'status' => 'captured',
+                'method' => 'upi',
+                'amount' => 10000,
+                'currency' => 'INR',
+                'email' => 'jane@example.test',
+                'contact' => '+919876543210',
+                'vpa' => 'jane@okbank',
+                'notes' => ['address' => '221B Baker Street'],
+                'card' => ['last4' => '4242'],
+                'bank' => 'HDFC',
+                'created_at' => 1760000000,
+            ]]],
+        ])->assertOk();
+
+        $meta = $order->fresh()->payment->meta;
+        $encoded = json_encode($meta);
+
+        foreach (['jane@example.test', '9876543210', 'jane@okbank', 'Baker Street', '4242', 'HDFC'] as $pii) {
+            $this->assertStringNotContainsString($pii, $encoded);
+        }
+
+        $this->assertSame('pay_pii', $meta['id']);
+        $this->assertSame('order_pii', $meta['order_id']);
+        $this->assertSame('captured', $meta['status']);
+        $this->assertSame('upi', $meta['method']);
+        $this->assertSame(10000, $meta['amount']);
+        $this->assertSame('INR', $meta['currency']);
+        $this->assertSame('payment.captured', $meta['event']);
+        $this->assertArrayHasKey('recorded_at', $meta);
+    }
+
+    public function test_payment_failed_webhook_does_not_store_pii_either(): void
+    {
+        $order = $this->orderWithRazorpayPayment('order_pii_fail');
+
+        $this->postWebhook([
+            'event' => 'payment.failed',
+            'payload' => ['payment' => ['entity' => [
+                'id' => 'pay_pii_fail', 'order_id' => 'order_pii_fail', 'status' => 'failed',
+                'email' => 'jane@example.test', 'contact' => '+919876543210', 'vpa' => 'jane@okbank',
+                'error_code' => 'BAD_REQUEST_ERROR', 'error_description' => 'Payment was declined.',
+            ]]],
+        ])->assertOk();
+
+        $payment = $order->fresh()->payment;
+        $this->assertSame('failed', $payment->status);
+        $this->assertStringNotContainsString('jane@', json_encode($payment->meta));
+        $this->assertSame('BAD_REQUEST_ERROR', $payment->meta['error_code']);
     }
 }

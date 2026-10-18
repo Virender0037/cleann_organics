@@ -26,16 +26,35 @@
             return;
         }
 
-        var wrapper = document.createElement('div');
-        wrapper.className = 'container';
-        wrapper.setAttribute('data-wishlist-flash', '');
-        wrapper.innerHTML =
-            '<div class="alert alert-' + (type === 'error' ? 'danger' : 'success') + ' alert-dismissible fade show" role="alert" style="margin-top:16px;">' +
-                message +
-                '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' +
-            '</div>';
+        // Fixed on screen (not inserted at the top of the document, where a shopper scrolled down a long page — or
+        // looking at the cart drawer — never saw it). textContent: the message comes from the server.
+        var previous = document.querySelector('[data-wishlist-flash]');
+        if (previous && previous.parentNode) {
+            previous.parentNode.removeChild(previous);
+        }
 
-        document.body.insertBefore(wrapper, document.body.firstChild);
+        var wrapper = document.createElement('div');
+        wrapper.className = 'site-notice';
+        wrapper.setAttribute('data-wishlist-flash', '');
+
+        var alert = document.createElement('div');
+        alert.className = 'alert alert-' + (type === 'error' ? 'danger' : 'success') + ' alert-dismissible fade show';
+        alert.setAttribute('role', type === 'error' ? 'alert' : 'status');
+        alert.appendChild(document.createTextNode(message));
+
+        var dismiss = document.createElement('button');
+        dismiss.type = 'button';
+        dismiss.className = 'btn-close';
+        dismiss.setAttribute('aria-label', 'Close');
+        dismiss.addEventListener('click', function () {
+            if (wrapper.parentNode) {
+                wrapper.parentNode.removeChild(wrapper);
+            }
+        });
+        alert.appendChild(dismiss);
+        wrapper.appendChild(alert);
+
+        document.body.appendChild(wrapper);
 
         window.setTimeout(function () {
             if (wrapper.parentNode) {
@@ -104,6 +123,14 @@
 
         event.preventDefault();
 
+        // Guests (the server renders data-login-url only for them): the wishlist needs an account — go straight to
+        // sign-in. The 401 branch below covers a session that expired after the page was rendered.
+        if (form.getAttribute('data-login-url')) {
+            window.location.href = form.getAttribute('data-login-url');
+
+            return;
+        }
+
         var submitButton = form.querySelector('button[type="submit"]');
         if (submitButton) {
             submitButton.disabled = true;
@@ -123,11 +150,21 @@
             body: new FormData(form),
         })
             .then(function (response) {
+                // Guests: the wishlist needs an account. Go to sign-in instead of showing "Unauthenticated.".
+                if (response.status === 401 && form.getAttribute('data-login-url')) {
+                    window.location.href = form.getAttribute('data-login-url');
+
+                    return null;
+                }
+
                 return response.json().catch(function () {
                     return { success: false, message: 'Something went wrong. Please try again.' };
                 });
             })
             .then(function (data) {
+                if (! data) {
+                    return;
+                }
                 if (data.success) {
                     applyWishlistedState(form, ! wasWishlisted);
                 }

@@ -51,11 +51,12 @@
                   <a href="{{ route('orders.show', $order) }}" class="button button--md button--disable">Back to Order</a>
                 </div>
               @else
-                <button id="razorpay-pay-button" type="button" class="button button--lg w-100">
+                <p id="razorpay-status" class="font-body--md-400" role="status" aria-live="polite" style="display:none;text-align:center;margin-bottom:16px;"></p>
+                <button id="razorpay-pay-button" type="button" class="button button--lg w-100" data-label="Pay ₹{{ number_format((float) $payment->amount, 2) }} Now">
                   Pay ₹{{ number_format((float) $payment->amount, 2) }} Now
                 </button>
                 <p class="font-body--sm-400" style="text-align:center;margin-top:12px;color:#666666;">
-                  You'll be able to choose UPI, card, netbanking or wallet inside Razorpay's secure checkout.
+                  Pay with UPI (GPay, PhonePe, Paytm &amp; other UPI apps), cards, net banking or wallets — secured by Razorpay.
                 </p>
                 <div style="text-align:center;margin-top:16px;">
                   <a href="{{ route('orders.show', $order) }}" class="font-body--sm-400" style="color:#666666;">Cancel and go back to order</a>
@@ -68,73 +69,148 @@
     </section>
 
     @unless ($gatewayError)
+      {{-- Only the public Key ID is rendered here; the key secret and webhook secret never leave the server. --}}
       <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
       <script>
         (function () {
           var payButton = document.getElementById('razorpay-pay-button');
+          var statusEl = document.getElementById('razorpay-status');
           if (!payButton) return;
 
+          var payLabel = payButton.getAttribute('data-label');
+          var completing = false;
+          var scriptMissing = false;
+
+          function showStatus(message, isError) {
+            statusEl.textContent = message;
+            statusEl.style.color = isError ? '#EA4B48' : '#00B307';
+            statusEl.style.display = message ? 'block' : 'none';
+          }
+
+          function setBusy(busy, label) {
+            payButton.disabled = busy;
+            payButton.textContent = busy ? (label || 'Opening secure checkout…') : payLabel;
+          }
+
+          function submitVerification(response) {
+            var form = document.createElement('form');
+            form.method = 'POST';
+            form.action = @json(route('orders.pay.verify', $order));
+
+            var fields = {
+              _token: @json(csrf_token()),
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_signature: response.razorpay_signature
+            };
+
+            Object.keys(fields).forEach(function (key) {
+              var input = document.createElement('input');
+              input.type = 'hidden';
+              input.name = key;
+              input.value = fields[key] || '';
+              form.appendChild(input);
+            });
+
+            document.body.appendChild(form);
+            form.submit();
+          }
+
           function openCheckout() {
+            // Checkout.js can be blocked (ad blocker, network, offline). Say so instead of failing silently.
+            if (typeof window.Razorpay === 'undefined') {
+              showStatus('We could not load the secure payment window. Please check your internet connection (or disable any ad blocker) and try again.', true);
+              scriptMissing = true;
+              payButton.textContent = 'Retry';
+              return;
+            }
+
+            setBusy(true);
+            showStatus('', false);
+
             var options = {
               key: @json($razorpayKeyId),
               amount: @json($amountInPaise),
               currency: 'INR',
               name: @json(config('app.name')),
-              description: 'Order #{{ $order->order_number }}',
+              description: @json('Order #'.$order->order_number),
               order_id: @json($payment->gateway_order_id),
+              notes: { order_number: @json($order->order_number) },
               prefill: {
                 name: @json($customerName),
                 email: @json($customerEmail),
                 contact: @json($customerPhone)
               },
+              // UPI first (intent on mobile / QR on desktop — whatever the merchant account has activated); the
+              // default blocks keep cards, net banking and wallets available below it.
+              config: {
+                display: {
+                  blocks: {
+                    upi: {
+                      name: 'Pay using UPI',
+                      instruments: [{ method: 'upi' }]
+                    }
+                  },
+                  sequence: ['block.upi'],
+                  preferences: { show_default_blocks: true }
+                }
+              },
+              retry: { enabled: true },
               theme: { color: '#00B307' },
               handler: function (response) {
-                var form = document.createElement('form');
-                form.method = 'POST';
-                form.action = @json(route('orders.pay.verify', $order));
-
-                var fields = {
-                  _token: @json(csrf_token()),
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_order_id: response.razorpay_order_id,
-                  razorpay_signature: response.razorpay_signature
-                };
-
-                Object.keys(fields).forEach(function (key) {
-                  var input = document.createElement('input');
-                  input.type = 'hidden';
-                  input.name = key;
-                  input.value = fields[key];
-                  form.appendChild(input);
-                });
-
-                document.body.appendChild(form);
-                form.submit();
+                // Razorpay says the payment went through: the server still verifies the signature and asks Razorpay
+                // for the real amount before anything is marked paid.
+                completing = true;
+                setBusy(true, 'Confirming your payment…');
+                showStatus('Payment received — confirming it with Razorpay. Please don\'t close this page or pay again.', false);
+                submitVerification(response);
               },
               modal: {
                 ondismiss: function () {
+                  if (completing) return;
+                  setBusy(false);
                   fetch(@json(route('orders.pay.cancel', $order)), {
                     method: 'POST',
                     headers: {
                       'X-CSRF-TOKEN': @json(csrf_token()),
                       'Accept': 'application/json'
                     }
-                  });
+                  }).catch(function () {});
                 }
               }
             };
 
-            var rzp = new Razorpay(options);
+            var rzp;
+            try {
+              rzp = new window.Razorpay(options);
+            } catch (e) {
+              setBusy(false);
+              showStatus('We could not open the secure payment window. Please try again.', true);
+              return;
+            }
+
             rzp.on('payment.failed', function () {
-              // Razorpay already shows the customer a failure message inside
-              // its own modal; the webhook (and, if the modal is then
-              // dismissed, the ondismiss handler above) is what records it
-              // server-side, so nothing else is needed here.
+              // Razorpay shows its own message inside the modal and lets the customer retry there (retry.enabled).
+              // The webhook records the failure server-side; here we only show a plain, friendly note.
+              setBusy(false);
+              showStatus('That payment attempt didn\'t go through. No money is taken for a failed attempt — you can try again, or use a different UPI app or payment method.', true);
             });
+
             rzp.open();
           }
 
-          payButton.addEventListener('click', openCheckout);
+          payButton.addEventListener('click', function () {
+            if (payButton.disabled) return;
+            // Retrying after Checkout.js failed to load: reload the page so the script is fetched again.
+            if (scriptMissing) { window.location.reload(); return; }
+            openCheckout();
+          });
+
+          // Coming back via the browser's Back button can restore this page from cache with a stale button state:
+          // reload so the server re-checks (and reconciles) the payment first.
+          window.addEventListener('pageshow', function (event) {
+            if (event.persisted) { window.location.reload(); }
+          });
         })();
       </script>
     @endunless
@@ -142,6 +218,4 @@
     <script src="{{ asset('lib/js/jquery.min.js') }}"></script>
     <script src="{{ asset('lib/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ admin_asset('js/main.js') }}"></script>
-  </body>
-</html>
 </x-layouts.app>

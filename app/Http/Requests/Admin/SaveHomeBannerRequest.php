@@ -14,22 +14,22 @@ class SaveHomeBannerRequest extends FormRequest
         $isCreate = $this->isMethod('post');
         $existing = $this->route('banner');
         $section = $this->input('section', $existing?->section ?? HomeBanner::SECTION_HERO);
-        $isHero = $section === HomeBanner::SECTION_HERO;
+        $needsImage = in_array($section, HomeBanner::IMAGE_SECTIONS, true);
 
-        // Hero slides need a picture (unless one is already stored and not
-        // being removed); benefit cards may be icon-only.
-        $imageRule = ($isHero && ($isCreate || ! $existing?->image || $this->boolean('remove_image')))
+        // Hero slides and the shop promo need a picture (unless one is already
+        // stored and not being removed); benefit cards may be icon-only.
+        $imageRule = ($needsImage && ($isCreate || ! $existing?->image || $this->boolean('remove_image')))
             ? 'required'
             : 'nullable';
 
         return [
             'section' => ['required', Rule::in(HomeBanner::SECTIONS)],
-            'title' => [$isHero ? 'nullable' : 'required', 'string', 'max:255'],
+            'title' => [$section === HomeBanner::SECTION_BENEFIT ? 'required' : 'nullable', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
             'button_text' => ['nullable', 'string', 'max:60'],
             'text_position' => ['nullable', Rule::in(HomeBanner::TEXT_POSITIONS)],
-            'image' => [$imageRule, 'image', 'mimes:jpeg,jpg,png,webp', 'max:4096'],
-            'mobile_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:4096'],
+            'image' => [$imageRule, 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
+            'mobile_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
             'remove_image' => ['nullable', 'boolean'],
             'remove_mobile_image' => ['nullable', 'boolean'],
             'icon' => ['nullable', Rule::in(array_keys(HomeBanner::ICONS))],
@@ -38,8 +38,9 @@ class SaveHomeBannerRequest extends FormRequest
             'product_id' => ['nullable', 'required_if:link_type,product', 'integer', 'exists:products,id'],
             'category_id' => ['nullable', 'required_if:link_type,category', 'integer', 'exists:categories,id'],
             'tag_id' => ['nullable', 'required_if:link_type,tag', 'integer', 'exists:tags,id'],
-            // A path ("/shop?max_price=99") or a full URL — never javascript:.
-            'link_url' => ['nullable', 'required_if:link_type,url', 'string', 'max:255', 'regex:/^(https?:\/\/|\/)/i'],
+            // A path ("/shop?max_price=99") or a full URL — never javascript: or a protocol-relative //host (browsers
+            // also read "/\host" as //host, so a backslash may not follow the leading slash either).
+            'link_url' => ['nullable', 'required_if:link_type,url', 'string', 'max:255', 'regex:/^(https?:\/\/[^\s\/\\\\]|\/(?![\/\\\\]))/i'],
             'opens_new_tab' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'status' => ['required', 'in:active,inactive'],

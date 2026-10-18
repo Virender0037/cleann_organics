@@ -1,5 +1,4 @@
 @php
-    $isHero = $section === \App\Models\HomeBanner::SECTION_HERO;
     $label = \App\Models\HomeBanner::SECTION_LABELS[$section];
     $threshold = app(\App\Services\Storefront\StorefrontSettings::class);
     $formattedThreshold = $threshold->formatMoney($threshold->freeShippingThreshold());
@@ -9,10 +8,14 @@
 
         <x-admin.page-header
             :title="$label"
-            :subtitle="$isHero ? 'Slides of the main homepage slideshow (active slides, lowest sort order first)' : 'Trust / benefit cards shown in the strip under the hero slideshow (active items, lowest sort order first)'">
+            :subtitle="match ($section) {
+                \App\Models\HomeBanner::SECTION_HERO => 'Slides of the main homepage slideshow (active slides, lowest sort order first)',
+                \App\Models\HomeBanner::SECTION_SHOP_PROMO => 'Promo image in the Shop sidebar. Only the first active banner (lowest sort order) is shown; with none active the sidebar simply has no banner.',
+                default => 'Trust / benefit cards shown in the strip under the hero slideshow (active items, lowest sort order first)',
+            }">
             <x-slot:actions>
                 <a href="{{ route('admin.cms.banners.create', ['section' => $section]) }}" class="btn btn-primary">
-                    <i class="ph ph-plus me-1"></i> {{ $isHero ? 'Add Slide' : 'Add Benefit' }}
+                    <i class="ph ph-plus me-1"></i> {{ match ($section) { \App\Models\HomeBanner::SECTION_HERO => 'Add Slide', \App\Models\HomeBanner::SECTION_SHOP_PROMO => 'Add Banner', default => 'Add Benefit' } }}
                 </a>
             </x-slot:actions>
         </x-admin.page-header>
@@ -81,7 +84,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="8"><x-admin.empty-state>Nothing here yet — this section stays hidden on the homepage until you add and activate an item.</x-admin.empty-state></td></tr>
+                <tr><td colspan="8"><x-admin.empty-state>Nothing here yet — this section stays hidden on the storefront until you add and activate an item.</x-admin.empty-state></td></tr>
             @endforelse
 
             <x-slot:pagination>

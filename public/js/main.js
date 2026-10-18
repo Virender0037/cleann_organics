@@ -200,34 +200,147 @@ if (newsletterModal) {
   }
 }
 
-/* 
-    6. Menu 
+/*
+    6-7. Off-canvas panels: mobile menu, mini-cart drawer, shop/blog filter sidebar
 ======================== */
-
-//  Header navigation Sidebar
-let closeBar = document.querySelector('.header__cross');
-let mobileSidebar = document.querySelector('.header__sidebar');
-let menuBtn = document.querySelector('.header__sidebar-btn');
+// One controller for every off-canvas panel, so they share one backdrop (body.overlay) and one scroll lock
+// (html.panel-lock) that can never get out of step: opening a panel closes the others; each closes from its X, a
+// tap on the dimmed backdrop, or Escape; focus returns to the button that opened it. Listeners are delegated
+// because cart.js re-renders the drawer (X included) after every add/remove — a listener bound once at page load
+// would leave the new X dead and trap the shopper in the drawer.
 const body = document.querySelector('body');
+const mobileSidebar = document.querySelector('.header__sidebar');
+const shoppingCart = document.querySelector('.shopping-cart');
 
-// Open
-if (menuBtn) {
-  menuBtn.addEventListener('click', function () {
-    // Close the mini-cart drawer first — both panels share the same
-    // .overlay backdrop, so having both "active" at once left the backdrop
-    // in an inconsistent state when either one was then closed alone.
-    if (shoppingCart) {
-      shoppingCart.classList.remove('active');
+const panels = {
+  menu: { el: mobileSidebar, openers: '.header__sidebar-btn', closers: '.header__cross' },
+  cart: { el: shoppingCart, openers: '#cart-bag', closers: '.shopping-cart .close' },
+  // Account pages: the dashboard nav opened by .filter-icon.
+  account: { el: document.querySelector('.dashboard__nav'), openers: '.filter-icon', closers: '[data-panel-close]' },
+  // Shop filters (.shop__sidebar) or the blog sidebar (.sidebar) — only one exists on a page.
+  filter: { el: document.querySelector('.shop__sidebar') || document.querySelector('.sidebar'), openers: '[data-panel-open="filter"], button.filter', closers: '[data-panel-close]' },
+};
+let panelOpener = null;
+
+function openPanel(name, opener) {
+  const panel = panels[name];
+  if (!panel || !panel.el) {
+    return;
+  }
+  Object.keys(panels).forEach(function (other) {
+    if (other !== name && panels[other].el) {
+      panels[other].el.classList.remove('active');
     }
-    mobileSidebar.classList.add('active');
-    body.classList.add('overlay');
+  });
+  panel.el.classList.add('active');
+  body.classList.add('overlay');
+  document.documentElement.classList.add('panel-lock');
+  panelOpener = opener || null;
+  if (opener) {
+    opener.setAttribute('aria-expanded', 'true');
+  }
+}
+
+function closePanels(restoreFocus) {
+  let wasOpen = false;
+  Object.keys(panels).forEach(function (name) {
+    if (panels[name].el && panels[name].el.classList.contains('active')) {
+      panels[name].el.classList.remove('active');
+      wasOpen = true;
+    }
+  });
+  body.classList.remove('overlay');
+  document.documentElement.classList.remove('panel-lock');
+  document.querySelectorAll('[aria-expanded="true"][data-panel-open], .header__sidebar-btn[aria-expanded="true"]').forEach(function (btn) {
+    btn.setAttribute('aria-expanded', 'false');
+  });
+  if (wasOpen && restoreFocus && panelOpener && typeof panelOpener.focus === 'function') {
+    panelOpener.focus();
+  }
+  panelOpener = null;
+}
+
+function activePanel() {
+  return Object.keys(panels).find(function (name) {
+    return panels[name].el && panels[name].el.classList.contains('active');
   });
 }
 
-// close
-closeBar.addEventListener('click', function () {
-  mobileSidebar.classList.remove('active');
-  body.classList.remove('overlay');
+// Kept for older inline callers: closes the drawer only when it is the open panel.
+function closeShoppingCart() {
+  if (activePanel() === 'cart') {
+    closePanels(true);
+  }
+}
+
+document.addEventListener('click', function (event) {
+  const open = activePanel();
+
+  // An opener toggles its own panel (the blog's filter tab sits inside its sidebar, so it both opens and closes it).
+  for (const name of Object.keys(panels)) {
+    const opener = event.target.closest(panels[name].openers);
+    if (opener && panels[name].el) {
+      event.preventDefault();
+      if (open === name) {
+        closePanels(true);
+      } else {
+        openPanel(name, name === 'cart' ? opener.querySelector('.cart-bag') || opener : opener);
+      }
+      return;
+    }
+  }
+
+  if (!open) {
+    return;
+  }
+
+  // The X (or a [data-panel-close] button), or a tap on the dimmed backdrop outside the panel.
+  if (event.target.closest('.shopping-cart .close') || event.target.closest(panels[open].closers) || !panels[open].el.contains(event.target)) {
+    closePanels(true);
+  }
+});
+
+document.addEventListener('keydown', function (event) {
+  if (event.key === 'Escape' && activePanel()) {
+    closePanels(true);
+  }
+});
+
+// Back/forward cache: the browser restores the page exactly as it was left — a panel still open over the page and a
+// header cart badge/drawer from before the shopper added something elsewhere. Reset the panels and re-read the cart.
+window.addEventListener('pageshow', function (event) {
+  if (!event.persisted) {
+    return;
+  }
+  closePanels(false);
+  if (!shoppingCart || !shoppingCart.dataset.refreshUrl || !window.fetch) {
+    return;
+  }
+  fetch(shoppingCart.dataset.refreshUrl, {
+    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    credentials: 'same-origin',
+    cache: 'no-store',
+  })
+    .then(function (response) {
+      return response.ok ? response.json() : null;
+    })
+    .then(function (data) {
+      if (!data) {
+        return;
+      }
+      const countEl = document.getElementById('mini-cart-count');
+      const subtotalEl = document.getElementById('mini-cart-subtotal');
+      if (countEl) {
+        countEl.textContent = data.itemCount;
+      }
+      if (subtotalEl) {
+        subtotalEl.textContent = '₹' + Number(data.subtotal).toFixed(2);
+      }
+      if (typeof data.miniCartHtml === 'string') {
+        shoppingCart.innerHTML = data.miniCartHtml;
+      }
+    })
+    .catch(function () {});
 });
 
 var navMenu = [].slice.call(
@@ -249,56 +362,6 @@ function menuClick(current) {
     current.classList.add('active');
   }
 }
-
-/* 
-    7. Shopping Cart 
-======================== */
-let cartBtn = document.querySelector('#cart-bag');
-const shoppingCart = document.querySelector('.shopping-cart');
-
-// Event Click Popup cart open
-cartBtn.addEventListener('click', function () {
-  const body = document.querySelector('body');
-  // Same coordination as the mobile menu button above — never leave both
-  // off-canvas panels open at once.
-  if (mobileSidebar) {
-    mobileSidebar.classList.remove('active');
-  }
-  body.classList.add('overlay');
-  shoppingCart.classList.add('active');
-});
-
-// Event Click Popup Close
-// Delegated, not bound to the button: cart.js replaces the drawer's markup
-// (X button included) after every add/remove, and a listener bound once at
-// page load would leave the new X dead — trapping the shopper in the drawer.
-function closeShoppingCart() {
-  if (!shoppingCart || !shoppingCart.classList.contains('active')) {
-    return;
-  }
-  shoppingCart.classList.remove('active');
-  document.querySelector('body').classList.remove('overlay');
-  var opener = document.querySelector('#cart-bag .cart-bag');
-  if (opener) {
-    opener.focus();
-  }
-}
-
-document.addEventListener('click', function (event) {
-  if (!shoppingCart || !shoppingCart.classList.contains('active')) {
-    return;
-  }
-  // The X, or a tap on the dimmed backdrop outside the drawer.
-  if (event.target.closest('.shopping-cart .close') || (!shoppingCart.contains(event.target) && !event.target.closest('#cart-bag'))) {
-    closeShoppingCart();
-  }
-});
-
-document.addEventListener('keydown', function (event) {
-  if (event.key === 'Escape') {
-    closeShoppingCart();
-  }
-});
 
 // 8. Product Image Change
 // Guarded: some pages (e.g. Contact) don't load jQuery, and the bare call threw and stopped everything below.
@@ -342,7 +405,6 @@ if (filterToggle) {
 
     sidebar.classList.toggle('d-none');
     productGallery.classList.toggle('col-lg-12');
-    console.log(column);
     column.forEach((item) => {
       if(item.classList.contains('col-xl-6')){
         item.classList.remove("col-xl-6");
@@ -368,15 +430,7 @@ if (filterToggle) {
   });
 }
 
-const filterBtn = document.querySelector('button.filter');
-if (filterBtn) {
-  filterBtn.addEventListener('click', () => {
-    let shopSidebar = document.querySelector('.shop__sidebar');
-    let body = document.querySelector('body');
-    shopSidebar.classList.toggle('active');
-    body.classList.toggle('overlay');
-  });
-}
+// Shop/blog filter sidebars (button.filter) open through the panel controller in section 6-7.
 
 /* 
     11. Range Slider
@@ -400,7 +454,10 @@ if (range) {
       min: sliderMin,
       max: sliderMax,
     },
-    tooltips: true,
+    // Whole rupees; the shop page shows the chosen range as a ₹ readout under the track (tooltips overlapped
+    // each other whenever the two handles were close).
+    step: 1,
+    tooltips: false,
   });
 }
 
@@ -443,53 +500,9 @@ if (typeof Swiper !== 'undefined') {
 /* 
     14. Filter 
 ======================== */
-// 14.1    Filter Sidebar
-const orderHisotryFilter = document.querySelector('.filter-icon');
+// 14.1    Account (dashboard) nav: handled by the panel controller in section 6-7.
+// 14.2 / 14.3  Blog and shop filter sidebars: handled by the panel controller in section 6-7.
 
-
-if (orderHisotryFilter) {
-  orderHisotryFilter.addEventListener('click', () => {
-    let sidebarNav = document.querySelector('.dashboard__nav');
-    let body = document.querySelector('body');
-    sidebarNav.classList.toggle("active");
-    body.classList.toggle('overlay');
-  });
-}
-
-var overlay = document.querySelector(".overlay");
-if(overlay){
-  var overlayAfter = window.getComputedStyle(overlay, "::after");
-  console.log(overlayAfter);
-}
-
-  // overlayAfter.addEventListener('click', () => {
-  //   let sidebarNav = document.querySelector(".dashboard__nav");
-	//   let body = document.querySelector("body");
-	//   sidebarNav.classList.toggle("active");
-	//   body.classList.toggle("overlay");
-  // })
-
-// 14.2    Blog Sidebar Filter
-const blogListFilter = document.querySelector('button.filter');
-if (blogListFilter) {
-  blogListFilter.addEventListener('click', () => {
-    let blogSidebar = document.querySelector('.sidebar');
-    let body = document.querySelector('body');
-    blogSidebar.classList.toggle('active');
-    body.classList.toggle('overlay');
-  });
-}
-
-// 14.3    Shop Sidebar Filter
-const filterSidebarButton = document.querySelector('button.filter');
-if (filterSidebarButton) {
-  filterSidebarButton.addEventListener('click', () => {
-    let filterSidebar = document.querySelector('.filter__sidebar');
-    let body = document.querySelector('body');
-    filterSidebar.classList.toggle('active');
-    body.classList.toggle('overlay');
-  });
-}
 
 /* 
     15. Password Show/Hide

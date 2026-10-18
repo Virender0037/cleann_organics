@@ -160,6 +160,40 @@
                           @endif
                         @endif
 
+                        {{-- Bank Transfer: the merchant account from Admin → Settings → Payment, or the original
+                             "we'll share details" note until it is configured. Verified by an admin in Sales → Payments. --}}
+                        @if ($order->payment_method === 'bank_transfer' && $order->payment_status !== 'paid' && $order->order_status !== 'cancelled')
+                          @php
+                            $bankDetails = app(\App\Services\Payment\BankTransferDetails::class)->details();
+                          @endphp
+                          <div class="order-bank-details" data-bank-details style="margin-top:16px;border:1px solid #e5e5e5;border-radius:8px;padding:14px 16px;">
+                            <h5 class="font-body--md-500" style="margin-bottom:8px;">Bank Transfer Details</h5>
+                            @if ($bankDetails)
+                              <p class="font-body--sm-400" style="color:#666666;margin-bottom:8px;">Please transfer ₹{{ number_format($order->grand_total, 2) }} to the account below and mention order <strong>#{{ $order->order_number }}</strong> in the remarks.</p>
+                              <dl class="font-body--sm-400" style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;">
+                                <dt style="color:#666666;font-weight:400;">Account Name</dt><dd style="margin:0;word-break:break-word;">{{ $bankDetails['account_name'] }}</dd>
+                                <dt style="color:#666666;font-weight:400;">Bank</dt><dd style="margin:0;word-break:break-word;">{{ $bankDetails['bank_name'] }}</dd>
+                                <dt style="color:#666666;font-weight:400;">Account Number</dt><dd style="margin:0;word-break:break-all;">{{ $bankDetails['account_number'] }}</dd>
+                                <dt style="color:#666666;font-weight:400;">IFSC</dt><dd style="margin:0;">{{ $bankDetails['ifsc'] }}</dd>
+                                @if ($bankDetails['branch'])
+                                  <dt style="color:#666666;font-weight:400;">Branch</dt><dd style="margin:0;word-break:break-word;">{{ $bankDetails['branch'] }}</dd>
+                                @endif
+                              </dl>
+                              @if ($bankDetails['instructions'])
+                                <p class="font-body--sm-400" style="color:#666666;margin-top:8px;white-space:pre-line;">{{ $bankDetails['instructions'] }}</p>
+                              @endif
+                              <p class="font-body--sm-400" style="color:#666666;margin-top:8px;">We'll confirm your order once the payment is received.</p>
+                            @else
+                              <p class="font-body--sm-400" style="color:#666666;margin:0;">Our team will share bank details with you. We'll confirm your order once the payment is received.</p>
+                            @endif
+                            @if ($order->payment?->status === 'rejected')
+                              <p class="font-body--sm-400" style="margin-top:8px;color:#EA4B48;">We couldn't verify your transfer{{ $order->payment->admin_note ? ': '.$order->payment->admin_note : '.' }} Please contact us.</p>
+                            @endif
+                          </div>
+                        @endif
+
+                        {{-- LEGACY Manual UPI: no longer offered at checkout, but existing manual_upi orders can still submit
+                             or resubmit their UTR reference. --}}
                         @if ($order->payment_method === 'manual_upi' && $order->payment_status !== 'paid')
                           <a href="{{ route('orders.manual-upi.pay', $order) }}" class="button button--md w-100" style="margin-top:16px;">
                             {{ $order->payment?->status === 'rejected' ? 'Resubmit Payment Proof' : 'Complete Payment' }}
@@ -333,6 +367,4 @@
     <script src="{{ asset('lib/js/jquery.min.js') }}"></script>
     <script src="{{ asset('lib/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ admin_asset('js/main.js') }}"></script>
-  </body>
-</html>
 </x-layouts.app>

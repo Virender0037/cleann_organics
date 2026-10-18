@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Storefront;
 
+use App\Services\Storefront\CheckoutService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -27,7 +28,9 @@ class PlaceOrderRequest extends FormRequest
                 'integer',
                 Rule::exists('addresses', 'id')->where('user_id', Auth::id()),
             ],
-            'payment_method' => ['required', 'in:cod,upi,bank_transfer,razorpay,manual_upi'],
+            // Manual UPI (`manual_upi`) and the older `upi` value are no longer offered: UPI is paid through Razorpay
+            // Checkout. Existing orders with those methods keep working; only new orders are restricted.
+            'payment_method' => ['required', 'in:'.implode(',', CheckoutService::PAYMENT_METHODS)],
         ];
     }
 }

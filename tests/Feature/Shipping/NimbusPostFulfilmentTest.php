@@ -12,6 +12,7 @@ use App\Models\ProductVariant;
 use App\Models\Shipment;
 use App\Models\User;
 use App\Services\Shipping\Exceptions\NimbusPostAuthenticationFailed;
+use App\Services\Shipping\Exceptions\NimbusPostForbidden;
 use App\Services\Shipping\Exceptions\NimbusPostMalformedResponse;
 use App\Services\Shipping\Exceptions\NimbusPostNotConfigured;
 use App\Services\Shipping\Exceptions\NimbusPostUnavailable;
@@ -549,7 +550,7 @@ class NimbusPostFulfilmentTest extends TestCase
         ], $override);
     }
 
-    public function test_tracking_stores_the_latest_event_and_maps_only_documented_statuses(): void
+    public function test_tracking_stores_the_latest_event_and_a_delivered_shipment_never_delivers_the_order(): void
     {
         $shipment = $this->bookedShipment();
         Http::fake([self::API.'tracking/AWB123456789' => Http::sequence()
@@ -567,11 +568,72 @@ class NimbusPostFulfilmentTest extends TestCase
         $after = $f->refreshTracking($after);                          // same event again → not duplicated
         $this->assertCount(1, $after->tracking_history);
 
-        $after = $f->refreshTracking($after);                          // undocumented "delivered" → NOT inferred
-        $this->assertSame(Shipment::BOOKED, $after->status);
+        $after = $f->refreshTracking($after);                          // documented "delivered" → shipment only
+        $this->assertSame(Shipment::DELIVERED, $after->status);
+        $this->assertNotNull($after->delivered_at);
         $this->assertSame('009-DL', $after->provider_status);
         $this->assertCount(2, $after->tracking_history);
-        $this->assertNotSame('delivered', $after->order->fresh()->order_status);
+        $this->assertSame('confirmed', $after->order->fresh()->order_status); // the ORDER is never marked delivered
+    }
+
+    public function test_documented_lifecycle_statuses_map_to_internal_shipment_statuses(): void
+    {
+        $cases = [
+            'pickup_scheduled' => Shipment::PENDING_PICKUP,
+            'out_for_pickup' => Shipment::PENDING_PICKUP,
+            'pickup_completed' => Shipment::IN_TRANSIT,
+            'in_transit' => Shipment::IN_TRANSIT,
+            'reached_at_destination' => Shipment::IN_TRANSIT,
+            'out_for_delivery' => Shipment::OUT_FOR_DELIVERY,
+            'ndr' => Shipment::EXCEPTION,
+            'rto_initiated' => Shipment::RTO,
+            'rto_in_transit' => Shipment::RTO_IN_TRANSIT,
+            'rto_delivered' => Shipment::RTO_DELIVERED,
+            'lost' => Shipment::BOOKED,                                 // no internal status: kept raw, status unchanged
+            'something_new' => Shipment::BOOKED,
+        ];
+
+        $current = null;
+        Http::fake([self::API.'tracking/*' => function () use (&$current) {
+            return $this->ok($this->trackingSummary(['orderStatus' => $current, 'latest' => ['statusCode' => null]]));
+        }]);
+
+        foreach ($cases as $providerStatus => $expected) {
+            $current = $providerStatus;
+            $shipment = $this->bookedShipment();
+
+            $after = $this->fulfilment()->refreshTracking($shipment);
+
+            $this->assertSame($expected, $after->status, $providerStatus);
+            $this->assertSame($providerStatus, $after->provider_status, $providerStatus); // raw value kept
+            $this->assertSame('confirmed', $after->order->fresh()->order_status);
+        }
+    }
+
+    public function test_an_awbd_shipment_back_at_created_was_cancelled_in_the_panel_and_releases_the_order(): void
+    {
+        $shipment = $this->bookedShipment();
+        $shipment->update(['booked_at' => now()->subHours(2)]);
+        Http::fake([self::API.'tracking/*' => $this->ok($this->trackingSummary(['orderStatus' => 'created', 'latest' => null]))]);
+
+        $after = $this->fulfilment()->refreshTracking($shipment);
+
+        $this->assertSame(Shipment::CANCELLED, $after->status);
+        $this->assertNull($after->active_order_id);
+        $this->assertNotNull($after->cancelled_at);
+        $this->assertSame('ORD-123', $this->fulfilment()->reusableNimbusOrder($after->order)?->provider_order_id);
+    }
+
+    public function test_a_created_status_right_after_booking_never_frees_the_order_for_a_duplicate_booking(): void
+    {
+        $shipment = $this->bookedShipment();
+        $shipment->update(['booked_at' => now()->subMinutes(5)]);
+        Http::fake([self::API.'tracking/*' => $this->ok($this->trackingSummary(['orderStatus' => 'created', 'latest' => null]))]);
+
+        $after = $this->fulfilment()->refreshTracking($shipment);
+
+        $this->assertSame(Shipment::BOOKED, $after->status);
+        $this->assertSame($shipment->order_id, $after->active_order_id);
     }
 
     public function test_a_documented_pickup_time_makes_the_shipment_in_transit_and_not_cancellable(): void
@@ -714,7 +776,7 @@ class NimbusPostFulfilmentTest extends TestCase
     public function test_check_command_lists_warehouses_with_only_the_key_pair_so_the_id_can_be_found(): void
     {
         $this->configure(['nimbuspost.warehouse_id' => null, 'nimbuspost.pickup_pincode' => null]);
-        Http::fake([self::API.'warehouses' => $this->ok([['warehouse_id' => 'WH-777', 'name' => 'Delhi Store', 'address' => ['city' => 'New Delhi', 'pincode' => 110059]]])]);
+        Http::fake([self::API.'warehouses*' => $this->ok([['warehouse_id' => 'WH-777', 'name' => 'Delhi Store', 'address' => ['city' => 'New Delhi', 'pincode' => 110059]]])]);
 
         $this->artisan('nimbuspost:check')
             ->expectsOutputToContain('NIMBUSPOST_WAREHOUSE_ID     MISSING')
@@ -731,7 +793,7 @@ class NimbusPostFulfilmentTest extends TestCase
     public function test_check_command_verifies_auth_and_warehouse_without_printing_secrets(): void
     {
         $this->configure();
-        Http::fake([self::API.'warehouses' => Http::sequence()
+        Http::fake([self::API.'warehouses*' => Http::sequence()
             ->push(['success' => true, 'data' => [['warehouse_id' => 'WH-001', 'name' => 'Main Warehouse', 'address' => ['city' => 'Gurgaon', 'pincode' => 122001]]], 'meta' => ['requestId' => 'r']], 200)
             ->push(['success' => false, 'error' => ['code' => 'UNAUTHORIZED', 'status' => 401, 'detail' => 'Missing or invalid API key.'], 'meta' => ['requestId' => 'r']], 401)]);
 
@@ -744,5 +806,282 @@ class NimbusPostFulfilmentTest extends TestCase
             ->assertSuccessful();
 
         $this->artisan('nimbuspost:check')->expectsOutputToContain('NimbusPost authentication failed')->assertFailed();
+    }
+
+    public function test_warehouses_follow_cursor_pagination_with_the_maximum_page_size(): void
+    {
+        $this->configure();
+        $first = ['success' => true, 'data' => [['warehouse_id' => 'WH-A', 'name' => 'A']], 'meta' => ['requestId' => 'r', 'pagination' => ['next_cursor' => 'cur-2', 'limit' => 500]]];
+        $last = ['success' => true, 'data' => [['warehouse_id' => 'WH-001', 'name' => 'Main']], 'meta' => ['requestId' => 'r', 'pagination' => ['next_cursor' => null, 'limit' => 500]]];
+        Http::fake([self::API.'warehouses*' => Http::sequence()->push($first, 200)->push($last, 200)->push($first, 200)->push($last, 200)]);
+
+        $warehouses = app(NimbusPostService::class)->warehouses();
+
+        $this->assertSame(['WH-A', 'WH-001'], array_column($warehouses, 'warehouse_id'));
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $r) => $r->url() === self::API.'warehouses?limit=500');
+        Http::assertSent(fn (Request $r) => $r->url() === self::API.'warehouses?limit=500&cursor=cur-2');
+
+        // The check command therefore finds a configured warehouse that is on a later page.
+        $this->artisan('nimbuspost:check')->expectsOutputToContain('matches a NimbusPost warehouse')->assertSuccessful();
+    }
+
+    // ------------------------------------------------------------------ v2 money reconciliation (COLLECTABLE_EXCEEDS_TOTAL)
+
+    /** Reshapes the fixture order's money: one line of $qty × $unitPrice, plus the given order totals. */
+    private function pricedOrder(string $method, float $unitPrice, int $qty, array $totals): Order
+    {
+        $order = $this->order($method, $method === 'cod' ? 'pending' : 'paid', 'confirmed');
+        $order->items->first()->update(['unit_price' => $unitPrice, 'quantity' => $qty, 'total_price' => $unitPrice * $qty]);
+        $order->update($totals + ['subtotal' => $unitPrice * $qty, 'discount_amount' => 0, 'shipping_amount' => 0, 'tax_amount' => 0]);
+
+        return $order->fresh('items');
+    }
+
+    private function payloadFor(Order $order): array
+    {
+        $shipment = new Shipment(['payment_type' => $order->payment_method === 'cod' ? 'cod' : 'prepaid'] + ['package_weight_grams' => 600, 'package_length_cm' => 10, 'package_width_cm' => 8, 'package_height_cm' => 20]);
+
+        return $this->fulfilment()->orderPayload($order, $shipment);
+    }
+
+    public function test_documented_total_formula_matches_the_reference_example(): void
+    {
+        // NimbusPost's own worked example: 2 × ₹1,000 at 18% with ₹100 off per unit, ₹50 shipping, ₹30 COD fee, ₹24 off.
+        $this->assertSame(2180.0, (float) FulfilmentService::documentedOrderTotal([
+            'items' => [['price' => 1000, 'qty' => 2, 'discount_amount' => 100, 'tax_rate' => 18]],
+            'org_charges' => ['shipping_charges' => 50, 'cod_charges' => 30, 'discount_amount' => 24],
+        ]));
+        // org_charges.tax_amount is records-only and never added.
+        $this->assertSame(100.0, (float) FulfilmentService::documentedOrderTotal(['items' => [['price' => 100, 'qty' => 1]], 'org_charges' => ['tax_amount' => 18]]));
+    }
+
+    public function test_cod_order_below_free_shipping_sends_shipping_in_org_charges_so_collectable_equals_total(): void
+    {
+        $this->configure();
+        $order = $this->pricedOrder('cod', 150, 2, ['shipping_amount' => 60, 'grand_total' => 360, 'tax_amount' => 45.76]);
+
+        $payload = $this->payloadFor($order);
+
+        $this->assertSame([['name' => 'Floor Cleaner', 'qty' => 2, 'price' => 150.0, 'sku' => 'FC-500']], $payload['items']); // no tax_rate: tax-inclusive
+        $this->assertEquals(['shipping_charges' => 60, 'tax_amount' => 45.76], $payload['org_charges']);
+        $this->assertEquals(360, $payload['order_amount']);
+        $this->assertEquals(360, $payload['order_collectable_amount']);
+        $this->assertEquals(360, FulfilmentService::documentedOrderTotal($payload)); // NimbusPost's total == collectable
+    }
+
+    public function test_cod_order_above_the_threshold_with_free_shipping_reconciles(): void
+    {
+        $this->configure();
+        $order = $this->pricedOrder('cod', 450, 1, ['grand_total' => 450]);
+
+        $payload = $this->payloadFor($order);
+
+        $this->assertArrayNotHasKey('org_charges', $payload);
+        $this->assertEquals(450, $payload['order_amount']);
+        $this->assertEquals(450, $payload['order_collectable_amount']);
+        $this->assertEquals(450, FulfilmentService::documentedOrderTotal($payload));
+    }
+
+    public function test_coupon_discount_goes_in_org_charges_and_reconciles(): void
+    {
+        $this->configure();
+        $order = $this->pricedOrder('cod', 300, 2, ['discount_amount' => 150, 'grand_total' => 450]);
+
+        $payload = $this->payloadFor($order);
+
+        $this->assertEquals(['discount_amount' => 150], $payload['org_charges']);
+        $this->assertEquals(450, $payload['order_collectable_amount']);
+        $this->assertEquals(450, FulfilmentService::documentedOrderTotal($payload));
+        $this->assertEquals($payload['order_amount'], $payload['order_collectable_amount']);
+    }
+
+    public function test_prepaid_order_declares_its_total_but_collects_nothing(): void
+    {
+        $this->configure();
+        $order = $this->pricedOrder('razorpay', 150, 2, ['shipping_amount' => 60, 'grand_total' => 360]);
+
+        $payload = $this->payloadFor($order);
+
+        $this->assertSame('prepaid', $payload['payment_mode']);
+        $this->assertArrayNotHasKey('order_collectable_amount', $payload);
+        $this->assertEquals(360, $payload['order_amount']);
+        $this->assertEquals(360, FulfilmentService::documentedOrderTotal($payload));
+    }
+
+    public function test_legacy_order_with_gst_added_on_top_sends_it_as_other_charges(): void
+    {
+        $this->configure();
+        // Older rule: grand_total = subtotal − discount + shipping + tax.
+        $order = $this->pricedOrder('cod', 300, 1, ['shipping_amount' => 60, 'tax_amount' => 54, 'discount_amount' => 30, 'grand_total' => 384]);
+
+        $payload = $this->payloadFor($order);
+
+        $this->assertEquals(['shipping_charges' => 60, 'discount_amount' => 30, 'other_charges' => 54, 'tax_amount' => 54], $payload['org_charges']);
+        $this->assertEquals(384, $payload['order_collectable_amount']);
+        $this->assertEquals(384, FulfilmentService::documentedOrderTotal($payload));
+    }
+
+    public function test_paise_rounding_and_an_oversized_discount_stay_within_nimbuspost_rules(): void
+    {
+        $this->configure();
+        // 3 × 33.33 = 99.99 sent, but the order was charged 100.00: the paisa goes to other_charges.
+        $payload = $this->payloadFor($this->pricedOrder('cod', 33.33, 3, ['subtotal' => 100, 'grand_total' => 100]));
+        $this->assertEquals(['other_charges' => 0.01], $payload['org_charges']);
+        $this->assertEquals(100, FulfilmentService::documentedOrderTotal($payload));
+
+        // A discount larger than the items is capped at the items subtotal (DISCOUNT_EXCEEDS_SUBTOTAL).
+        $payload = $this->payloadFor($this->pricedOrder('cod', 100, 1, ['discount_amount' => 150, 'shipping_amount' => 60, 'grand_total' => 60]));
+        $this->assertEquals(100, $payload['org_charges']['discount_amount']);
+        $this->assertEquals(60, FulfilmentService::documentedOrderTotal($payload));
+        $this->assertEquals(60, $payload['order_collectable_amount']);
+    }
+
+    public function test_booked_cod_request_carries_org_charges_order_amount_and_matching_collectable(): void
+    {
+        $this->configure();
+        $this->fakeBooking();
+        $order = $this->pricedOrder('cod', 150, 2, ['shipping_amount' => 60, 'grand_total' => 360]);
+
+        $shipment = $this->fulfilment()->createShipment($order, $this->package());
+
+        $this->assertSame(Shipment::BOOKED, $shipment->status);
+        $this->assertEquals(360, $shipment->cod_amount);
+        Http::assertSent(fn (Request $r) => $r->url() === self::API.'orders'
+            && $r['org_charges'] == ['shipping_charges' => 60]
+            && $r['order_amount'] == 360
+            && $r['order_collectable_amount'] == 360
+            && FulfilmentService::documentedOrderTotal($r->data()) == 360);
+    }
+
+    // ------------------------------------------------------------------ re-booking, validation, permissions
+
+    public function test_booking_after_a_cancel_rebooks_the_same_nimbuspost_order_with_its_original_parcel(): void
+    {
+        $this->configure();
+        $this->fakeBooking([], [self::API.'shipments/cancel' => $this->ok(['order_id' => 'ORD-123', 'awb' => 'AWB123456789', 'order_status' => 'created', 'refund_amount' => 102])]);
+        $order = $this->order();
+
+        $first = $this->fulfilment()->createShipment($order, $this->package());
+        $cancelled = $this->fulfilment()->cancel($first);
+        $this->assertSame(Shipment::CANCELLED, $cancelled->status);
+        $this->assertSame('created', $cancelled->provider_status);
+        $this->assertSame('ORD-123', $cancelled->provider_order_id);
+
+        $this->actingAs($this->admin())->get(route('admin.sales.orders.show', $order))
+            ->assertOk()
+            ->assertSee('re-books the NimbusPost order created earlier')
+            ->assertSee('600 g, 10 × 8 × 20 cm');
+
+        // A repacked parcel can't be sent to the existing NimbusPost order: refused, nothing sent, no row claimed.
+        try {
+            $this->fulfilment()->createShipment($order->fresh(), ['weight_grams' => 900, 'length_cm' => 30.0, 'width_cm' => 20.0, 'height_cm' => 10.0]);
+            $this->fail('A different parcel must not silently re-book the original one.');
+        } catch (FulfilmentNotAllowed $e) {
+            $this->assertStringContainsString('600 g, 10 × 8 × 20 cm', $e->getMessage());
+        }
+        $this->assertSame(1, $this->sent('shipments/book'));
+
+        $second = $this->fulfilment()->createShipment($order->fresh(), $this->package());
+
+        $this->assertSame(Shipment::BOOKED, $second->status);
+        $this->assertNotSame($first->id, $second->id);                 // the cancelled row stays as history
+        $this->assertSame('ORD-123', $second->provider_order_id);
+        $this->assertSame(600, $second->package_weight_grams);         // what NimbusPost actually holds
+        $this->assertEquals(10, $second->package_length_cm);
+        $this->assertSame(1, $this->sent('orders'));                    // never re-created (order_number is unique)
+        $this->assertSame(2, $this->sent('shipments/book'));
+    }
+
+    public function test_order_data_nimbuspost_would_refuse_blocks_the_booking_before_anything_is_sent(): void
+    {
+        $this->configure();
+        Http::fake();
+        $order = $this->order();
+        $order->update([
+            'order_number' => 'ORD_2026/10',
+            'shipping_address_line_1' => str_repeat('a', 201),
+            'shipping_state' => 'Maharashtra 4',
+            'shipping_phone' => '5876543210',
+            'shipping_pincode' => '41100',
+        ]);
+        $order->items->first()->update(['variant_sku' => str_repeat('S', 101)]);
+
+        $blockers = $this->fulfilment()->blockers($order->fresh());
+
+        foreach (['order number must be at most 50 characters', 'address line 1 must be filled in and at most 200', 'state must be a state name of at most 50 characters, without digits', 'pincode must be 6 digits', 'starting with 6, 7, 8 or 9', 'SKU is longer than the 100 characters'] as $expected) {
+            $this->assertStringContainsString($expected, implode(' ', $blockers));
+        }
+
+        try {
+            $this->fulfilment()->createShipment($order->fresh(), $this->package());
+            $this->fail('expected FulfilmentNotAllowed');
+        } catch (FulfilmentNotAllowed) {
+            Http::assertNothingSent();
+        }
+
+        // Valid data (the fixture) has no blockers, including a "#" in the order number.
+        $ok = $this->order();
+        $ok->update(['order_number' => 'ORD#20261006-AB12']);
+        $this->assertSame([], $this->fulfilment()->blockers($ok->fresh()));
+    }
+
+    public function test_package_limits_follow_the_documented_package_schema(): void
+    {
+        $this->configure();
+        $this->fakeBooking();
+        $order = $this->order();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('admin.sales.orders.shipments.store', $order), ['package_weight_grams' => 32001, 'package_length_cm' => 0.4, 'package_width_cm' => 1000, 'package_height_cm' => 10])
+            ->assertSessionHasErrorsIn('shipment', ['package_weight_grams', 'package_length_cm', 'package_width_cm']);
+        Http::assertNothingSent();
+
+        $this->actingAs($admin)->post(route('admin.sales.orders.shipments.store', $order), ['package_weight_grams' => 32000, 'package_length_cm' => 0.5, 'package_width_cm' => 999.99, 'package_height_cm' => 10])
+            ->assertSessionHas('success');
+        Http::assertSent(fn (Request $r) => $r->url() === self::API.'orders' && $r['package'] == ['weight' => 32, 'length' => 0.5, 'width' => 999.99, 'height' => 10]);
+
+        $this->actingAs($admin)->get(route('admin.sales.orders.show', $this->order()))
+            ->assertSee('max="32000"', false)
+            ->assertSee('min="0.5" max="999.99"', false);
+    }
+
+    public function test_a_viewer_role_key_gets_a_clear_permission_message(): void
+    {
+        $this->configure();
+        Http::fake([self::API.'orders' => $this->error('FORBIDDEN', 'This API key is read-only.', 403)]);
+        $order = $this->order();
+
+        $this->actingAs($this->admin())->post(route('admin.sales.orders.shipments.store', $order), $this->form())
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'NimbusPost API key lacks permission for this action (needs the admin role).'));
+
+        $shipment = Shipment::firstOrFail();
+        $this->assertSame(Shipment::FAILED, $shipment->status);
+        $this->assertNull($shipment->active_order_id);
+
+        try {
+            app(NimbusPostService::class)->createOrder([]);
+            $this->fail('expected Forbidden');
+        } catch (NimbusPostForbidden $e) {
+            $this->assertSame(NimbusPostService::FORBIDDEN_MESSAGE, $e->getMessage());
+        }
+    }
+
+    public function test_a_documented_24_character_courier_id_is_stored_and_an_oversized_one_is_not_truncated(): void
+    {
+        $this->configure();
+        Http::fake([
+            self::API.'orders' => $this->ok(['order_id' => 'ORD-123', 'order_status' => 'created'], 201),
+            self::API.'shipments/book' => Http::sequence()
+                ->push(['success' => true, 'data' => $this->booking(), 'meta' => ['requestId' => 'r']], 200) // documented 24-character courier_id
+                ->push(['success' => true, 'data' => $this->booking(['courier_id' => str_repeat('c', 65)]), 'meta' => ['requestId' => 'r']], 200),
+        ]);
+
+        $shipment = $this->fulfilment()->createShipment($this->order(), $this->package());
+
+        $this->assertSame('671e1a2b3c4d5e6f7a8b9001', $shipment->courier_id);
+        $this->assertSame('Delhivery Surface', $shipment->courier_name);
+
+        $this->assertNull($this->fulfilment()->createShipment($this->order(), $this->package())->courier_id);
     }
 }

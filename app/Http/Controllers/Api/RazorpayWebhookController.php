@@ -23,6 +23,15 @@ use Illuminate\Support\Facades\Log;
  * Registered in routes/api.php (stateless `api` middleware group — no CSRF,
  * no session) rather than routes/web.php, since Razorpay authenticates the
  * request via the X-Razorpay-Signature header, not a browser session.
+ *
+ * RAZORPAY DASHBOARD SETUP: the webhook (Settings → Webhooks, URL
+ * /api/webhooks/razorpay, secret = RAZORPAY_WEBHOOK_SECRET) must be
+ * subscribed to `payment.captured`, `payment.failed` and `order.paid`.
+ * Other events are acknowledged and ignored.
+ *
+ * Only non-PII gateway fields are stored (RazorpayPaymentService::gatewayMeta):
+ * the payload also carries the customer's email, phone and UPI VPA, which are
+ * never written to payments.meta.
  */
 class RazorpayWebhookController extends Controller
 {
@@ -45,9 +54,16 @@ class RazorpayWebhookController extends Controller
         $data = json_decode($rawPayload, true) ?? [];
         $event = $data['event'] ?? null;
         $paymentEntity = $data['payload']['payment']['entity'] ?? null;
+        $orderEntity = $data['payload']['order']['entity'] ?? null;
 
-        if (! is_array($paymentEntity) || empty($paymentEntity['order_id'])) {
-            // Not a payment event we care about (e.g. refund/order events) —
+        // order.paid carries both the payment and the order entity; fall back to the order entity's id for the
+        // Razorpay order reference if the payment entity lacks it.
+        if (is_array($paymentEntity) && empty($paymentEntity['order_id']) && is_array($orderEntity) && ! empty($orderEntity['id'])) {
+            $paymentEntity['order_id'] = $orderEntity['id'];
+        }
+
+        if (! is_array($paymentEntity) || empty($paymentEntity['order_id']) || empty($paymentEntity['id'])) {
+            // Not a payment event we care about (e.g. refund events) —
             // acknowledge so Razorpay doesn't keep retrying it.
             return response()->json(['message' => 'ignored']);
         }
@@ -62,22 +78,25 @@ class RazorpayWebhookController extends Controller
 
         $order = $payment->order;
 
+        $meta = RazorpayPaymentService::gatewayMeta($paymentEntity, is_string($event) ? $event : null);
+
         match ($event) {
             // The amount/currency come from this signed payload (verified above). A missing amount is treated as a
             // mismatch, so a payment is never marked paid without Razorpay confirming exactly what was charged.
-            'payment.captured' => $this->paymentService->markCaptured(
+            // order.paid is Razorpay's "the order is fully paid" event; it goes through the exact same checks.
+            'payment.captured', 'order.paid' => $this->paymentService->markCaptured(
                 $order,
                 $paymentEntity['id'],
                 $paymentEntity['order_id'],
                 null,
                 is_numeric($paymentEntity['amount'] ?? null) ? (int) $paymentEntity['amount'] : -1,
                 (string) ($paymentEntity['currency'] ?? ''),
-                $data,
+                $meta,
             ),
             'payment.failed' => $this->paymentService->markFailed(
                 $order,
                 $paymentEntity['error_description'] ?? 'Payment failed at the gateway.',
-                $data,
+                $meta,
             ),
             default => Log::info('razorpay.webhook_unhandled_event', ['event' => $event, 'order_id' => $order->id]),
         };

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Faq;
+use App\Models\Setting;
+use App\Support\SiteImages;
 use Illuminate\View\View;
 
 class FaqPageController extends Controller
@@ -17,6 +19,7 @@ class FaqPageController extends Controller
         return view('faq', [
             'faqs' => $faqs,
             'topics' => Faq::TOPICS,
+            'faqImage' => SiteImages::faqImageUrl(Setting::cached('general')),
         ]);
     }
 }

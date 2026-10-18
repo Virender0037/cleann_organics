@@ -275,6 +275,8 @@
 
     </form>
 
+    @include('admin.catalog.products._rating-summary')
+
     @include('admin.catalog.products._marketplace-pricing')
 
     <template id="specification-row-template">

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
-use App\Models\Tag;
 use App\Services\Storefront\ProductCatalogService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -22,13 +21,8 @@ class CategoryController extends Controller
     {
         $category = Category::query()->active()->where('slug', $slug)->firstOrFail();
 
-        return view('shop', [
+        return view('shop', $catalog->sidebar($request) + [
             'products' => $catalog->paginate($request, $category),
-            'categories' => Category::query()->active()->ordered()->get(),
-            'categoryCounts' => $catalog->categoryProductCounts(),
-            'tags' => Tag::query()->where('status', 'active')->orderBy('name')->get(),
-            'saleProducts' => $catalog->bestSellers(),
-            'priceBounds' => $catalog->priceBounds(),
             'activeCategory' => $category,
             'metaTitle' => $category->meta_title ?: $category->name,
             'metaDescription' => $category->meta_description,

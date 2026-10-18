@@ -748,7 +748,7 @@ class CheckoutTest extends TestCase
         $this->actingAs($user);
         $this->addToCart($variant, 2);
         $address = $this->address($user);
-        $this->post('/checkout', ['address_id' => $address->id, 'payment_method' => 'upi']);
+        $this->post('/checkout', ['address_id' => $address->id, 'payment_method' => 'bank_transfer']);
         $order = Order::first();
 
         $response = $this->actingAs($user)->get('/orders/'.$order->id);
@@ -758,7 +758,7 @@ class CheckoutTest extends TestCase
         $response->assertSee('Billing Address');
         $response->assertSee('Same as delivery address.');
         $response->assertSee('SKU GA-500');
-        $response->assertSee('UPI');
+        $response->assertSee('BANK TRANSFER');
         // Account sidebar nav is present (shared component).
         $response->assertSee(route('order-history'), false);
         $response->assertSee('₹240.00'); // 2 * 120 line total

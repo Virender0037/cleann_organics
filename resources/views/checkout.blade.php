@@ -140,25 +140,24 @@
                   @csrf
                   <input type="hidden" name="address_id" value="{{ $selectedAddress?->id }}" />
 
+                  {{-- Razorpay Checkout is the only online method: it shows UPI (intent on mobile, QR on desktop), cards,
+                       net banking and wallets — whichever the merchant account has activated. The old "UPI (Manual)"
+                       option (QR + screenshot + admin verification) is no longer offered; existing manual_upi orders
+                       keep working through the legacy pay-upi page. --}}
                   <label class="payment-method-option" style="display:block;border:1px solid #e5e5e5;border-radius:8px;padding:14px 16px;margin-bottom:12px;cursor:pointer;">
-                    <input type="radio" name="payment_method" value="cod" checked />
+                    <input type="radio" name="payment_method" value="razorpay" @checked($onlinePaymentReady ?? true) />
+                    <span class="font-body--md-500">Pay Online — UPI, Cards, Net Banking &amp; Wallets</span>
+                    <span class="font-body--sm-400" style="display:block;color:#666666;margin-top:4px;margin-left:24px;">Pay instantly with UPI (GPay, PhonePe, Paytm &amp; other UPI apps), cards, net banking or wallets — secured by Razorpay.</span>
+                  </label>
+                  <label class="payment-method-option" style="display:block;border:1px solid #e5e5e5;border-radius:8px;padding:14px 16px;margin-bottom:12px;cursor:pointer;">
+                    <input type="radio" name="payment_method" value="cod" @checked(! ($onlinePaymentReady ?? true)) />
                     <span class="font-body--md-500">Cash on Delivery</span>
                     <span class="font-body--sm-400" style="display:block;color:#666666;margin-top:4px;margin-left:24px;">Pay in cash when your order arrives.</span>
-                  </label>
-                  <label class="payment-method-option" style="display:block;border:1px solid #e5e5e5;border-radius:8px;padding:14px 16px;margin-bottom:12px;cursor:pointer;">
-                    <input type="radio" name="payment_method" value="razorpay" />
-                    <span class="font-body--md-500">Pay Online (Razorpay)</span>
-                    <span class="font-body--sm-400" style="display:block;color:#666666;margin-top:4px;margin-left:24px;">Instant payment — UPI, credit/debit cards, netbanking and wallets via Razorpay's secure checkout.</span>
-                  </label>
-                  <label class="payment-method-option" style="display:block;border:1px solid #e5e5e5;border-radius:8px;padding:14px 16px;margin-bottom:12px;cursor:pointer;">
-                    <input type="radio" name="payment_method" value="manual_upi" />
-                    <span class="font-body--md-500">UPI (Manual)</span>
-                    <span class="font-body--sm-400" style="display:block;color:#666666;margin-top:4px;margin-left:24px;">Pay via your UPI app using our UPI ID or QR code, then submit your reference number — verified manually, usually within a few hours.</span>
                   </label>
                   <label class="payment-method-option" style="display:block;border:1px solid #e5e5e5;border-radius:8px;padding:14px 16px;cursor:pointer;">
                     <input type="radio" name="payment_method" value="bank_transfer" />
                     <span class="font-body--md-500">Bank Transfer</span>
-                    <span class="font-body--sm-400" style="display:block;color:#666666;margin-top:4px;margin-left:24px;">We'll share our bank details after you place the order.</span>
+                    <span class="font-body--sm-400" style="display:block;color:#666666;margin-top:4px;margin-left:24px;">Transfer the amount from your bank account. Our bank details are shown on your order page after you place the order; we confirm the order once the payment is received.</span>
                   </label>
                 </form>
               </div>
@@ -204,7 +203,7 @@
               <div class="bill-card">
                 <div class="bill-card__content">
                   <div class="bill-card__header">
-                    <h2 class="bill-card__header-title font-body--xxl-500">Order Summery</h2>
+                    <h2 class="bill-card__header-title font-body--xxl-500">Order Summary</h2>
                   </div>
                   <div class="bill-card__body">
                     <div class="bill-card__memo">
@@ -277,6 +276,4 @@
         });
       })();
     </script>
-  </body>
-</html>
 </x-layouts.app>

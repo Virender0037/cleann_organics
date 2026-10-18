@@ -180,6 +180,8 @@
             </div>
         </div>
 
+        @include('admin.catalog.variants.partials.comparison-price', ['variant' => null])
+
         <div class="card mb-4">
             <div class="card-header">
                 <h5>Inventory</h5>

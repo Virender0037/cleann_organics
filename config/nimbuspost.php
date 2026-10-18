@@ -9,7 +9,8 @@
 | (OpenAPI "NimbusPost — Partner API v2", 2.0.0). Every request carries an API-key PAIR as two headers:
 |   x-api-key: npk_…   and   x-api-secret: …
 | No login, no token, no request signing. Keys are minted in the dashboard (Settings → API Keys) and must have
-| the `admin` role (a `viewer` key gets 401 on shipment create/book/cancel). If the key has an IP allowlist it
+| the `admin` role (a `viewer` key gets 403 FORBIDDEN on order create, book and cancel; 401 means a wrong/expired
+| key or an IP missing from the key's allowlist). If the key has an IP allowlist it
 | must contain this server's exact outbound IP. PII access is NOT needed to create shipments (it only unmasks
 | PII in NimbusPost's responses).
 |

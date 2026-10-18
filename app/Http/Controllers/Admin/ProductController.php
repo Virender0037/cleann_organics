@@ -364,7 +364,15 @@ class ProductController extends Controller
         $taxRates = TaxRate::all();
         $tags = Tag::orderBy('name')->get();
 
-        return view('admin.catalog.products.edit', compact('product', 'categories', 'taxRates', 'tags'));
+        // Read-only rating summary from real customer reviews (one grouped query). Only approved reviews are shown on
+        // the storefront; every review has a star rating and written text, so ratings = written reviews.
+        $reviewStats = $product->reviews()
+            ->selectRaw('status, COUNT(*) as total, AVG(rating) as average')
+            ->groupBy('status')
+            ->get()
+            ->keyBy('status');
+
+        return view('admin.catalog.products.edit', compact('product', 'categories', 'taxRates', 'tags', 'reviewStats'));
     }
 
     public function update(UpdateProductRequest $request, Product $product): RedirectResponse

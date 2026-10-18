@@ -46,7 +46,8 @@ class RazorpayService
      * Creates a Razorpay Order (their "order", not ours) for the given
      * amount. `payment_capture: 1` means Razorpay auto-captures on a
      * successful authorization rather than leaving it in an "authorized"
-     * limbo state we'd have to separately capture.
+     * limbo state we'd have to separately capture. The order_number also goes
+     * into the order's `notes` so it shows up in the Razorpay Dashboard.
      *
      * @return array{id: string, amount: int, currency: string}
      *
@@ -67,6 +68,7 @@ class RazorpayService
                     'currency' => $currency,
                     'receipt' => $receipt,
                     'payment_capture' => 1,
+                    'notes' => ['order_number' => $receipt],
                 ])
                 ->throw();
         } catch (\Throwable $e) {
@@ -110,6 +112,44 @@ class RazorpayService
         }
 
         return (array) $response->json();
+    }
+
+    /**
+     * Every payment attempt Razorpay has recorded against one of its orders (GET /v1/orders/{id}/payments), read
+     * server-to-server. Used to reconcile a pending order before showing the Pay button again — e.g. a customer
+     * paid in their UPI app on mobile, and the browser tab reloaded before the Checkout.js success handler ran.
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @throws RuntimeException when Razorpay isn't configured or the API call fails
+     */
+    public function fetchOrderPayments(string $gatewayOrderId): array
+    {
+        if (! $this->isConfigured()) {
+            throw new RuntimeException('Razorpay is not configured.');
+        }
+
+        try {
+            $response = Http::withBasicAuth($this->keyId, $this->keySecret)
+                ->acceptJson()
+                ->timeout(10)
+                ->get(self::BASE_URL.'/orders/'.rawurlencode($gatewayOrderId).'/payments')
+                ->throw();
+        } catch (\Throwable $e) {
+            Log::warning('razorpay.fetch_order_payments_failed', ['gateway_order_id' => $gatewayOrderId, 'error' => $e->getMessage()]);
+
+            throw new RuntimeException('Could not fetch Razorpay order payments.', previous: $e);
+        }
+
+        $items = $response->json('items');
+
+        return is_array($items) ? array_values(array_filter($items, 'is_array')) : [];
+    }
+
+    /** Whether the webhook secret is set (never exposes the value) — for the admin status panel. */
+    public function hasWebhookSecret(): bool
+    {
+        return filled($this->webhookSecret);
     }
 
     /**

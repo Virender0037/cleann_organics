@@ -34,6 +34,13 @@ class CheckoutService
 {
     private const COUPON_SESSION_KEY = 'checkout_coupon_code';
 
+    /**
+     * Payment methods a NEW order may be placed with. Razorpay Checkout covers UPI (intent/QR), cards, net banking
+     * and wallets. `manual_upi` (legacy QR + screenshot + admin verification) and the older `upi` value are no
+     * longer accepted for new orders — historical orders with those methods are untouched and stay payable/visible.
+     */
+    public const PAYMENT_METHODS = ['razorpay', 'cod', 'bank_transfer'];
+
     public function __construct(
         private readonly CartService $cart,
         private readonly Request $request,
@@ -358,7 +365,7 @@ class CheckoutService
      */
     public function placeOrder(Address $address, string $paymentMethod): array
     {
-        if (! in_array($paymentMethod, ['cod', 'upi', 'bank_transfer', 'razorpay', 'manual_upi'], true)) {
+        if (! in_array($paymentMethod, self::PAYMENT_METHODS, true)) {
             return ['success' => false, 'message' => 'Please choose a valid payment method.'];
         }
 

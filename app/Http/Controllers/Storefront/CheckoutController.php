@@ -7,6 +7,7 @@ use App\Http\Requests\Storefront\ApplyCouponRequest;
 use App\Http\Requests\Storefront\PlaceOrderRequest;
 use App\Models\Address;
 use App\Models\Order;
+use App\Services\Payment\RazorpayService;
 use App\Services\Storefront\CheckoutService;
 use App\Services\Storefront\StorefrontSettings;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +28,7 @@ class CheckoutController extends Controller
     public function __construct(
         private readonly CheckoutService $checkout,
         private readonly StorefrontSettings $settings,
+        private readonly RazorpayService $razorpay,
     ) {}
 
     /**
@@ -60,6 +62,8 @@ class CheckoutController extends Controller
             'discountAmount' => $this->checkout->discountAmount(),
             'shippingAmount' => $selectedAddress ? $this->checkout->shippingAmount($selectedAddress) : 0.0,
             'grandTotal' => $selectedAddress ? $this->checkout->grandTotal($selectedAddress) : null,
+            // Pre-select "Pay Online" only when Razorpay keys are present; otherwise COD stays the default choice.
+            'onlinePaymentReady' => $this->razorpay->isConfigured(),
         ]);
     }
 
@@ -117,10 +121,6 @@ class CheckoutController extends Controller
     {
         if ($order->payment_method === 'razorpay') {
             return redirect()->route('orders.pay', $order);
-        }
-
-        if ($order->payment_method === 'manual_upi') {
-            return redirect()->route('orders.manual-upi.pay', $order);
         }
 
         return redirect()

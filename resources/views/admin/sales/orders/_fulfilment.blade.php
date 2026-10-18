@@ -140,27 +140,42 @@
                 </ul>
             @endif
 
-            @foreach ($packageSuggestion['warnings'] as $warning)
-                <p class="small text-warning mb-1">{{ $warning }}</p>
-            @endforeach
+            {{-- An earlier NimbusPost order (failed booking / cancelled shipment) is re-booked, not re-created, and v2 has
+                 no endpoint to change its parcel — so its original package is what gets booked. --}}
+            @php($reuse = app(\App\Services\Shipping\FulfilmentService::class)->reusableNimbusOrder($order))
+            @php($pkg = \App\Http\Requests\Admin\CreateShipmentRequest::class)
+            @php($reusePackage = $reuse && $reuse->package_weight_grams && $reuse->package_length_cm && $reuse->package_width_cm && $reuse->package_height_cm)
+            @if ($reuse)
+                <div class="alert alert-info small py-2">
+                    This re-books the NimbusPost order created earlier for {{ $order->order_number }}. NimbusPost keeps that order's original parcel
+                    @if ($reusePackage)
+                        ({{ $reuse->package_weight_grams }} g, {{ (float) $reuse->package_length_cm }} × {{ (float) $reuse->package_width_cm }} × {{ (float) $reuse->package_height_cm }} cm)
+                    @endif
+                    — enter exactly those details to re-book it; a different parcel is refused, because NimbusPost cannot change a parcel after the order is created. If the parcel has changed, create the order manually in the NimbusPost panel.
+                </div>
+            @else
+                @foreach ($packageSuggestion['warnings'] as $warning)
+                    <p class="small text-warning mb-1">{{ $warning }}</p>
+                @endforeach
+            @endif
 
             <form action="{{ route('admin.sales.orders.shipments.store', $order) }}" method="POST" class="row g-2 align-items-end mt-1" data-once>
                 @csrf
                 <div class="col-sm-3">
                     <label class="form-label small">Weight (g) *</label>
-                    <input type="number" name="package_weight_grams" min="1" step="1" class="form-control" required value="{{ old('package_weight_grams', $packageSuggestion['weight_grams']) }}">
+                    <input type="number" name="package_weight_grams" min="1" max="{{ $pkg::MAX_WEIGHT_GRAMS }}" step="1" class="form-control" required value="{{ old('package_weight_grams', $reusePackage ? $reuse->package_weight_grams : $packageSuggestion['weight_grams']) }}">
                 </div>
                 <div class="col-sm-2">
                     <label class="form-label small">Length (cm) *</label>
-                    <input type="number" name="package_length_cm" min="0.1" step="0.1" class="form-control" required value="{{ old('package_length_cm', $packageSuggestion['length_cm']) }}">
+                    <input type="number" name="package_length_cm" min="{{ $pkg::MIN_DIMENSION_CM }}" max="{{ $pkg::MAX_DIMENSION_CM }}" step="0.01" class="form-control" required value="{{ old('package_length_cm', $reusePackage ? (float) $reuse->package_length_cm : $packageSuggestion['length_cm']) }}">
                 </div>
                 <div class="col-sm-2">
                     <label class="form-label small">Width (cm) *</label>
-                    <input type="number" name="package_width_cm" min="0.1" step="0.1" class="form-control" required value="{{ old('package_width_cm', $packageSuggestion['width_cm']) }}">
+                    <input type="number" name="package_width_cm" min="{{ $pkg::MIN_DIMENSION_CM }}" max="{{ $pkg::MAX_DIMENSION_CM }}" step="0.01" class="form-control" required value="{{ old('package_width_cm', $reusePackage ? (float) $reuse->package_width_cm : $packageSuggestion['width_cm']) }}">
                 </div>
                 <div class="col-sm-2">
                     <label class="form-label small">Height (cm) *</label>
-                    <input type="number" name="package_height_cm" min="0.1" step="0.1" class="form-control" required value="{{ old('package_height_cm', $packageSuggestion['height_cm']) }}">
+                    <input type="number" name="package_height_cm" min="{{ $pkg::MIN_DIMENSION_CM }}" max="{{ $pkg::MAX_DIMENSION_CM }}" step="0.01" class="form-control" required value="{{ old('package_height_cm', $reusePackage ? (float) $reuse->package_height_cm : $packageSuggestion['height_cm']) }}">
                 </div>
                 <div class="col-sm-3 d-grid">
                     <button type="submit" class="btn btn-primary" @if ($shipmentBlockers !== []) disabled aria-disabled="true" title="{{ implode(' ', $shipmentBlockers) }}" @endif>

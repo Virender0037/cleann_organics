@@ -41,12 +41,33 @@ class Shipment extends Model
     public const CANCELLED = 'cancelled';
 
     /**
-     * NimbusPost v2 order statuses that the official reference documents (tracking `orderStatus`, booking/cancel
-     * `order_status`) → internal status. v2 publishes no full status/code list, so nothing else is mapped: any other
-     * value is kept raw in provider_status and shown as NimbusPost's own text, never guessed into a status.
+     * NimbusPost v2 order statuses from the official reference's "Order lifecycle" table (tracking `orderStatus`,
+     * booking/cancel `order_status`) → internal status. Only statuses with a matching internal status are mapped;
+     * the closed `lost`, `damaged`, `rto_lost`, `rto_damaged` have none and, like any undocumented value, stay raw
+     * in provider_status. `created` is handled by FulfilmentService (an AWB'd shipment whose order is back at
+     * `created` was cancelled in the NimbusPost panel). A delivered SHIPMENT never marks the ORDER delivered —
+     * admins still do that.
      */
     public const NIMBUSPOST_ORDER_STATUSES = [
         'booked' => self::BOOKED,
+        'pickup_scheduled' => self::PENDING_PICKUP,
+        'pickup_rescheduled' => self::PENDING_PICKUP,
+        'pickup_pending' => self::PENDING_PICKUP,
+        'out_for_pickup' => self::PENDING_PICKUP,
+        'pickup_failed' => self::PENDING_PICKUP,
+        'pickup_exception' => self::PENDING_PICKUP,
+        'pickup_completed' => self::IN_TRANSIT,
+        'in_transit' => self::IN_TRANSIT,
+        'reached_at_destination' => self::IN_TRANSIT,
+        'out_for_delivery' => self::OUT_FOR_DELIVERY,
+        'delivered' => self::DELIVERED,
+        'ndr' => self::EXCEPTION,
+        'exception' => self::EXCEPTION,
+        'rto_initiated' => self::RTO,
+        'rto_undelivered' => self::RTO,
+        'rto_in_transit' => self::RTO_IN_TRANSIT,
+        'rto_out_for_delivery' => self::RTO_IN_TRANSIT,
+        'rto_delivered' => self::RTO_DELIVERED,
         'cancelled' => self::CANCELLED,
     ];
 

@@ -971,16 +971,13 @@ a {
 }
 .header__cart-item a {
   padding-right: 18px;
-  border-right: 1px solid #cccccc;
 }
 @media (max-width: 767px) {
   .header__cart-item a {
     padding-right: 5px;
-    border: 0px;
   }
 }
 .header__cart-item:nth-last-child(1) a {
-  border-right: 0px;
   padding-right: 0px;
 }
 .header__cart-item-content {

@@ -16,6 +16,10 @@ class UpdateStorefrontSettingsRequest extends FormRequest
             'voucher_min_order' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'voucher_validity_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'instagram_url' => ['nullable', 'url', 'max:255'],
+            // Display switches (StorefrontSettings::showComparisonPrice/showRating/showRatingCount), stored as '1'/'0'.
+            'show_comparison_price' => ['sometimes', 'in:0,1'],
+            'show_rating' => ['sometimes', 'in:0,1'],
+            'show_rating_count' => ['sometimes', 'in:0,1'],
         ];
     }
 

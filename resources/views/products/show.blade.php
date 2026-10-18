@@ -121,9 +121,14 @@
                             <h2 class="font-title--md">{{ $product->name }}</h2>
                         </div>
                         <div class="products__content-info">
-                            <x-frontend.rating-stars size="lg" :rating="$averageRating" />
-                            <a href="#pills-customer-tab" class="font-body--md-400 review-count">{{ $reviewCount }} Review{{ $reviewCount === 1 ? '' : 's' }}</a>
-                            <span class="dot">.</span>
+                            {{-- Approved reviews only; the admin's Show Rating / Show Rating Count switches apply. --}}
+                            <x-frontend.rating-badge :rating="$ratingSummary" :unrated="$unratedText" class="rating-badge--pdp" />
+                            @if ($reviewCount > 0)
+                                <a href="#pills-customer-tab" class="font-body--md-400 review-count">Read reviews</a>
+                            @endif
+                            @if ($ratingSummary || $unratedText || $reviewCount > 0)
+                                <span class="dot">.</span>
+                            @endif
                             <h5 class="font-body--md-500">Sku: <span class="counting font-body--md-400" id="variant-sku">{{ $defaultVariant?->sku ?? '—' }}</span></h5>
                         </div>
 
@@ -146,17 +151,19 @@
                         <div class="products__content-price products__content-price--panel {{ $defaultVariant?->hasMultipleTiers() ? 'has-tiers' : '' }}" id="price-block">
                             @if ($headlineTier)
                                 <div class="products__content-price__main">
+                                    {{-- "53% OFF  ~~₹399~~  ₹189": the MRP comparison (PricePresenter) for the base quantity. --}}
+                                    @if ($pricing && $pricing['compare'])
+                                        <div class="price-discount-row price-discount-row--mrp" id="price-discount-row">
+                                            <span class="price-line__off">{{ $pricing['percent'] }}% OFF</span>
+                                            <del class="font-body--xxl-400 price-original" id="price-compare"><span class="visually-hidden">Original price </span>₹{{ number_format($pricing['compare'], 2) }}</del>
+                                        </div>
+                                    @endif
                                     <h2 class="font-body--xxxl-500">
                                         <span id="price-current">₹{{ number_format($headlineTier['price'], 2) }}</span>
                                         @if ($defaultVariant?->hasMultipleTiers())
                                             <span class="font-body--md-400 price-each" id="price-each">each</span>
                                         @endif
                                     </h2>
-                                    @if ($headlineTier['compare_price'])
-                                        <div class="price-discount-row" id="price-discount-row">
-                                            <del class="font-body--xxl-400 price-original" id="price-compare">₹{{ number_format($headlineTier['compare_price'], 2) }}</del>
-                                        </div>
-                                    @endif
                                 </div>
                             @else
                                 <div class="products__content-price__main">
@@ -258,6 +265,7 @@
                                 data-store-url="{{ route('wishlist.store') }}"
                                 data-destroy-url="{{ route('wishlist.destroy', $product) }}"
                                 data-wishlisted="{{ $isWishlisted ? 'true' : 'false' }}"
+                                @guest data-login-url="{{ route('sign-in') }}" @endguest
                                 style="display:contents;"
                             >
                                 @csrf
@@ -328,7 +336,8 @@
                                 </span>
                                 <span class="products__content-trust__text">
                                     <strong>Free Shipping</strong>
-                                    <small>Free shipping on all your order</small>
+                                    @php($pdpOffers = app(\App\Services\Storefront\StorefrontSettings::class))
+                                    <small>On orders above ₹{{ $pdpOffers->formatMoney($pdpOffers->freeShippingThreshold()) }}</small>
                                 </span>
                             </div>
                             <div class="products__content-trust__item">
@@ -587,7 +596,7 @@
     <script src="{{ admin_asset('js/main.js') }}"></script>
     <script src="{{ admin_asset('js/cart.js') }}"></script>
     <script src="{{ admin_asset('js/compare-prices.js') }}"></script>
-    <script src="{{ asset('js/wishlist.js') }}"></script>
+    <script src="{{ admin_asset('js/wishlist.js') }}"></script>
     <script>
         // Deep link from an order ("Write a Review") → open the Customer
         // feedback tab and scroll to the review form.
@@ -710,6 +719,15 @@
 
                 // --- Section 1: prominent unit price + discount badges ---
                 var priceHtml = '<div class="products__content-price__main">';
+                // At the base quantity: the variant's MRP comparison ("53% OFF ~~₹399~~"), from the server's
+                // PricePresenter — never computed here. Bulk tiers keep their own "You save" comparison below.
+                var mrp = activeIndex === 0 ? variant.presentation : null;
+                if (mrp && mrp.compare) {
+                    priceHtml += '<div class="price-discount-row price-discount-row--mrp" id="price-discount-row">'
+                        + '<span class="price-line__off">' + mrp.percent + '% OFF</span>'
+                        + '<del class="font-body--xxl-400 price-original" id="price-compare"><span class="visually-hidden">Original price </span>' + formatMoney(mrp.compare) + '</del>'
+                        + '</div>';
+                }
                 priceHtml += '<h2 class="font-body--xxxl-500">';
                 priceHtml += '<span id="price-current">' + formatMoney(activeTier.price) + '</span>';
                 if (variant.has_multiple_tiers) {
@@ -717,7 +735,9 @@
                 }
                 priceHtml += '</h2>';
 
-                if (activeTier.compare_price) {
+                if (mrp && mrp.compare) {
+                    // Shown above the price already.
+                } else if (activeIndex > 0 && activeTier.compare_price && variant.compare_allowed) {
                     // Existing same-quantity compare_price mechanic (two
                     // tiers sharing one quantity, see pricingTiers()) — a
                     // different case from the base-vs-active comparison
@@ -1062,6 +1082,4 @@
             applyTierPricing(variants[currentVariantId]);
         })();
     </script>
-    </body>
-</html>
 </x-layouts.app>

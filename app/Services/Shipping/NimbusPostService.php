@@ -3,6 +3,7 @@
 namespace App\Services\Shipping;
 
 use App\Services\Shipping\Exceptions\NimbusPostAuthenticationFailed;
+use App\Services\Shipping\Exceptions\NimbusPostForbidden;
 use App\Services\Shipping\Exceptions\NimbusPostMalformedResponse;
 use App\Services\Shipping\Exceptions\NimbusPostNotConfigured;
 use App\Services\Shipping\Exceptions\NimbusPostRejected;
@@ -24,16 +25,26 @@ use Illuminate\Support\Facades\Log;
  *   POST /v2/shipments/book    {order_id}                                → data.awb, courier_name, edd, tracking_url…
  *   POST /v2/shipments/pickup  {order_id}                                → data.courier_scheduled…
  *   GET  /v2/tracking/{awb}                                              → data.orderStatus, shipment, latest{…}
- *   POST /v2/shipments/cancel  {awb, reason}                             → data.order_status = cancelled
- *   GET  /v2/warehouses                                                  → data[] {warehouse_id, name, address}
+ *   POST /v2/shipments/cancel  {awb, reason}                             → NimbusPost order goes back to `created`
+ *   GET  /v2/warehouses?limit&cursor                                     → data[] {warehouse_id, name, address},
+ *                                                                          meta.pagination.next_cursor (null = last page)
  *
  * Envelopes: success {success: true, data, meta}; failure {success: false, error: {code, detail, status}, meta}.
- * We branch on error.code (documented as stable). Secrets: the key pair goes only into request headers; headers and
+ * We branch on error.code (documented as stable): 401 UNAUTHORIZED (bad/expired key, IP not allowlisted) and
+ * 403 FORBIDDEN (a `viewer` key sent a write) each get their own fixed admin message. Secrets: the key pair goes only into request headers; headers and
  * request bodies (customer PII) are never logged.
  */
 class NimbusPostService
 {
     public const AUTH_FAILED_MESSAGE = 'NimbusPost authentication failed. Please verify API credentials.';
+
+    public const FORBIDDEN_MESSAGE = 'NimbusPost API key lacks permission for this action (needs the admin role).';
+
+    /** Documented maximum page size for GET /v2/warehouses. */
+    private const WAREHOUSE_PAGE_SIZE = 500;
+
+    /** Safety stop for cursor pagination (20 pages × 500 is far beyond any real account). */
+    private const MAX_PAGES = 20;
 
     public function isEnabled(): bool
     {
@@ -153,24 +164,47 @@ class NimbusPostService
         return $data;
     }
 
-    public function cancel(string $awb, string $reason = 'Cancelled by seller'): void
+    /** @return array<string, mixed> cancel result (`order_id`, `awb`, `order_status`, `refund_amount`) */
+    public function cancel(string $awb, string $reason = 'Cancelled by seller'): array
     {
-        $this->call('POST', '/v2/shipments/cancel', ['awb' => $awb, 'reason' => $reason]);
+        $data = $this->call('POST', '/v2/shipments/cancel', ['awb' => $awb, 'reason' => $reason]);
+
+        return is_array($data) ? $data : [];
     }
 
-    /** @return array<int, array<string, mixed>> the org's warehouses (used by `php artisan nimbuspost:check`) */
+    /**
+     * Every warehouse of the org (used by `php artisan nimbuspost:check`). The list is cursor-paginated: each page's
+     * `meta.pagination.next_cursor` is sent back as `cursor` with the same `limit` until it is null.
+     *
+     * @return array<int, array<string, mixed>>
+     */
     public function warehouses(): array
     {
-        // Read-only and needs only the key pair: it is how the warehouse id is discovered in the first place.
-        $data = $this->call('GET', '/v2/warehouses', credentialsOnly: true);
+        $warehouses = [];
+        $cursor = null;
 
-        return is_array($data) ? array_values($data) : [];
+        for ($page = 0; $page < self::MAX_PAGES; $page++) {
+            $query = ['limit' => self::WAREHOUSE_PAGE_SIZE] + ($cursor !== null ? ['cursor' => $cursor] : []);
+            // Read-only and needs only the key pair: it is how the warehouse id is discovered in the first place.
+            $body = $this->call('GET', '/v2/warehouses?'.http_build_query($query), credentialsOnly: true, envelope: true);
+
+            $data = $body['data'] ?? null;
+            $warehouses = array_merge($warehouses, is_array($data) ? array_values($data) : []);
+
+            $next = $body['meta']['pagination']['next_cursor'] ?? null;
+            if (! is_string($next) || $next === '' || $next === $cursor) {
+                break;
+            }
+            $cursor = $next;
+        }
+
+        return $warehouses;
     }
 
     // ------------------------------------------------------------------ internals
 
-    /** @return mixed the `data` member of a {"success": true, …} envelope */
-    private function call(string $method, string $path, array $payload = [], bool $credentialsOnly = false): mixed
+    /** @return mixed the `data` member of a {"success": true, …} envelope (the whole envelope when $envelope) */
+    private function call(string $method, string $path, array $payload = [], bool $credentialsOnly = false, bool $envelope = false): mixed
     {
         $this->assertConfigured($credentialsOnly);
 
@@ -183,7 +217,9 @@ class NimbusPostService
             ->asJson()
             ->timeout(max(1, (int) config('nimbuspost.timeout')));
 
-        return $this->decode($this->send($client, $method, $path, $payload), $path);
+        $body = $this->decode($this->send($client, $method, $path, $payload), strtok($path, '?'));
+
+        return $envelope ? $body : ($body['data'] ?? null);
     }
 
     private function send(PendingRequest $client, string $method, string $path, array $payload): Response
@@ -198,7 +234,8 @@ class NimbusPostService
         }
     }
 
-    private function decode(Response $response, string $path): mixed
+    /** @return array<string, mixed> the whole {"success": true, data, meta} envelope */
+    private function decode(Response $response, string $path): array
     {
         $body = $response->json();
         $error = is_array($body) && is_array($body['error'] ?? null) ? $body['error'] : [];
@@ -209,6 +246,12 @@ class NimbusPostService
             Log::warning('nimbuspost.unauthorized', ['path' => $path, 'request_id' => $requestId]);
 
             throw new NimbusPostAuthenticationFailed(self::AUTH_FAILED_MESSAGE);
+        }
+
+        if ($response->status() === 403 || $code === 'FORBIDDEN') {
+            Log::warning('nimbuspost.forbidden', ['path' => $path, 'request_id' => $requestId]);
+
+            throw new NimbusPostForbidden(self::FORBIDDEN_MESSAGE);
         }
 
         if ($response->status() === 429 || $code === 'RATE_LIMITED' || $response->serverError()) {
@@ -231,7 +274,7 @@ class NimbusPostService
             throw new NimbusPostRejected(mb_substr($detail, 0, 300));
         }
 
-        return $body['data'] ?? null;
+        return $body;
     }
 
     private function assertConfigured(bool $credentialsOnly = false): void

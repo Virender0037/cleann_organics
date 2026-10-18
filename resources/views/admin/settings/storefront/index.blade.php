@@ -73,6 +73,27 @@
             </div>
         </div>
 
+        <div class="card mb-4">
+            <div class="card-header"><h5>Product price &amp; rating display</h5></div>
+            <div class="card-body">
+                <p class="form-text mt-0">Independent switches for product cards and product pages. Switching one off only hides it — stored comparison prices and customer reviews are kept.</p>
+                @foreach ([
+                    'show_comparison_price' => ['Comparison price / % OFF', 'Shows a variant\'s enabled MRP struck through with the discount, e.g. "53% OFF ₹399 ₹189". MRPs are set per variant (Catalog → Product Variants).'],
+                    'show_rating' => ['Product rating', 'Average star rating from approved customer reviews. Products without reviews show no rating.'],
+                    'show_rating_count' => ['Rating count', 'Number of approved customer ratings next to the rating.'],
+                ] as $key => [$label, $help])
+                    @php($on = (string) old($key, ($settings[$key] ?? '') === '' ? '1' : $settings[$key]) === '1')
+                    <div class="form-check form-switch mb-3">
+                        <input type="hidden" name="{{ $key }}" value="0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="{{ $key }}" name="{{ $key }}" value="1" @checked($on)>
+                        <label class="form-check-label fw-semibold" for="{{ $key }}">{{ $label }}</label>
+                        <div class="form-text">{{ $help }}</div>
+                        @error($key) <div class="text-danger small">{{ $message }}</div> @enderror
+                    </div>
+                @endforeach
+            </div>
+        </div>
+
         <button type="submit" class="btn btn-primary">Save Changes</button>
     </form>
 

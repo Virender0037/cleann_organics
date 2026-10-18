@@ -29,12 +29,18 @@ class ProductVariant extends Model
         'standard_price',
         'discount_quantity',
         'discount_price',
+        'mrp',          // comparison price, display only — never charged (see App\Support\PricePresenter)
+        'mrp_enabled',
         'stock_quantity',
         'low_stock_quantity',
         'stock_status',
         'is_default',
         'sort_order',
         'status',
+    ];
+
+    protected $casts = [
+        'mrp_enabled' => 'boolean',
     ];
 
     public function product()

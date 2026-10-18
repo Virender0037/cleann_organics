@@ -64,7 +64,7 @@ class GeneralSettingsFrontendTest extends TestCase
             'timezone' => 'Asia/Kolkata',
             'currency' => 'INR',
             'language' => 'en',
-            'logo' => UploadedFile::fake()->image('logo.jpg'),
+            'logo' => UploadedFile::fake()->image('logo.jpg', 600, 150), // logos must be at least 100×30
         ]);
 
         $logoPath = Setting::group('general')['logo'];

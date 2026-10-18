@@ -16,6 +16,12 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
+ * LEGACY for Manual UPI: new orders can no longer choose `manual_upi` (UPI is
+ * paid through Razorpay Checkout). The proof upload/QR parts below only serve
+ * existing manual_upi orders. verify()/reject() are NOT legacy — they are the
+ * admin verification path for both `manual_upi` and `bank_transfer`
+ * (SalesPaymentController::ADMIN_VERIFIED_METHODS), so keep them.
+ *
  * All state transitions for a Manual UPI Payment go through here, mirroring
  * RazorpayPaymentService's idempotency rules: once a payment is 'paid',
  * nothing here downgrades or overwrites it again, and every write is

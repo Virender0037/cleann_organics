@@ -80,27 +80,43 @@
                 @error('language') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Logo</label>
-                <input type="file" name="logo" class="form-control @error('logo') is-invalid @enderror" accept="image/*">
-                @error('logo') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                @if (! empty($settings['logo']))
-                    <div class="mt-2">
-                        <img src="{{ \Illuminate\Support\Facades\Storage::url($settings['logo']) }}" class="rounded border" width="80" height="80" alt="Logo">
-                    </div>
-                @endif
-            </div>
+        </div>
 
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Favicon</label>
-                <input type="file" name="favicon" class="form-control @error('favicon') is-invalid @enderror" accept="image/*">
-                @error('favicon') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                @if (! empty($settings['favicon']))
-                    <div class="mt-2">
-                        <img src="{{ \Illuminate\Support\Facades\Storage::url($settings['favicon']) }}" class="rounded border" width="48" height="48" alt="Favicon">
-                    </div>
-                @endif
-            </div>
+        <h5 class="mt-2 mb-1">Logos</h5>
+        <p class="form-text mb-3">
+            Header and footer logos are independent. Margins around the artwork are trimmed automatically and very large
+            files are scaled down; the image is never stretched or cropped.
+        </p>
+        <div class="row">
+            @include('admin.settings.general._image-field', [
+                'field' => 'header_logo', 'label' => 'Header Logo', 'current' => $settings['header_logo'] ?? null,
+                'help' => 'Shown in the header on a white background. Recommended: a wide logo, about 600 × 150 px (4:1), transparent PNG or WebP, max 2 MB.',
+                'fallbackNote' => 'the default logo is used', 'removable' => true,
+            ])
+            @include('admin.settings.general._image-field', [
+                'field' => 'footer_logo', 'label' => 'Footer Logo', 'current' => $settings['footer_logo'] ?? null,
+                'help' => 'Shown on the dark footer, so use a light/white version. Recommended: about 600 × 150 px (4:1), transparent PNG or WebP, max 2 MB.',
+                'fallbackNote' => 'the default logo is used, on a white card', 'removable' => true, 'previewBg' => '#1a1a1a',
+            ])
+            @include('admin.settings.general._image-field', [
+                'field' => 'logo', 'label' => 'Default Logo', 'current' => $settings['logo'] ?? null,
+                'help' => 'Used on printed orders and wherever no header/footer logo is uploaded. PNG, JPEG or WebP, max 2 MB.',
+                'fallbackNote' => 'the bundled logo is used', 'removable' => false,
+            ])
+            @include('admin.settings.general._image-field', [
+                'field' => 'favicon', 'label' => 'Favicon', 'current' => $settings['favicon'] ?? null,
+                'help' => 'Square image, at least 48 × 48 px (512 × 512 recommended). PNG, JPEG or WebP, max 1 MB.',
+                'fallbackNote' => 'the bundled favicon is used', 'removable' => false,
+            ])
+        </div>
+
+        <h5 class="mt-2 mb-1">Page Images</h5>
+        <div class="row">
+            @include('admin.settings.general._image-field', [
+                'field' => 'faq_image', 'label' => 'FAQ Page Image', 'current' => $settings['faq_image'] ?? null,
+                'help' => 'Shown beside the FAQs in a fixed frame — 4:5 portrait on desktop, 4:3 on phones — cropped from the centre to fill it, never stretched. Recommended: 800 × 1000 px or larger, subject centred. PNG, JPEG or WebP, max 4 MB.',
+                'fallbackNote' => 'the default illustration is used', 'removable' => true,
+            ])
         </div>
     </x-admin.form-card>
 

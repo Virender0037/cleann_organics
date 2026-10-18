@@ -57,7 +57,7 @@
 </div>
 </div>
 <!-- Shopping Cart sidebar  start  -->
-<div class="shopping-cart" id="mini-cart">
+<div class="shopping-cart" id="mini-cart" data-refresh-url="{{ route('cart.mini') }}">
     @include('components.frontend.cart-mini-contents', ['lines' => $cartLines, 'subtotal' => $cartSubtotal, 'itemCount' => $cartItemCount])
 </div>
 <!-- Shopping Cart sidebar  end -->
@@ -151,14 +151,14 @@
             </svg>
         </button>
         <a href="{{ route('home') }}" class="header__logo-link" aria-label="{{ $generalSettings['site_name'] ?? 'Cleann Organics' }} — Home">
-            <img class="header__logo" style="max-width:min(260px,100%);max-height:72px;" src="{{ storage_image_url($generalSettings['logo'] ?? null, asset('images/vertical-logo.jpeg')) }}"
+            <img class="header__logo" style="max-width:min(260px,100%);max-height:72px;" src="{{ \App\Support\SiteImages::headerLogoUrl($generalSettings) }}"
                 alt="{{ $generalSettings['site_name'] ?? 'Cleann Organics' }}">
         </a>
     </div>
     <form action="{{ route('shop') }}" method="GET">
         <div class="header__input-form">
             <label for="header-search-desktop" class="visually-hidden">Search products</label>
-            <input type="text" id="header-search-desktop" name="search" value="{{ request('search') }}" placeholder="Search" />
+            <input type="text" id="header-search-desktop" name="search" value="{{ is_string(request('search')) ? request('search') : '' }}" placeholder="Search" />
             <span class="search-icon">
                 <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path
@@ -179,8 +179,8 @@
     <div class="header__cart">
         <div class="header__cart-item">
             <a class="fav" href="{{ route('wishlist') }}" aria-label="Wishlist ({{ $wishlistCount }} {{ $wishlistCount === 1 ? 'item' : 'items' }})">
-                <svg width="25" height="23" viewBox="0 0 20 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M9.9996 16.5451C-6.66672 7.3333 4.99993 -2.6667 9.9996 3.65668C14.9999 -2.6667 26.6666 7.3333 9.9996 16.5451Z" stroke="#1A1A1A" stroke-width="1.5" />
+                <svg width="25" height="23" viewBox="0 0 20 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                    <path d="M9.9996 16.5451C-6.66672 7.3333 4.99993 -2.6667 9.9996 3.65668C14.9999 -2.6667 26.6666 7.3333 9.9996 16.5451Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
                 <span class="item-number" id="wishlist-count">{{ $wishlistCount }}</span>
             </a>
@@ -302,7 +302,7 @@
     <form action="{{ route('shop') }}" method="GET">
         <div class="header__mobile-input">
             <label for="header-search-mobile" class="visually-hidden">Search products</label>
-            <input type="text" id="header-search-mobile" name="search" value="{{ request('search') }}" placeholder="Search" />
+            <input type="text" id="header-search-mobile" name="search" value="{{ is_string(request('search')) ? request('search') : '' }}" placeholder="Search" />
             <button class="search-btn" aria-label="Search">
                 <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path

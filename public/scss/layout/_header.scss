@@ -297,17 +297,16 @@
 
   &__cart-item {
     flex: 0;
+    // Spacing only. The template drew a 1px divider (border-right) here, but the cart is a <button>, so the
+    // only <a> it ever matched was the wishlist heart: a short grey line beside the heart, not a divider.
     a {
       padding-right: 18px;
-      border-right: 1px solid color(gray-2);
       @include max(767px) {
         padding-right: 5px;
-        border: 0px;
       }
     }
     &:nth-last-child(1) {
       a {
-        border-right: 0px;
         padding-right: 0px;
       }
     }

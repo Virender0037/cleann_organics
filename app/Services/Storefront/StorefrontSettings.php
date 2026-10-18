@@ -76,6 +76,33 @@ class StorefrontSettings
         return $days !== null && $days > 0 ? (int) $days : self::DEFAULT_VOUCHER_VALIDITY_DAYS;
     }
 
+    /**
+     * Product-listing display switches (Admin → Settings → Storefront & Offers). Each is independent and only hides
+     * or shows — switching one off never deletes a stored MRP or a review. Default on, which shows nothing extra
+     * until a variant has an enabled MRP or a product has an approved review.
+     */
+    public function showComparisonPrice(): bool
+    {
+        return $this->flag('show_comparison_price', true);
+    }
+
+    public function showRating(): bool
+    {
+        return $this->flag('show_rating', true);
+    }
+
+    public function showRatingCount(): bool
+    {
+        return $this->flag('show_rating_count', true);
+    }
+
+    private function flag(string $key, bool $default): bool
+    {
+        $value = $this->all()[$key] ?? null;
+
+        return ($value === null || $value === '') ? $default : filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+
     public function instagramUrl(): ?string
     {
         $url = trim((string) ($this->all()['instagram_url'] ?? ''));

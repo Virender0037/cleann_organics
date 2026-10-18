@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Faq;
+use App\Services\Storefront\StorefrontSettings;
 use Illuminate\Database\Seeder;
 
 class FaqTopicSeeder extends Seeder
@@ -34,6 +35,8 @@ class FaqTopicSeeder extends Seeder
      */
     private function faqs(): array
     {
+        $freeShipping = number_format(StorefrontSettings::DEFAULT_FREE_SHIPPING_THRESHOLD, 0);
+
         return [
             // Products & Ingredients
             [
@@ -119,7 +122,8 @@ class FaqTopicSeeder extends Seeder
             ],
             [
                 'question' => 'Do you offer free shipping?',
-                'answer' => 'Yes! Enjoy FREE shipping on all orders above ₹300. For orders below ₹300, a nominal shipping charge will be applied at checkout. We recommend adding a few more items to your cart to unlock free delivery and save on shipping costs!',
+                // Same threshold as the storefront default (Admin → Settings → Storefront & Offers).
+                'answer' => 'Yes! Enjoy FREE shipping on all orders of ₹'.$freeShipping.' and above. For orders below ₹'.$freeShipping.', a nominal shipping charge will be applied at checkout. We recommend adding a few more items to your cart to unlock free delivery and save on shipping costs!',
                 'topic' => 'Shipping & Delivery',
                 'sort_order' => 12,
                 'status' => 'active',

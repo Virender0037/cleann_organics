@@ -87,7 +87,7 @@ Status below reflects this repo's actual git state (verify with `git log`/`grep 
 
 **Administration** (admin audit 2026-09-20): only the admin **Users list** is real (read-only). Users create/edit, Roles, Permissions and Activity Logs are static `Route::view` mock-ups with sample data — they now show a `<x-admin.not-implemented>` banner and disabled forms. Spatie roles/permissions are installed but **unused**: admin access is the `superadmin` middleware on `users.role`.
 
-**Known gaps found by the admin audit (not built, not faked):** no order-cancel path (admin status flow is confirmed→packed→shipped→delivered only; `cancelled_at`/`cancellation_reason` are never written, so no stock-restore-on-cancel); Returns are approve/reject flags only — nothing in the storefront creates a `ReturnRequest`, and approving neither refunds nor restocks; Payment refunds and Packing Slip are disabled with a "not available yet" label (Shipping Label now links to the NimbusPost label once a shipment is booked); `ShippingMethod` is not connected to checkout; Settings → Payment toggles/currency/Razorpay+Stripe keys are stored but **not read by checkout** (only `upi_id` is live; Razorpay reads `.env`; all four checkout methods always show; Stripe not integrated) — the page carries a warning saying so; there is a single site logo (no separate footer logo setting).
+**Known gaps found by the admin audit (not built, not faked):** no order-cancel path (admin status flow is confirmed→packed→shipped→delivered only; `cancelled_at`/`cancellation_reason` are never written, so no stock-restore-on-cancel); Returns are approve/reject flags only — nothing in the storefront creates a `ReturnRequest`, and approving neither refunds nor restocks; Payment refunds and Packing Slip are disabled with a "not available yet" label (Shipping Label now links to the NimbusPost label once a shipment is booked); `ShippingMethod` is not connected to checkout; Razorpay keys live only in `.env` (Settings → Payment shows a read-only configured/missing panel; the old Stripe/Razorpay-key/currency/toggle rows are no longer shown or written, but are not deleted); Stripe is not integrated. Header and footer logos are independent since 2026-10-18 (see "Storefront QA pass" below).
 
 Update this list as work lands — don't rely on chat history to track this.
 
@@ -99,11 +99,11 @@ Verified, tested state as of this phase — supersedes any earlier assumption th
 
 **COD** — fully functional, unchanged, works independently of the other two payment methods. Order placed with `payment_status: pending`; admin marks paid at fulfillment.
 
-**Manual UPI** (`manual_upi`) — real, working, admin-verified manual payment method, added 2026-09-12. Customer picks it at checkout → order placed `payment_status: pending` → redirected to `/orders/{order}/pay-upi` showing a QR code + the admin-configured UPI ID (`Setting::cached('payment')['upi_id']`, wired up on the previously-dead Admin Settings → Payment → "Manual UPI Payments" card) and an amount built from `order.grand_total`. Customer submits a UPI transaction/UTR reference (required) and an optional payment-screenshot upload, then waits — **never auto-marked paid**. Admin reviews on the Sales → Payments detail page (`admin.sales.payments.show`) and either **Verifies** (→ `payment.status=paid`, `order.payment_status=paid`, `order.order_status` flips `pending→confirmed`, mirrors Razorpay's capture) or **Rejects** with a required note (→ `payment.status=rejected`; `order.payment_status` deliberately stays `pending`, not `failed`, since the customer can resubmit from the same pay-upi page). `payments.status` moved from a fixed DB enum to `string(20)` (migration `2026_09_12_083733_add_manual_upi_support_to_payments_table`, same enum→string rationale as the Sept-12 `payment_method` migration) to add the `rejected` value without another schema change; `orders.payment_status`/`order_status` were deliberately left untouched — the `rejected` detail lives only on the `Payment` row, keeping payment status and order/shipping status on their existing separate tracks.
+**Manual UPI** (`manual_upi`) — **LEGACY since 2026-10-18: no longer offered at checkout** (`CheckoutService::PAYMENT_METHODS` = razorpay, cod, bank_transfer; UPI is taken through Razorpay Checkout). Everything below still works for *existing* manual_upi orders (pay-upi page, UTR resubmit, private proofs, admin verify/reject) so no historical order breaks. Original design, added 2026-09-12: customer picks it at checkout → order placed `payment_status: pending` → redirected to `/orders/{order}/pay-upi` showing a QR code + the admin-configured UPI ID (`Setting::cached('payment')['upi_id']`, wired up on the previously-dead Admin Settings → Payment → "Manual UPI Payments" card) and an amount built from `order.grand_total`. Customer submits a UPI transaction/UTR reference (required) and an optional payment-screenshot upload, then waits — **never auto-marked paid**. Admin reviews on the Sales → Payments detail page (`admin.sales.payments.show`) and either **Verifies** (→ `payment.status=paid`, `order.payment_status=paid`, `order.order_status` flips `pending→confirmed`, mirrors Razorpay's capture) or **Rejects** with a required note (→ `payment.status=rejected`; `order.payment_status` deliberately stays `pending`, not `failed`, since the customer can resubmit from the same pay-upi page). `payments.status` moved from a fixed DB enum to `string(20)` (migration `2026_09_12_083733_add_manual_upi_support_to_payments_table`, same enum→string rationale as the Sept-12 `payment_method` migration) to add the `rejected` value without another schema change; `orders.payment_status`/`order_status` were deliberately left untouched — the `rejected` detail lives only on the `Payment` row, keeping payment status and order/shipping status on their existing separate tracks.
 
 Payment-proof screenshots are stored on the **private `local` disk** (`storage/app/private/manual-upi-proofs/`), never `public` — there is no direct public URL. They're served only through authorized, authenticated controller routes (`orders.manual-upi.proof` re-checks order ownership; `admin.sales.payments.proof` sits inside the `superadmin`-gated admin route group) via `ManualUpiPaymentService::streamProof()`. Uploads are validated with Laravel's `image` + `mimes:jpeg,jpg,png,webp` + `max:2048` rules (rejects anything whose actual bytes aren't a real image, regardless of extension/claimed MIME type — blocks disguised executable uploads); stored filenames are server-generated UUIDs, the client's original filename/extension is never trusted or persisted. A resubmitted screenshot deletes the previous file from disk so retries never leave orphans.
 
-**Bank Transfer** — unchanged: a real, working manual payment method (order placed `pending`, admin marks paid manually later) with no customer proof upload; since 2026-10-06 an admin verifies or rejects it on Sales → Payments → detail (same actions as Manual UPI), and it cannot be fulfilled until verified. The legacy `upi` value is still accepted by `PlaceOrderRequest`/`CheckoutService` for backward compatibility but is **no longer offered as a checkout option** — superseded by both Manual UPI and Razorpay-powered UPI to avoid duplicate "UPI" choices on the checkout page.
+**Bank Transfer** — unchanged: a real, working manual payment method (order placed `pending`, admin marks paid manually later) with no customer proof upload; since 2026-10-06 an admin verifies or rejects it on Sales → Payments → detail (same actions as Manual UPI), and it cannot be fulfilled until verified. Since 2026-10-18 the order page shows the admin-configured bank account (Settings → Payment → Bank Transfer, `App\Services\Payment\BankTransferDetails`) for unpaid bank-transfer orders. The legacy `upi` and `manual_upi` values are **rejected** for new orders (existing rows keep displaying).
 
 **Razorpay** — code-complete, not yet configured:
 - Server-side order creation (`App\Services\Payment\RazorpayService::createOrder()`), client-side Checkout.js (`resources/views/orders/pay.blade.php`), server-side payment-signature verification, and a signed webhook (`POST /api/webhooks/razorpay`, `App\Http\Controllers\Api\RazorpayWebhookController`) subscribed to `payment.captured`/`payment.failed`.
@@ -272,6 +272,65 @@ Real-browser QA (puppeteer + Chrome) against the imported local DB; regression t
 - Required: `NIMBUSPOST_ENABLED=true`, `NIMBUSPOST_API_KEY`, `NIMBUSPOST_API_SECRET`, `NIMBUSPOST_WAREHOUSE_ID`, `NIMBUSPOST_PICKUP_PINCODE`. `NIMBUSPOST_BASE_URL` must be the v2 host or be omitted; a leftover v1 URL is reported as a configuration error.
 - Optional: `NIMBUSPOST_AUTO_PICKUP`, `NIMBUSPOST_SERVICEABILITY_PACKAGE_CM`, `NIMBUSPOST_TIMEOUT`, `NIMBUSPOST_SERVICEABILITY_CACHE_MINUTES`.
 - Legacy and unused, kept for rollback only: `NIMBUSPOST_EMAIL`, `NIMBUSPOST_PASSWORD`, and the old `NIMBUSPOST_PICKUP_*` address fields except `PINCODE`.
+
+## Storefront QA pass (2026-10-18)
+
+Root-caused fixes plus three admin-managed features. **875 tests passing, 0 failing** (`php artisan test` on SQLite, 2026-10-18; it was 788). Regression tests: `tests/Feature/Storefront/StorefrontQaOctoberTest.php`, `ComparisonPricingAndRatingTest.php`, `BankTransferPaymentTest.php`, `tests/Feature/Admin/PaymentSettingsTest.php`, and the NimbusPost additions in `tests/Feature/Shipping/NimbusPostFulfilmentTest.php`.
+
+- **Header heart "line"**: a template divider (`.header__cart-item a { border-right }`) matched only the wishlist `<a>` because the cart is a `<button>`. Removed at the source (`scss/layout/_header.scss`, `scss/main.css`, `css/style.css`). The heart is `currentColor` like the cart icon.
+- **Logos**: `general` settings `header_logo`, `footer_logo` (independent), `logo` (default; print view and fallback), `favicon`, `faq_image`. The only resolver is `App\Support\SiteImages`, falling back from the slot's own upload to `logo` to the bundled file. URLs carry `?v=mtime`.
+  - Uploads: `image` + `mimes` + `mimetypes` (real raster only; an SVG renamed .png is refused) + `dimensions`. They are trimmed (`LogoTrimmer`) and downscaled (`ImageDownscaler`).
+  - A new file is stored before the old one is deleted. `remove_*` flags clear the optional slots.
+  - The tiny logo was the stored 1600×1067 canvas (artwork = 25% of its height). `php artisan site-images:optimize` (with `--dry-run`) trims and downscales already-uploaded images and backs up originals to `settings/originals/`.
+  - The footer's white card shows only when the footer uses the shared logo (`footer__brand-info-logo--own` = dedicated).
+- **FAQ image**: `faq_image` uploads in a fixed frame (`.faq__img-frame`: 4:5 desktop, 4:3 ≤991px) with `object-fit: cover`. Fallback: `images/banner/banner-lg-09.png`.
+- **Shop**:
+  - The sidebar data is `ProductCatalogService::sidebar()`, shared by Shop and Category.
+  - **Sale Products** = `saleProducts()` = genuinely discounted per `PricePresenter`. The widget is hidden when empty; it was best-sellers before. Matching ids are cached for 5 minutes and the cards always load fresh.
+  - **Promo banner** = `home_banners` section `shop_promo`: Admin → CMS → Shop Promo Banner. The first active one shows in a 312:295 frame and nothing shows when none is active. Banner links refuse `//host` and `javascript:`.
+  - **Price filter**:
+    - `priceFilter()` ignores non-numeric, negative and array values and swaps an inverted range. Array query parameters are ignored everywhere through `stringParam()`.
+    - `nouislider.min.css` was never linked, which is why the slider was broken; it is linked now.
+    - The slider uses whole rupees with a ₹ readout and floor/ceil bounds, and sends only a moved bound.
+    - Adds "Clear price" and "Clear all filters".
+  - **Mobile filters**: a "Filters" button opens `#shop-filters` as a drawer with an X, Escape, backdrop tap and a "Show N products" button. The template's floating green tab is gone, and the accordion markup is fixed.
+- **Panels (`main.js` section 6-7)**: one controller for the mobile menu, mini-cart drawer, shop/blog filter sidebars and the account nav.
+  - One panel open at a time. Closes on X, `[data-panel-close]`, backdrop or Escape, and focus returns to the opener.
+  - `html.panel-lock` locks scrolling.
+  - `pageshow` (back/forward cache) closes panels and refreshes the header cart from `GET /cart/mini` with `Accept: application/json`. Never bind panel buttons directly.
+- **cart.js / wishlist.js**: messages go to a fixed `.site-notice` and are built with textContent.
+  - A guest's heart goes straight to sign-in via `data-login-url`, rendered only for guests.
+  - A drawer remove on the cart page falls through to a normal submit, so the page reloads in sync.
+- **Template leftovers removed**: the Envato "Purchase Now" button (10 views, plus its CSS and the 64px mobile body padding) and premature `</body></html>` in about 20 views. The layout (`components/layouts/app.blade.php`) now closes the body once.
+- **Payments**:
+  - Checkout offers Razorpay (UPI first via `config.display`), COD and Bank Transfer. Manual UPI is legacy.
+  - The pay page reconciles with Razorpay (`GET /v1/orders/{id}/payments`) before showing Pay, so a reload after paying in a UPI app can't lead to a second payment.
+  - Only `captured` marks an order paid.
+  - The webhook handles `order.paid` too. Subscribe to `payment.captured`, `payment.failed` and `order.paid`.
+  - A duplicate capture is logged as `razorpay.duplicate_capture` and recorded for refund review.
+  - Payment meta stores no PII. Bank details are set in Settings → Payment.
+  - The pay page calls Razorpay at most once per order every 30 s (`Cache::add`). A capture on an order paid without a Razorpay id is recorded as a duplicate for review.
+- **NimbusPost**:
+  - The create-order body sends `org_charges` (shipping, discount, legacy tax-on-top as `other_charges`) and `order_amount = grand_total`, so COD orders below ₹399 (with ₹60 shipping) no longer hit `COLLECTABLE_EXCEEDS_TOTAL`. `FulfilmentService::documentedOrderTotal()` checks this.
+  - Re-booking after a cancel reuses the same NimbusPost order. A different parcel is refused, because v2 cannot change a parcel after creation; repacked parcels are created manually in the NimbusPost panel.
+  - A transient `created` tracking status cancels only a pre-pickup shipment booked ≥30 minutes ago. `courier_id` is written separately after the booking is stored, so an un-migrated column can never lose a booking.
+  - Booking is blocked up front when the data breaks the spec's limits: address ≤200, state ≤50 with no digits, phone 6-9 + 9 digits, pincode, SKU ≤100, order number ≤50 in `[A-Za-z0-9#-]`, package ≤32 kg, each side 0.5–999.99 cm.
+  - A 403 gives a clear "needs the admin role" message, and warehouses are paginated.
+  - The documented status lifecycle is mapped, but the **order** is still never marked delivered automatically.
+  - `shipments.courier_id` is now varchar(64).
+- **R8: comparison price (MRP) and ratings**:
+  - `product_variants.mrp` and `mrp_enabled` are display only; the selling price is the only charged price.
+  - `App\Services\Storefront\PricePresenter` is the only place that decides price, MRP and `% OFF` (rounded half up: 189 vs 399 = 53%) and the rating pill. Components: `<x-frontend.price>`, `<x-frontend.rating-badge>`.
+  - Cards use the cheapest active variant's smallest-quantity price, prefixed "From" when there are several prices. `EFFECTIVE_PRICE_SUBQUERY` now uses that same price (not the cheapest bulk tier), so the filter, sort and price bands match the card.
+  - Admin validation (`ValidatesComparisonPrice`): when enabled, the MRP must be greater than the smallest-quantity selling price, numeric with up to 2 decimals.
+  - Switches in Settings → Storefront & Offers: `show_comparison_price`, `show_rating`, `show_rating_count`, all default on. They only hide; nothing is deleted.
+  - Ratings come only from approved `product_reviews`. Unrated products show nothing on cards and "No reviews yet" on the product page.
+  - `DemoReviewSeeder` is local only: titles start with "[DEMO]", reviewers use `@demo.invalid`, and it refuses to run in production.
+- **Product page**: the rating row and the variant chips are styled; the chips were unstyled outside `.shop`. The free-shipping line reads the live threshold.
+
+**Assets to copy to `public_html` after this phase**: `public/css/style.css`, `public/js/main.js`, `public/js/cart.js`, `public/js/wishlist.js` (now loaded through `admin_asset()` everywhere). `public/lib/css/nouislider.min.css` is a vendor file that was never referenced before; check that it exists in `public_html/lib/css/`.
+
+**Migrations**: `2026_10_18_100000_add_mrp_to_product_variants_table` and `2026_10_18_100100_widen_courier_id_on_shipments_table` are both additive or widening. Then run `php artisan optimize:clear`, because settings are cached forever.
 
 ## Workflow: implementing a module
 

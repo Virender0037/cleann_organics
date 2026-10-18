@@ -49,17 +49,27 @@ class CartController extends Controller
     }
 
     /**
-     * Small JSON partial used to refresh the header mini-cart via fetch()
-     * after a mutation elsewhere on the page, without a full reload and
-     * without re-rendering (or re-querying for) the rest of the page.
+     * The header mini-cart, for refreshing it via fetch() without a full reload: the drawer partial as HTML, or —
+     * when JSON is asked for — the same itemCount/subtotal/miniCartHtml shape the cart mutations return (used when
+     * the browser restores a page from its back/forward cache with a stale header).
      */
-    public function mini(): View
+    public function mini(Request $request): View|JsonResponse
     {
-        return view('components.frontend.cart-mini-contents', [
+        $data = [
             'lines' => $this->cart->lines(),
             'subtotal' => $this->cart->subtotal(),
             'itemCount' => $this->cart->itemCount(),
-        ]);
+        ];
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'itemCount' => $data['itemCount'],
+                'subtotal' => $data['subtotal'],
+                'miniCartHtml' => view('components.frontend.cart-mini-contents', $data)->render(),
+            ])->header('Cache-Control', 'no-store');
+        }
+
+        return view('components.frontend.cart-mini-contents', $data);
     }
 
     public function store(AddCartItemRequest $request): RedirectResponse|JsonResponse

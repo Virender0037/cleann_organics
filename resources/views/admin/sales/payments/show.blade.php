@@ -44,7 +44,7 @@
                             <div class="col-md-6 mb-3">
                                 <label class="text-muted">Payment Method</label>
                                 <p class="mb-0">
-                                    <span class="badge bg-info text-dark">{{ strtoupper($payment->payment_method) }}</span>
+                                    <span class="badge bg-info text-dark">{{ match ($payment->payment_method) { 'manual_upi' => 'MANUAL UPI (LEGACY)', 'upi' => 'UPI (LEGACY)', default => strtoupper(str_replace('_', ' ', $payment->payment_method)) } }}</span>
                                 </p>
                             </div>
 
@@ -102,10 +102,35 @@
                     </div>
                 </div>
 
+                {{-- A second, different Razorpay payment captured for an already-paid order (customer paid twice).
+                     Recorded by RazorpayPaymentService; the paid record above is unchanged. Refund it from the Razorpay
+                     Dashboard — this system does not issue refunds. --}}
+                @if (! empty($payment->meta['duplicate_captures']))
+                    <div class="card mb-4 border-danger" data-duplicate-captures>
+                        <div class="card-header">
+                            <h5 class="text-danger mb-0">Duplicate payment — refund review needed</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted">Razorpay captured the payment(s) below for this order after it was already paid. Check them in the Razorpay Dashboard and refund the extra amount to the customer.</p>
+                            <ul class="mb-0">
+                                @foreach ($payment->meta['duplicate_captures'] as $duplicate)
+                                    <li>
+                                        <code>{{ $duplicate['gateway_payment_id'] ?? '—' }}</code>
+                                        — ₹{{ number_format(((int) ($duplicate['amount_paise'] ?? 0)) / 100, 2) }} {{ $duplicate['currency'] ?? '' }}
+                                        @if (! empty($duplicate['detected_at']))
+                                            <span class="text-muted">(detected {{ \Illuminate\Support\Carbon::parse($duplicate['detected_at'])->format('d M Y, h:i A') }})</span>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                @endif
+
                 @if ($payment->payment_method === 'manual_upi')
                     <div class="card mb-4">
                         <div class="card-header">
-                            <h5>Manual UPI Verification</h5>
+                            <h5>Manual UPI Verification <span class="badge bg-light text-dark">Legacy</span></h5>
                         </div>
 
                         <div class="card-body">

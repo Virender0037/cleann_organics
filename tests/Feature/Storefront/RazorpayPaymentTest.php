@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
+use App\Services\Payment\RazorpayPaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -16,6 +17,14 @@ use Tests\TestCase;
 class RazorpayPaymentTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Every Razorpay call in these tests must be faked — never a real request to api.razorpay.com.
+        Http::preventStrayRequests();
+    }
 
     private function category(): Category
     {
@@ -84,9 +93,11 @@ class RazorpayPaymentTest extends TestCase
      * Fakes Razorpay's order creation, and its "fetch payment" API reporting a captured payment for exactly the
      * amount we stored (or $paidPaise when given — to simulate an under/over payment).
      */
-    private function fakeGatewayOrder(string $gatewayOrderId = 'order_test123', ?int $paidPaise = null, string $currency = 'INR', string $status = 'captured'): void
+    private function fakeGatewayOrder(string $gatewayOrderId = 'order_test123', ?int $paidPaise = null, string $currency = 'INR', string $status = 'captured', ?\Closure $orderPayments = null): void
     {
         Http::fake([
+            // GET /v1/orders/{id}/payments — the reconcile before the Pay button. Default: nothing paid yet.
+            'https://api.razorpay.com/v1/orders/*/payments' => $orderPayments ?? fn () => Http::response(['entity' => 'collection', 'count' => 0, 'items' => []], 200),
             'https://api.razorpay.com/v1/orders' => Http::response([
                 'id' => $gatewayOrderId,
                 'amount' => 10000,
@@ -189,6 +200,7 @@ class RazorpayPaymentTest extends TestCase
         Http::fake([
             'https://api.razorpay.com/v1/orders' => Http::response(['id' => 'order_down1', 'amount' => 10000, 'currency' => 'INR'], 200),
             'https://api.razorpay.com/v1/payments/*' => Http::response([], 503),
+            'https://api.razorpay.com/v1/orders/*/payments' => Http::response([], 503),
         ]);
         $order = $this->placeRazorpayOrder(User::factory()->create());
 
@@ -436,5 +448,203 @@ class RazorpayPaymentTest extends TestCase
 
         $response->assertRedirect(route('orders.show', $order));
         $this->assertSame('cod', $order->payment_method);
+    }
+
+    /** A Razorpay payment entity for GET /v1/orders/{id}/payments, for the order's stored amount unless overridden. */
+    private function orderPaymentsResponse(string $gatewayOrderId, string $paymentId, string $status = 'captured', ?int $paidPaise = null): \Closure
+    {
+        return function () use ($gatewayOrderId, $paymentId, $status, $paidPaise) {
+            $payment = Payment::where('gateway_order_id', $gatewayOrderId)->firstOrFail();
+
+            return Http::response(['entity' => 'collection', 'count' => 1, 'items' => [[
+                'id' => $paymentId,
+                'entity' => 'payment',
+                'order_id' => $gatewayOrderId,
+                'amount' => $paidPaise ?? (int) round(((float) $payment->amount) * 100),
+                'currency' => 'INR',
+                'status' => $status,
+                'method' => 'upi',
+                'email' => 'jane@example.test',
+                'contact' => '+919876543210',
+                'vpa' => 'jane@okbank',
+            ]]], 200);
+        };
+    }
+
+    public function test_verify_with_an_authorized_payment_does_not_mark_paid(): void
+    {
+        $this->configureRazorpay();
+        $this->fakeGatewayOrder('order_auth1', status: 'authorized');
+        $order = $this->placeRazorpayOrder(User::factory()->create());
+
+        $this->post(route('orders.pay.verify', $order), $this->signedVerifyPayload('order_auth1', 'pay_auth1'))
+            ->assertRedirect(route('orders.show', $order))
+            ->assertSessionHas('success', fn ($message) => str_contains($message, 'confirming your payment'));
+
+        $order->refresh();
+        $this->assertSame('pending', $order->payment_status);
+        $this->assertSame('pending', $order->payment->status);
+        $this->assertSame('pending', $order->order_status);
+        $this->assertNull($order->payment->paid_at);
+    }
+
+    public function test_pay_page_reconciles_an_already_captured_payment_and_redirects(): void
+    {
+        $this->configureRazorpay();
+        $this->fakeGatewayOrder('order_recon1', orderPayments: $this->orderPaymentsResponse('order_recon1', 'pay_recon1'));
+        $order = $this->placeRazorpayOrder(User::factory()->create());
+
+        $this->get(route('orders.pay', $order))
+            ->assertRedirect(route('orders.show', $order))
+            ->assertSessionHas('success');
+
+        $order->refresh();
+        $this->assertSame('paid', $order->payment_status);
+        $this->assertSame('confirmed', $order->order_status);
+        $this->assertSame('pay_recon1', $order->payment->gateway_payment_id);
+        Http::assertSent(fn ($request) => $request->method() === 'GET' && str_ends_with($request->url(), '/v1/orders/order_recon1/payments'));
+
+        // Only non-PII gateway fields are kept.
+        $meta = json_encode($order->payment->meta);
+        $this->assertStringNotContainsString('jane@example.test', $meta);
+        $this->assertStringNotContainsString('9876543210', $meta);
+        $this->assertStringNotContainsString('jane@okbank', $meta);
+        $this->assertSame('upi', $order->payment->meta['method']);
+    }
+
+    public function test_pay_page_reconcile_with_a_mismatched_amount_does_not_mark_paid(): void
+    {
+        $this->configureRazorpay();
+        $this->fakeGatewayOrder('order_recon2', orderPayments: $this->orderPaymentsResponse('order_recon2', 'pay_recon2', paidPaise: 100));
+        $order = $this->placeRazorpayOrder(User::factory()->create());
+
+        $this->get(route('orders.pay', $order))->assertOk()->assertSee('razorpay-pay-button', false);
+
+        $order->refresh();
+        $this->assertSame('pending', $order->payment_status);
+        $this->assertSame('pending', $order->payment->status);
+        $this->assertStringContainsString('Amount mismatch', $order->payment->failure_reason);
+    }
+
+    public function test_pay_page_reconcile_ignores_an_authorized_payment(): void
+    {
+        $this->configureRazorpay();
+        $this->fakeGatewayOrder('order_recon3', orderPayments: $this->orderPaymentsResponse('order_recon3', 'pay_recon3', status: 'authorized'));
+        $order = $this->placeRazorpayOrder(User::factory()->create());
+
+        $this->get(route('orders.pay', $order))->assertOk();
+
+        $this->assertSame('pending', $order->fresh()->payment_status);
+    }
+
+    public function test_pay_page_renders_normally_when_razorpay_cannot_be_reached_for_reconcile(): void
+    {
+        $this->configureRazorpay();
+        $this->fakeGatewayOrder('order_recon4', orderPayments: fn () => Http::response([], 503));
+        $order = $this->placeRazorpayOrder(User::factory()->create());
+
+        $this->get(route('orders.pay', $order))->assertOk()->assertSee('razorpay-pay-button', false);
+
+        $order->refresh();
+        $this->assertSame('pending', $order->payment_status);
+        $this->assertSame('pending', $order->payment->status);
+    }
+
+    public function test_pay_page_puts_a_upi_block_first_and_exposes_no_secrets(): void
+    {
+        $this->configureRazorpay();
+        $this->fakeGatewayOrder('order_ui1');
+        $order = $this->placeRazorpayOrder(User::factory()->create());
+
+        $html = $this->get(route('orders.pay', $order))->assertOk()->getContent();
+
+        $this->assertStringContainsString("sequence: ['block.upi']", $html);
+        $this->assertStringContainsString("name: 'Pay using UPI'", $html);
+        $this->assertStringContainsString("instruments: [{ method: 'upi' }]", $html);
+        $this->assertStringContainsString('show_default_blocks: true', $html);
+        $this->assertStringContainsString('retry: { enabled: true }', $html);
+        $this->assertStringContainsString('order_number: '.json_encode($order->order_number), $html);
+        $this->assertStringContainsString("typeof window.Razorpay === 'undefined'", $html);
+        $this->assertStringContainsString('rzp_test_key', $html);
+        $this->assertStringNotContainsString('test_secret', $html);
+        $this->assertStringNotContainsString('test_webhook_secret', $html);
+        // No stray </body></html> inside the layout: the footer must not end up after the closed document.
+        $closed = strpos($html, '</html>');
+        $this->assertTrue($closed === false || $closed > strrpos($html, '<footer'));
+    }
+
+    public function test_verify_with_a_second_payment_for_a_paid_order_records_a_duplicate_without_changing_it(): void
+    {
+        $this->configureRazorpay();
+        $this->fakeGatewayOrder('order_twice1');
+        $order = $this->placeRazorpayOrder(User::factory()->create());
+
+        $this->post(route('orders.pay.verify', $order), $this->signedVerifyPayload('order_twice1', 'pay_first'));
+        $paidAt = $order->fresh()->payment->paid_at;
+
+        $this->post(route('orders.pay.verify', $order), $this->signedVerifyPayload('order_twice1', 'pay_second'))
+            ->assertRedirect(route('orders.show', $order))
+            ->assertSessionHas('success', fn ($message) => str_contains($message, 'refund'));
+
+        $payment = $order->fresh()->payment;
+        $this->assertSame('paid', $payment->status);
+        $this->assertSame('pay_first', $payment->gateway_payment_id);
+        $this->assertTrue($paidAt->equalTo($payment->paid_at));
+        $this->assertSame('pay_second', $payment->meta['duplicate_captures'][0]['gateway_payment_id']);
+    }
+
+    private function checkoutPageHtml(): string
+    {
+        $user = User::factory()->create();
+        $this->address($user);
+        $variant = $this->variant($this->product());
+        $this->actingAs($user);
+        $this->postJson('/cart/items', ['product_variant_id' => $variant->id, 'quantity' => 1]);
+
+        return $this->get('/checkout')->assertOk()->getContent();
+    }
+
+    public function test_checkout_preselects_pay_online_when_razorpay_is_configured(): void
+    {
+        $this->configureRazorpay();
+
+        $this->assertMatchesRegularExpression('/value="razorpay"\s+checked/', $this->checkoutPageHtml());
+    }
+
+    public function test_checkout_preselects_cod_when_razorpay_is_not_configured(): void
+    {
+        config(['services.razorpay.key' => '', 'services.razorpay.secret' => '']);
+
+        $html = $this->checkoutPageHtml();
+        $this->assertMatchesRegularExpression('/value="cod"\s+checked/', $html);
+        $this->assertDoesNotMatchRegularExpression('/value="razorpay"\s+checked/', $html);
+    }
+
+    public function test_pay_page_asks_razorpay_at_most_once_per_order_every_30_seconds(): void
+    {
+        $this->configureRazorpay();
+        $this->fakeGatewayOrder('order_throttle1', orderPayments: $this->orderPaymentsResponse('order_throttle1', 'pay_t1', 'authorized'));
+        $order = $this->placeRazorpayOrder(User::factory()->create());
+
+        $this->get(route('orders.pay', $order))->assertOk();
+        $this->get(route('orders.pay', $order))->assertOk();
+
+        $this->assertSame(1, collect(Http::recorded())->filter(fn ($pair) => str_ends_with($pair[0]->url(), '/v1/orders/order_throttle1/payments'))->count());
+    }
+
+    public function test_a_capture_for_an_order_paid_without_a_razorpay_id_is_recorded_for_review(): void
+    {
+        $this->configureRazorpay();
+        $this->fakeGatewayOrder('order_manual1');
+        $order = $this->placeRazorpayOrder(User::factory()->create());
+        $order->payment->update(['status' => 'paid', 'gateway_payment_id' => null, 'gateway_order_id' => 'order_manual1']);
+
+        $result = app(RazorpayPaymentService::class)->markCaptured(
+            $order->fresh(), 'pay_late', 'order_manual1', null, (int) round($order->payment->amount * 100), 'INR'
+        );
+
+        $this->assertSame(RazorpayPaymentService::CAPTURE_DUPLICATE, $result);
+        $this->assertSame('pay_late', $order->fresh()->payment->meta['duplicate_captures'][0]['gateway_payment_id']);
+        $this->assertNull($order->fresh()->payment->gateway_payment_id);
     }
 }

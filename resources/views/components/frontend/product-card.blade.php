@@ -11,11 +11,18 @@
     // is_default desc, sort_order asc — first() is the variant a shopper
     // would see initially, same rule the product detail page uses.
     $variant = $product->variants->first();
-    $tiers = $variant?->pricingTiers() ?? [];
-    $headline = $tiers[0] ?? null;
+    // Price, MRP, % OFF and rating all come from one presenter (shared with the product page and Sale Products):
+    // the cheapest active variant's price — the same price the Shop's filter and sort use — "From" when there is
+    // more than one, and an approved-reviews-only rating that respects the admin's display switches.
+    $presenter = app(\App\Services\Storefront\PricePresenter::class);
+    $pricing = $presenter->forProduct($product);
+    $ratingSummary = $presenter->rating($product);
+    // Stock: the card's cart button adds the default variant only; when it is sold out but another size is not, the
+    // button leads to the product page to choose one instead of looking unavailable.
+    $canAddDefault = $variant && $variant->isPurchasable();
+    $otherOptionInStock = ! $canAddDefault && $product->variants->contains(fn ($v) => $v->isPurchasable());
+    $soldOut = ! $canAddDefault && ! $otherOptionInStock;
     $thumbnail = $product->thumbnailImage();
-    $rating = round($product->approved_average_rating ?? 0, 1);
-    $reviewCount = $product->approved_review_count ?? 0;
     $badge = $product->is_best_seller
         ? 'Best Seller'
         : ($product->is_featured ? 'Featured' : ($product->is_latest ? 'New' : null));
@@ -41,7 +48,9 @@
                     loading="lazy"
                 />
             </a>
-            @if ($badge)
+            @if ($soldOut)
+                <span class="tag tag--muted font-body--md-400">Out of stock</span>
+            @elseif ($badge)
                 <span class="tag danger font-body--md-400">{{ $badge }}</span>
             @endif
             <div class="cards-md__favs-list">
@@ -54,6 +63,7 @@
                     data-store-url="{{ route('wishlist.store') }}"
                     data-destroy-url="{{ route('wishlist.destroy', $product) }}"
                     data-wishlisted="{{ $isWishlisted ? 'true' : 'false' }}"
+                    @guest data-login-url="{{ route('sign-in') }}" @endguest
                 >
                     @csrf
                     @if ($isWishlisted)
@@ -100,23 +110,11 @@
         <div class="cards-md__info d-flex justify-content-between align-items-center">
             <a href="{{ $productUrl }}" class="cards-md__info-left">
                 <h6 class="font-body--md-400">{{ $product->name }}</h6>
-                <div class="cards-md__info-price">
-                    @if ($headline)
-                        @if ($variant->hasMultipleTiers())
-                            <span class="font-body--md-400">From</span>
-                        @endif
-                        <span class="font-body--lg-500">₹{{ number_format($headline['price'], 2) }}</span>
-                        @if ($headline['compare_price'])
-                            <del class="font-body--lg-400">₹{{ number_format($headline['compare_price'], 2) }}</del>
-                        @endif
-                    @else
-                        <span class="font-body--lg-500">Price unavailable</span>
-                    @endif
-                </div>
-                <x-frontend.rating-stars :rating="$rating" />
+                <x-frontend.price :presentation="$pricing" class="cards-md__info-price" />
+                <x-frontend.rating-badge :rating="$ratingSummary" class="cards-md__rating" />
             </a>
             <div class="cards-md__info-right">
-                @if ($variant && $variant->isPurchasable())
+                @if ($canAddDefault)
                     <form action="{{ route('cart.items.store') }}" method="POST" data-cart-form="add">
                         @csrf
                         <input type="hidden" name="product_variant_id" value="{{ $variant->id }}" />
@@ -133,6 +131,18 @@
                             </svg>
                         </button>
                     </form>
+                @elseif ($otherOptionInStock)
+                    <a class="action-btn" href="{{ $productUrl }}" aria-label="Choose an available option of {{ $product->name }}">
+                        <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path
+                                d="M6.66667 8.83333H4.16667L2.5 18H17.5L15.8333 8.83333H13.3333M6.66667 8.83333V6.33333C6.66667 4.49239 8.15905 3 10 3V3C11.8409 3 13.3333 4.49238 13.3333 6.33333V8.83333M6.66667 8.83333H13.3333M6.66667 8.83333V11.3333M13.3333 8.83333V11.3333"
+                                stroke="currentColor"
+                                stroke-width="1.3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            ></path>
+                        </svg>
+                    </a>
                 @else
                     <span class="action-btn" aria-label="{{ $product->name }} is out of stock" aria-disabled="true" style="opacity:0.4; cursor:not-allowed;">
                         <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">

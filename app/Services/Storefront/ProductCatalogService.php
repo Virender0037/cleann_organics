@@ -3,10 +3,13 @@
 namespace App\Services\Storefront;
 
 use App\Models\Category;
+use App\Models\HomeBanner;
 use App\Models\Product;
+use App\Models\Tag;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,10 +22,15 @@ class ProductCatalogService
     private const PER_PAGE = 12;
 
     /**
-     * A per-variant "starting price" used only for filtering/sorting by
-     * price, not for anything shown to a shopper as a specific price. It is
-     * deliberately simple: for a non-tiered variant it's single_price; for
-     * a tiered variant it's the lowest of whichever tier prices are set.
+     * A product's "starting price" for the price filter, sort and "Explore
+     * Our Range" bands: the cheapest active variant's smallest-quantity
+     * price — exactly the price PricePresenter puts on the product card, so
+     * a product listed under "max ₹50" never shows a higher number. For a
+     * non-tiered variant that is single_price; for a tiered variant it is
+     * the price of its lowest-quantity valid tier (quantity > 0 and a
+     * price), the cheaper one if two tiers share that quantity — the same
+     * rule as ProductVariant::pricingTiers()/headlineTier(). Bulk tiers are
+     * never the starting price.
      *
      * Written as a CASE waterfall rather than MySQL's LEAST()/SQLite's
      * multi-arg MIN() (the two aren't interchangeable — MySQL's MIN() is
@@ -38,14 +46,21 @@ class ProductCatalogService
                 CASE
                     WHEN pv.enable_tiered_pricing = 0 THEN pv.single_price
                     ELSE CASE
-                        WHEN pv.single_price IS NOT NULL
-                            AND (pv.standard_price IS NULL OR pv.single_price <= pv.standard_price)
-                            AND (pv.discount_price IS NULL OR pv.single_price <= pv.discount_price)
+                        WHEN pv.single_price IS NOT NULL AND pv.single_quantity > 0
+                            AND (pv.standard_price IS NULL OR pv.standard_quantity IS NULL OR pv.standard_quantity <= 0
+                                OR pv.single_quantity < pv.standard_quantity
+                                OR (pv.single_quantity = pv.standard_quantity AND pv.single_price <= pv.standard_price))
+                            AND (pv.discount_price IS NULL OR pv.discount_quantity IS NULL OR pv.discount_quantity <= 0
+                                OR pv.single_quantity < pv.discount_quantity
+                                OR (pv.single_quantity = pv.discount_quantity AND pv.single_price <= pv.discount_price))
                             THEN pv.single_price
-                        WHEN pv.standard_price IS NOT NULL
-                            AND (pv.discount_price IS NULL OR pv.standard_price <= pv.discount_price)
+                        WHEN pv.standard_price IS NOT NULL AND pv.standard_quantity > 0
+                            AND (pv.discount_price IS NULL OR pv.discount_quantity IS NULL OR pv.discount_quantity <= 0
+                                OR pv.standard_quantity < pv.discount_quantity
+                                OR (pv.standard_quantity = pv.discount_quantity AND pv.standard_price <= pv.discount_price))
                             THEN pv.standard_price
-                        ELSE pv.discount_price
+                        WHEN pv.discount_price IS NOT NULL AND pv.discount_quantity > 0
+                            THEN pv.discount_price
                     END
                 END
             )
@@ -69,25 +84,22 @@ class ProductCatalogService
 
         if ($category) {
             $query->where('category_id', $category->id);
-        } elseif ($request->filled('category')) {
-            $query->whereHas('category', fn (Builder $q) => $q->active()->where('slug', $request->string('category')));
+        } elseif ($categorySlug = $this->stringParam($request, 'category')) {
+            $query->whereHas('category', fn (Builder $q) => $q->active()->where('slug', $categorySlug));
         }
 
-        if ($request->filled('tag')) {
-            $query->whereHas('tags', fn (Builder $q) => $q->where('slug', $request->string('tag')));
+        if ($tagSlug = $this->stringParam($request, 'tag')) {
+            $query->whereHas('tags', fn (Builder $q) => $q->where('slug', $tagSlug));
         }
 
-        if ($request->filled('search')) {
-            $search = trim((string) $request->string('search'));
-
+        if ($search = $this->stringParam($request, 'search')) {
             $query->where(function (Builder $q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhereHas('variants', fn (Builder $vq) => $vq->where('sku', 'like', "%{$search}%"));
             });
         }
 
-        $minPrice = $request->filled('min_price') ? (float) $request->input('min_price') : null;
-        $maxPrice = $request->filled('max_price') ? (float) $request->input('max_price') : null;
+        ['min' => $minPrice, 'max' => $maxPrice] = $this->priceFilter($request);
 
         // Price and rating filters are plain WHERE conditions on the same
         // correlated subqueries the listing already SELECTs (one row per
@@ -104,8 +116,8 @@ class ProductCatalogService
         // silently matched nothing). DECIMAL(10,2) matches the variant
         // price columns and is the one numeric cast both MySQL and SQLite
         // accept (MySQL has no CAST AS REAL; a bare DECIMAL would truncate).
-        if ($request->filled('rating')) {
-            $query->whereRaw(self::APPROVED_RATING_SUBQUERY.' >= CAST(? AS DECIMAL(10,2))', [$request->integer('rating')]);
+        if (($rating = $this->stringParam($request, 'rating')) !== null && ctype_digit($rating)) {
+            $query->whereRaw(self::APPROVED_RATING_SUBQUERY.' >= CAST(? AS DECIMAL(10,2))', [min(5, (int) $rating)]);
         }
 
         if ($minPrice !== null || $maxPrice !== null) {
@@ -116,19 +128,95 @@ class ProductCatalogService
             }
         }
 
-        $this->applySort($query, $request->string('sort')->toString());
+        $this->applySort($query, (string) $this->stringParam($request, 'sort'));
 
         return $query->paginate(self::PER_PAGE)->withQueryString();
     }
 
     /**
-     * The "Sale Products" sidebar widget and the homepage's "Popular
-     * Products" section: real best-sellers (falling back to featured, then
+     * A query-string value only when it is a non-empty string: ?tag[]=x (an array) is ignored rather than crashing
+     * the page with "Array to string conversion".
+     */
+    private function stringParam(Request $request, string $key): ?string
+    {
+        $value = $request->input($key);
+
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
+    /**
+     * Everything the Shop / category sidebar needs besides the listing itself — shared by ShopController and
+     * CategoryController so the two pages can never drift apart.
+     *
+     * @return array<string, mixed>
+     */
+    public function sidebar(Request $request): array
+    {
+        return [
+            'categories' => Category::query()->active()->ordered()->get(),
+            'categoryCounts' => $this->categoryProductCounts(),
+            'tags' => Tag::query()->where('status', 'active')->orderBy('name')->get(),
+            'saleProducts' => $this->saleProducts(),
+            'priceBounds' => $this->priceBounds(),
+            'priceFilter' => $this->priceFilter($request),
+            'shopPromo' => HomeBanner::query()->active()->section(HomeBanner::SECTION_SHOP_PROMO)->with(['product', 'category', 'tag'])->ordered()->first(),
+        ];
+    }
+
+    /**
+     * The min/max price the shopper asked for, made safe: non-numeric, negative or array values are ignored (as if
+     * absent) and an inverted range is swapped — so ?min_price=abc or ?min_price=500&max_price=100 can never produce a
+     * silent empty listing or NaN in the slider. Used by both the query and the sidebar, so they always agree.
+     *
+     * @return array{min: ?float, max: ?float}
+     */
+    public function priceFilter(Request $request): array
+    {
+        $read = function (string $key) use ($request): ?float {
+            $value = $request->input($key);
+
+            return is_numeric($value) && is_finite((float) $value) && (float) $value >= 0 ? round((float) $value, 2) : null;
+        };
+
+        $min = $read('min_price');
+        $max = $read('max_price');
+
+        if ($min !== null && $max !== null && $min > $max) {
+            [$min, $max] = [$max, $min];
+        }
+
+        return ['min' => $min, 'max' => $max];
+    }
+
+    /**
+     * The Shop sidebar's "Sale Products": only products that are genuinely discounted right now (the same rule as the
+     * homepage deals — a priced default variant whose headline tier has a compare price), so the list never shows a
+     * product without a price or one that is not actually on sale. Empty — and the widget hidden — when nothing is.
+     *
+     * Finding them scans a candidate pool in PHP, which is too heavy for every Shop/category request: the matching
+     * ids are cached for 5 minutes and the cards themselves are always loaded fresh (current price, stock, rating).
+     */
+    public function saleProducts(int $limit = 3)
+    {
+        $ids = Cache::remember('storefront.sale-product-ids.'.$limit, now()->addMinutes(5), fn () => $this->dealsProducts($limit)->pluck('id')->all());
+
+        if ($ids === []) {
+            return collect();
+        }
+
+        return $this->productCardQuery()
+            ->whereIn('products.id', $ids)
+            ->get()
+            ->sortBy(fn (Product $product) => array_search($product->id, $ids, true))
+            ->values();
+    }
+
+    /**
+     * The homepage's "Popular Products" section: real best-sellers (falling back to featured, then
      * newest) instead of the old hardcoded fake products. There is no
      * is_popular flag and order-item sales volume isn't aggregated anywhere
-     * yet, so "popular" deliberately reuses this exact same best-seller ->
-     * featured -> newest waterfall rather than inventing a second notion of
-     * popularity — both call sites just ask for a different $limit.
+     * yet, so "popular" deliberately uses this best-seller -> featured ->
+     * newest waterfall rather than inventing another notion of popularity.
      */
     public function bestSellers(int $limit = 3)
     {
@@ -154,16 +242,12 @@ class ProductCatalogService
     }
 
     /**
-     * Homepage "Hot Deals": public products whose default active variant is
-     * genuinely discounted right now, per the exact same pricing semantics
-     * ProductVariant::pricingTiers()/headlineTier() already define for
-     * every other page — a "discount" only exists where two tiers share the
-     * same quantity (see the doc comment on pricingTiers()), so this reuses
-     * that method rather than re-deriving a discount rule from the raw
-     * price columns.
+     * Homepage "Sale of the Month" / Shop "Sale Products": public products
+     * PricePresenter shows a genuine discount for (an enabled variant MRP
+     * above the selling price, or a same-quantity tier price cut).
      *
      * That check can't be expressed as a portable single SQL WHERE clause
-     * (the same-quantity collapsing is PHP-side), so a bounded candidate
+     * (tier collapsing and the display switch are PHP-side), so a bounded candidate
      * pool (newest-first, capped well above any realistic $limit) is loaded
      * with the normal eager loads and filtered/trimmed in PHP. Worst case
      * (no discounted product in the pool) this returns an empty collection
@@ -175,11 +259,9 @@ class ProductCatalogService
             ->orderByDesc('created_at')
             ->limit($candidatePoolSize)
             ->get()
-            ->filter(function (Product $product) {
-                $variant = $product->variants->first();
-
-                return $variant && ($variant->headlineTier()['compare_price'] ?? null) !== null;
-            })
+            // Discounted = PricePresenter shows a "% OFF" for it (an enabled MRP above the price, or a same-quantity
+            // tier price cut) — exactly what the card then displays, so a "deal" never shows without its discount.
+            ->filter(fn (Product $product) => (app(PricePresenter::class)->forProduct($product)['percent'] ?? null) !== null)
             ->take($limit)
             ->values();
     }

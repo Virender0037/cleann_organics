@@ -3,6 +3,22 @@
     :meta-description="$metaDescription ?? null"
     :canonical-url="$canonicalUrl ?? null"
 >
+@php
+    $shopUrl = $activeCategory ? route('category.show', $activeCategory->slug) : route('shop');
+    // Sidebar filters currently applied (search and sort are not "filters" — they survive "Clear all").
+    $activeFilterCount = count(array_filter([
+        $activeCategory !== null,
+        request()->filled('tag'),
+        request()->filled('rating'),
+        $priceFilter['min'] !== null || $priceFilter['max'] !== null,
+    ]));
+    $clearFiltersUrl = route('shop', request()->only(['search', 'sort']));
+    // Whole-rupee slider bounds, rounded outwards so the cheapest and dearest products stay inside the range.
+    $sliderMin = (int) floor($priceBounds['min']);
+    $sliderMax = max($sliderMin + 1, (int) ceil($priceBounds['max']));
+    $sliderStartMin = min($sliderMax, max($sliderMin, (int) floor($priceFilter['min'] ?? $sliderMin)));
+    $sliderStartMax = max($sliderStartMin, min($sliderMax, (int) ceil($priceFilter['max'] ?? $sliderMax)));
+@endphp
         <!-- breedcrumb section start  -->
         <div class="section breedcrumb">
             <div class="breedcrumb__img-wrapper">
@@ -60,9 +76,20 @@
                     </div>
                     <div class="col-lg-9">
                         <div class="filter--search-result">
+                            <button type="button" class="shop-filter-toggle d-lg-none" data-panel-open="filter" aria-controls="shop-filters" aria-expanded="false">
+                                <svg width="20" height="18" viewBox="0 0 22 19" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                                    <path d="M18 5H9M13 14H4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                                    <circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1.5" />
+                                    <circle cx="17" cy="14" r="4" stroke="currentColor" stroke-width="1.5" />
+                                </svg>
+                                <span>Filters</span>
+                                @if ($activeFilterCount > 0)
+                                    <span class="shop-filter-toggle__count" aria-label="{{ $activeFilterCount }} active">{{ $activeFilterCount }}</span>
+                                @endif
+                            </button>
                             <form id="sort-form" method="GET" action="{{ $activeCategory ? route('category.show', $activeCategory->slug) : route('shop') }}" class="sort-list">
                                 @foreach (['search', 'category', 'tag', 'rating', 'min_price', 'max_price'] as $preserved)
-                                    @if (request()->filled($preserved))
+                                    @if (request()->filled($preserved) && is_string(request($preserved)))
                                         <input type="hidden" name="{{ $preserved }}" value="{{ request($preserved) }}" />
                                     @endif
                                 @endforeach
@@ -88,23 +115,21 @@
             <div class="container">
                 <div class="row shop-content">
                     <div class="col-lg-3">
-                        <div class="shop__sidebar">
-                            <!-- filter button -->
-                            <button class="filter">
-                                <svg width="22" height="19" viewBox="0 0 22 19" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path
-                                        d="M18 5.75C18.4142 5.75 18.75 5.41421 18.75 5C18.75 4.58579 18.4142 4.25 18 4.25V5.75ZM9 4.25C8.58579 4.25 8.25 4.58579 8.25 5C8.25 5.41421 8.58579 5.75 9 5.75V4.25ZM18 4.25H9V5.75H18V4.25Z"
-                                        fill="white"
-                                    ></path>
-                                    <path
-                                        d="M13 14.75C13.4142 14.75 13.75 14.4142 13.75 14C13.75 13.5858 13.4142 13.25 13 13.25V14.75ZM4 13.25C3.58579 13.25 3.25 13.5858 3.25 14C3.25 14.4142 3.58579 14.75 4 14.75V13.25ZM13 13.25H4V14.75H13V13.25Z"
-                                        fill="white"
-                                    ></path>
-                                    <circle cx="5" cy="5" r="4" stroke="white" stroke-width="1.5"></circle>
-                                    <circle cx="17" cy="14" r="4" stroke="white" stroke-width="1.5"></circle>
-                                </svg>
-                            </button>
+                        <div class="shop__sidebar" id="shop-filters" role="region" aria-label="Product filters">
+                            <div class="shop__sidebar-head d-lg-none">
+                                <h2 class="font-body--xl-500">Filters</h2>
+                                <button type="button" class="shop__sidebar-close" data-panel-close aria-label="Close filters">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                                        <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                </button>
+                            </div>
                             <div class="shop__sidebar-content">
+                                @if ($activeFilterCount > 0)
+                                    <div class="shop__clear-filters">
+                                        <a href="{{ $clearFiltersUrl }}" class="shop__clear-filters-link">Clear all filters ({{ $activeFilterCount }})</a>
+                                    </div>
+                                @endif
                                 <div class="accordion shop" id="shop">
                                     <!-- All Categories  -->
                                     <div class="accordion-item shop-item">
@@ -118,7 +143,7 @@
                                                 </span>
                                             </button>
                                         </h2>
-                                        <div id="collapseOne" class="accordion-collapse shop-collapse collapse show show" aria-labelledby="shop-item-accordion--one" data-bs-parent="#shop">
+                                        <div id="collapseOne" class="accordion-collapse shop-collapse collapse show" aria-labelledby="shop-item-accordion--one">
                                             <div class="accordion-body shop-body">
                                                 <div class="categories">
                                                     {{-- Category links go straight to the canonical /category/{slug}
@@ -155,7 +180,7 @@
                                     <!-- Price Range -->
                                     <div class="accordion-item shop-item">
                                         <h2 class="accordion-header" id="shop-item-accordion--two">
-                                            <button class="accordion-button shop-button font-body--xxl-500 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
+                                            <button class="accordion-button shop-button font-body--xxl-500" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="true" aria-controls="collapseTwo">
                                                 Price
                                                 <span class="icon">
                                                     <svg width="14" height="8" viewBox="0 0 14 8" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -164,33 +189,41 @@
                                                 </span>
                                             </button>
                                         </h2>
-                                        <div id="collapseTwo" class="accordion-collapse shop-collapse collapse show" aria-labelledby="shop-item-accordion--two" data-bs-parent="#shop">
-                                            <form id="price-filter-form" method="GET" action="{{ $activeCategory ? route('category.show', $activeCategory->slug) : route('shop') }}">
-                                                @foreach (['search', 'category', 'tag', 'sort', 'rating'] as $preserved)
-                                                    @if (request()->filled($preserved))
-                                                        <input type="hidden" name="{{ $preserved }}" value="{{ request($preserved) }}" />
+                                        <div id="collapseTwo" class="accordion-collapse shop-collapse collapse show" aria-labelledby="shop-item-accordion--two">
+                                            <div class="accordion-body shop-body">
+                                                <form id="price-filter-form" method="GET" action="{{ $shopUrl }}" class="price-filter">
+                                                    @foreach (['search', 'tag', 'sort', 'rating'] as $preserved)
+                                                        @if (request()->filled($preserved) && is_string(request($preserved)))
+                                                            <input type="hidden" name="{{ $preserved }}" value="{{ request($preserved) }}" />
+                                                        @endif
+                                                    @endforeach
+                                                    <input type="hidden" name="min_price" id="min_price" value="{{ $priceFilter['min'] !== null ? $sliderStartMin : '' }}" />
+                                                    <input type="hidden" name="max_price" id="max_price" value="{{ $priceFilter['max'] !== null ? $sliderStartMax : '' }}" />
+                                                    <div class="price-range-slider">
+                                                        <div
+                                                            id="priceRangeSlider"
+                                                            data-min="{{ $sliderMin }}"
+                                                            data-max="{{ $sliderMax }}"
+                                                            data-start-min="{{ $sliderStartMin }}"
+                                                            data-start-max="{{ $sliderStartMax }}"
+                                                            data-form="price-filter-form"
+                                                        ></div>
+                                                    </div>
+                                                    <p class="price-filter__readout" aria-live="polite">
+                                                        Price: <span id="price-readout-min">₹{{ number_format($sliderStartMin) }}</span>
+                                                        – <span id="price-readout-max">₹{{ number_format($sliderStartMax) }}</span>
+                                                    </p>
+                                                    @if ($priceFilter['min'] !== null || $priceFilter['max'] !== null)
+                                                        <a class="price-filter__clear" href="{{ $shopUrl.'?'.http_build_query(request()->except(['min_price', 'max_price', 'page'])) }}">Clear price</a>
                                                     @endif
-                                                @endforeach
-                                                <input type="hidden" name="min_price" id="min_price" value="{{ request('min_price', $priceBounds['min']) }}" />
-                                                <input type="hidden" name="max_price" id="max_price" value="{{ request('max_price', $priceBounds['max']) }}" />
-                                                <div class="price-range-slider">
-                                                    <div
-                                                        id="priceRangeSlider"
-                                                        data-min="{{ $priceBounds['min'] }}"
-                                                        data-max="{{ $priceBounds['max'] }}"
-                                                        data-start-min="{{ request('min_price', $priceBounds['min']) }}"
-                                                        data-start-max="{{ request('max_price', $priceBounds['max']) }}"
-                                                        data-form="price-filter-form"
-                                                    ></div>
-                                                </div>
-                                            </form>
+                                                </form>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
                                 <!-- Rating  -->
                                 <div class="accordion-item shop-item">
                                     <h2 class="accordion-header" id="shop-item-accordion--three">
-                                        <button class="accordion-button shop-button font-body--xxl-500 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
+                                        <button class="accordion-button shop-button font-body--xxl-500" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree" aria-expanded="true" aria-controls="collapseThree">
                                             Rating
                                             <span class="icon">
                                                 <svg width="14" height="8" viewBox="0 0 14 8" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -199,11 +232,11 @@
                                             </span>
                                         </button>
                                     </h2>
-                                    <div id="collapseThree" class="accordion-collapse shop-collapse collapse show" aria-labelledby="shop-item-accordion--three" data-bs-parent="#shop">
+                                    <div id="collapseThree" class="accordion-collapse shop-collapse collapse show" aria-labelledby="shop-item-accordion--three">
                                         <div class="accordion-body shop-body">
                                             <form id="rating-filter-form" method="GET" action="{{ $activeCategory ? route('category.show', $activeCategory->slug) : route('shop') }}">
                                                 @foreach (['search', 'category', 'tag', 'sort', 'min_price', 'max_price'] as $preserved)
-                                                    @if (request()->filled($preserved))
+                                                    @if (request()->filled($preserved) && is_string(request($preserved)))
                                                         <input type="hidden" name="{{ $preserved }}" value="{{ request($preserved) }}" />
                                                     @endif
                                                 @endforeach
@@ -457,7 +490,7 @@
                                 <!-- Popular Tag -->
                                 <div class="accordion-item shop-item">
                                     <h2 class="accordion-header" id="shop-item-accordion--four">
-                                        <button class="accordion-button shop-button font-body--xxl-500 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFour" aria-expanded="false" aria-controls="collapseFour">
+                                        <button class="accordion-button shop-button font-body--xxl-500" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFour" aria-expanded="true" aria-controls="collapseFour">
                                             Popular Tag
                                             <span class="icon">
                                                 <svg width="14" height="8" viewBox="0 0 14 8" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -466,7 +499,7 @@
                                             </span>
                                         </button>
                                     </h2>
-                                    <div id="collapseFour" class="accordion-collapse shop-collapse collapse show" aria-labelledby="shop-item-accordion--four" data-bs-parent="#shop">
+                                    <div id="collapseFour" class="accordion-collapse shop-collapse collapse show" aria-labelledby="shop-item-accordion--four">
                                         <div class="accordion-body shop-body">
                                             <div class="popular-tags">
                                                 @forelse ($tags as $tag)
@@ -481,48 +514,66 @@
                                         </div>
                                     </div>
                                 </div>
-                                {{-- The template's "79% Discount on Your Fast Order" promo banner was removed: it was static
-                                     template text, not a real offer (no such discount exists). Real discounts only come
-                                     from product/marketplace pricing. --}}
-                                <!-- Sales Products  -->
-                                <div class="shop-item">
-                                    <h2 class="font-body--xxl-500" style="margin-bottom: 12px;">Sale Products</h2>
-                                    {{-- Real best-seller/featured/newest products, replacing the old
-                                         hardcoded fake "Red Capsicum" entries and product-details.html
-                                         links. --}}
-                                    @forelse ($saleProducts as $saleProduct)
-                                        @php
-                                            $saleVariant = $saleProduct->variants->first();
-                                            $saleTiers = $saleVariant?->pricingTiers() ?? [];
-                                            $saleHeadline = $saleTiers[0] ?? null;
-                                            $saleThumbnail = $saleProduct->thumbnailImage();
-                                        @endphp
-                                        <a href="{{ route('products.show', $saleProduct->slug) }}" class="shop-sale-product-item">
-                                            <div class="product-img">
-                                                <img
-                                                    src="{{ storage_image_url($saleThumbnail?->image, asset('images/products/img-01.png')) }}"
-                                                    alt="{{ $saleProduct->name }}"
-                                                    loading="lazy"
-                                                />
-                                            </div>
-                                            <div class="product-info">
-                                                <h5 class="font-body--md-400">{{ $saleProduct->name }}</h5>
-                                                <div class="price">
-                                                    @if ($saleHeadline)
-                                                        <span class="current">₹{{ number_format($saleHeadline['price'], 2) }}</span>
-                                                        @if ($saleHeadline['compare_price'])
-                                                            <del class="prev">₹{{ number_format($saleHeadline['compare_price'], 2) }}</del>
-                                                        @endif
-                                                    @else
-                                                        <span class="current">Price unavailable</span>
-                                                    @endif
-                                                </div>
-                                            </div>
-                                        </a>
-                                    @empty
-                                        <p class="font-body--md-400">No products yet.</p>
-                                    @endforelse
                                 </div>
+                                @if ($shopPromo && $shopPromo->image && \Illuminate\Support\Facades\Storage::disk('public')->exists($shopPromo->image))
+                                    {{-- Admin → CMS → Shop Promo Banner. Fixed frame (same area as the template banner); the image
+                                         is cropped from the centre to fill it, never stretched. Hidden when none is active. --}}
+                                    <div class="shop-item shop-promo">
+                                        @php
+                                            $promoTag = $shopPromo->hasLink() ? 'a' : 'div';
+                                        @endphp
+                                        <{{ $promoTag }}
+                                            @if ($shopPromo->hasLink())
+                                                href="{{ $shopPromo->destinationUrl() }}"
+                                                @if ($shopPromo->opens_new_tab) target="_blank" rel="noopener" @endif
+                                            @endif
+                                            class="shop-promo__link"
+                                        >
+                                            <span class="shop-promo__frame">
+                                                <img src="{{ \Illuminate\Support\Facades\Storage::url($shopPromo->image) }}" alt="{{ $shopPromo->alt_text ?: ($shopPromo->title ?: 'Shop offer') }}" width="312" height="295" loading="lazy" decoding="async" />
+                                            </span>
+                                            @if ($shopPromo->title || $shopPromo->subtitle)
+                                                <span class="shop-promo__caption">
+                                                    @if ($shopPromo->title)<span class="shop-promo__title">{{ $shopPromo->title }}</span>@endif
+                                                    @if ($shopPromo->subtitle)<span class="shop-promo__subtitle">{{ $shopPromo->subtitle }}</span>@endif
+                                                </span>
+                                            @endif
+                                            @if ($shopPromo->button_text && $shopPromo->hasLink())
+                                                <span class="shop-promo__cta">{{ $shopPromo->button_text }} →</span>
+                                            @endif
+                                        </{{ $promoTag }}>
+                                    </div>
+                                @endif
+                                @if ($saleProducts->isNotEmpty())
+                                    <!-- Sale Products: only genuinely discounted, priced products (ProductCatalogService::saleProducts) -->
+                                    <div class="shop-item">
+                                        <h2 class="font-body--xxl-500" style="margin-bottom: 12px;">Sale Products</h2>
+                                        @foreach ($saleProducts as $saleProduct)
+                                            @php
+                                                $saleThumbnail = $saleProduct->thumbnailImage();
+                                            @endphp
+                                            <a href="{{ route('products.show', $saleProduct->slug) }}" class="shop-sale-product-item">
+                                                <div class="product-img">
+                                                    <img
+                                                        src="{{ storage_image_url($saleThumbnail?->image, asset('images/products/img-01.png')) }}"
+                                                        alt="{{ $saleProduct->name }}"
+                                                        width="102" height="102"
+                                                        loading="lazy"
+                                                    />
+                                                </div>
+                                                <div class="product-info">
+                                                    <h5 class="font-body--md-400" title="{{ $saleProduct->name }}">{{ $saleProduct->name }}</h5>
+                                                    <x-frontend.price :presentation="app(\App\Services\Storefront\PricePresenter::class)->forProduct($saleProduct)" class="price" />
+                                                </div>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                            <div class="shop__sidebar-foot d-lg-none">
+                                <button type="button" class="button button--md w-100" data-panel-close>
+                                    Show {{ number_format($products->total()) }} {{ \Illuminate\Support\Str::plural('product', $products->total()) }}
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -533,9 +584,12 @@
                                 <x-frontend.product-card :product="$product" source="shop" />
                             @empty
                                 <div class="col-12">
-                                    <p class="font-body--md-400" style="padding: 40px 0; text-align: center;">
-                                        No products found. Try adjusting your filters.
-                                    </p>
+                                    <div class="shop-empty">
+                                        <p class="font-body--md-400">No products match these filters.</p>
+                                        @if ($activeFilterCount > 0 || request()->filled('search'))
+                                            <a href="{{ route('shop') }}" class="button button--md">Clear filters and search</a>
+                                        @endif
+                                    </div>
                                 </div>
                             @endforelse
                         </div>
@@ -548,7 +602,7 @@
         <!-- Shop list Section End   -->
 
 
-        <!-- Dead leftover template markup removed for Phase F: a duplicate "Shopping Cart" sidebar (unreachable — document.querySelector('.shopping-cart') in main.js always matches the real one in components/layouts/header.blade.php first), a stray Envato marketplace "Purchase Now" button, and premature closing </body></html> tags that predated the layout being extracted into components/layouts/{header,footer}.blade.php. The scripts below are unaffected by that removal — kept exactly as before. -->
+        <link rel="stylesheet" href="{{ asset('lib/css/nouislider.min.css') }}" />
         <script src="{{ asset('lib/js/nouislider.min.js') }}"></script>
         <script src="{{ asset('lib/js/jquery.min.js') }}"></script>
         <script src="{{ asset('lib/js/swiper-bundle.min.js') }}"></script>
@@ -556,13 +610,11 @@
         <script src="{{ asset('lib/js/bootstrap.bundle.min.js') }}"></script>
         <script src="{{ admin_asset('js/main.js') }}"></script>
         <script src="{{ admin_asset('js/cart.js') }}"></script>
-        <script src="{{ asset('js/wishlist.js') }}"></script>
+        <script src="{{ admin_asset('js/wishlist.js') }}"></script>
         <script>
-            // Wires the noUiSlider price-range control (initialized in
-            // main.js from this element's data-min/data-max/data-start-*
-            // attributes) to the hidden min_price/max_price inputs and
-            // submits the filter form on release, rather than on every
-            // drag tick.
+            // Wires the noUiSlider price range (created in main.js from the data-* attributes) to the hidden
+            // min_price/max_price inputs: live ₹ readout while dragging, submit on release. A handle left at the end
+            // of the range sends no bound at all, so the URL only carries a price the shopper actually chose.
             document.addEventListener('DOMContentLoaded', function () {
                 var slider = document.getElementById('priceRangeSlider');
                 if (! slider || ! slider.noUiSlider) {
@@ -572,14 +624,26 @@
                 var form = document.getElementById(slider.dataset.form);
                 var minInput = document.getElementById('min_price');
                 var maxInput = document.getElementById('max_price');
+                var readMin = document.getElementById('price-readout-min');
+                var readMax = document.getElementById('price-readout-max');
+                var lowest = parseInt(slider.dataset.min, 10);
+                var highest = parseInt(slider.dataset.max, 10);
+                var rupees = function (value) { return '₹' + Math.round(value).toLocaleString('en-IN'); };
+
+                slider.noUiSlider.on('update', function (values) {
+                    readMin.textContent = rupees(values[0]);
+                    readMax.textContent = rupees(values[1]);
+                });
 
                 slider.noUiSlider.on('change', function (values) {
-                    minInput.value = Math.round(parseFloat(values[0]));
-                    maxInput.value = Math.round(parseFloat(values[1]));
+                    var min = Math.floor(parseFloat(values[0]));
+                    var max = Math.ceil(parseFloat(values[1]));
+                    minInput.value = min > lowest ? min : '';
+                    maxInput.value = max < highest ? max : '';
+                    minInput.disabled = minInput.value === '';
+                    maxInput.disabled = maxInput.value === '';
                     form.submit();
                 });
             });
         </script>
-    </body>
-</html>
 </x-layouts.app>

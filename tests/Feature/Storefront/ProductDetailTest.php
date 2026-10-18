@@ -188,8 +188,10 @@ class ProductDetailTest extends TestCase
 
         $response->assertOk();
         // Average of the two approved ratings (5 and 3) is 4.0, and count is 2 — not the stale 1.0/99.
-        $response->assertSee('2 Reviews');
-        $response->assertDontSee('99 Review');
+        // Rendered as the rating pill ("4.0 ★ | 2").
+        $response->assertSee('<span class="rating-badge__score" aria-hidden="true">4.0</span>', false);
+        $response->assertSee('<span class="rating-badge__count" aria-hidden="true">2</span>', false);
+        $response->assertDontSee('>99<', false);
     }
 
     public function test_related_products_exclude_current_and_inactive_products(): void

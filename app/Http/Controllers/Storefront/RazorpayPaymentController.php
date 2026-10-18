@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
@@ -38,6 +39,15 @@ class RazorpayPaymentController extends Controller
 
         if ($order->payment?->status === 'paid') {
             return redirect()->route('orders.show', $order);
+        }
+
+        // Before offering the Pay button again, ask Razorpay whether this order was in fact already paid — e.g. the
+        // customer paid in their UPI app on mobile and the tab reloaded before Checkout.js reported back. Razorpay's
+        // own amount/currency decide it (same checks as the webhook); if Razorpay can't be reached, nothing is marked
+        // paid and the page renders as usual. At most once per order every 30 s, so reloading the page can't turn
+        // into a stream of blocking Razorpay API calls (the webhook still settles anything in between).
+        if (Cache::add('razorpay.reconcile.order.'.$order->id, true, 30) && $this->paymentService->reconcile($order)) {
+            return redirect()->route('orders.show', $order)->with('success', 'Payment successful! Order #'.$order->order_number);
         }
 
         $gatewayError = null;
@@ -79,7 +89,15 @@ class RazorpayPaymentController extends Controller
             abort(404);
         }
 
-        if ($order->payment->status === 'paid') {
+        // Same payment id (a repeated callback) on a paid order: nothing to do. A DIFFERENT payment id on a paid
+        // order means the customer may have paid twice, so it goes through the full check below and, if Razorpay
+        // confirms the capture, is recorded for a refund review (the paid record itself is never changed).
+        // A paid record without a Razorpay id (marked paid another way) counts as different, so a real capture is
+        // still recorded for review rather than ignored.
+        $isRepeatOfPaid = $order->payment->status === 'paid'
+            && $order->payment->gateway_payment_id === $validated['razorpay_payment_id'];
+
+        if ($isRepeatOfPaid) {
             return redirect()->route('orders.show', $order)->with('success', 'Payment already confirmed for this order.');
         }
 
@@ -107,14 +125,23 @@ class RazorpayPaymentController extends Controller
         try {
             $gatewayPayment = $this->razorpay->fetchPayment($validated['razorpay_payment_id']);
         } catch (\Throwable $e) {
-            // Nothing is marked paid without a confirmed amount; the payment.captured webhook will settle it.
-            return redirect()->route('orders.show', $order)->with('success', 'Thank you! We are confirming your payment with Razorpay — this page will show it as paid within a few minutes. Please do not pay again.');
+            // Nothing is marked paid without a confirmed amount; the payment.captured / order.paid webhook settles it.
+            return $this->confirming($order);
         }
 
         $sameOrder = ($gatewayPayment['order_id'] ?? null) === $validated['razorpay_order_id'];
-        $settled = in_array($gatewayPayment['status'] ?? null, ['captured', 'authorized'], true);
+        $status = $gatewayPayment['status'] ?? null;
 
-        if (! $sameOrder || ! $settled) {
+        if ($sameOrder && $status === 'authorized') {
+            // Authorized is not captured: the money isn't settled to us yet. Orders are created with
+            // payment_capture=1, so Razorpay captures it automatically; the webhook (or the reconcile on the next
+            // visit to the pay page) marks it paid. Never mark paid here.
+            return $this->paymentService->reconcile($order)
+                ? redirect()->route('orders.show', $order)->with('success', 'Payment successful! Order #'.$order->order_number)
+                : $this->confirming($order);
+        }
+
+        if (! $sameOrder || $status !== 'captured') {
             Log::warning('razorpay.verify_gateway_state_unexpected', [
                 'order_id' => $order->id,
                 'gateway_status' => $gatewayPayment['status'] ?? null,
@@ -131,7 +158,12 @@ class RazorpayPaymentController extends Controller
             $validated['razorpay_signature'],
             is_numeric($gatewayPayment['amount'] ?? null) ? (int) $gatewayPayment['amount'] : -1,
             (string) ($gatewayPayment['currency'] ?? ''),
+            RazorpayPaymentService::gatewayMeta($gatewayPayment, 'checkout_callback'),
         );
+
+        if ($result === RazorpayPaymentService::CAPTURE_DUPLICATE) {
+            return redirect()->route('orders.show', $order)->with('success', 'This order was already paid. We received an extra payment from you; our team will review it and refund it to your original payment method.');
+        }
 
         if (! in_array($result, [RazorpayPaymentService::CAPTURE_OK, RazorpayPaymentService::CAPTURE_ALREADY_PAID], true)) {
             return redirect()->route('orders.show', $order)->with('error', 'We could not confirm the amount of this payment. Our team will review it — please contact support and do not pay again.');
@@ -148,6 +180,12 @@ class RazorpayPaymentController extends Controller
         $this->paymentService->markCancelled($order);
 
         return response()->json(['message' => 'ok']);
+    }
+
+    /** Razorpay hasn't confirmed a capture yet: tell the customer we're on it, and not to pay again. */
+    private function confirming(Order $order): RedirectResponse
+    {
+        return redirect()->route('orders.show', $order)->with('success', 'Thank you! We are confirming your payment with Razorpay — this page will show it as paid within a few minutes. Please do not pay again.');
     }
 
     private function authorizeOrder(Order $order): void

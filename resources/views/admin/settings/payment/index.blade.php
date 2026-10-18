@@ -2,17 +2,51 @@
 
 <main class="pc-container-edit">
 
-    <x-admin.page-header title="Payment Settings" subtitle="Configure payment gateways and transaction settings" />
+    <x-admin.page-header title="Payment Settings" subtitle="Online payments, bank transfer details and legacy Manual UPI" />
 
     <x-admin.breadcrumb :items="[['label' => 'Settings'], ['label' => 'Payment']]" />
 
     @include('admin.partials.alerts')
 
-    <div class="alert alert-warning" role="alert" data-payment-settings-note>
-        <strong>What actually takes effect:</strong> only the <em>Manual UPI ID</em> below is used by the storefront.
-        The gateway toggles, currency and Razorpay/Stripe key fields on this page are stored but are <strong>not read by checkout</strong>:
-        Razorpay uses <code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code> and <code>RAZORPAY_WEBHOOK_SECRET</code> from the server's <code>.env</code>,
-        and Stripe is not integrated. All four checkout methods (COD, Razorpay, Manual UPI, Bank Transfer) are always shown regardless of these toggles; Manual UPI shows an "unavailable" message until a UPI ID is set.
+    <div class="alert alert-info" role="alert" data-payment-settings-note>
+        <strong>How checkout payments work:</strong> customers can choose <em>Pay Online</em> (Razorpay Checkout — UPI apps, cards, net banking and wallets, depending on what your Razorpay account has activated),
+        <em>Cash on Delivery</em> or <em>Bank Transfer</em>. Razorpay is configured only in the server's <code>.env</code> file
+        (<code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code>, <code>RAZORPAY_WEBHOOK_SECRET</code>) — never on this page.
+        Manual UPI (QR code + screenshot) is no longer offered at checkout; its UPI ID below is used only for existing Manual UPI orders.
+    </div>
+
+    <div class="card mb-4" data-razorpay-status>
+        <div class="card-header">
+            <h5>Razorpay (Pay Online)</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="text-muted d-block">API keys</label>
+                    @if ($razorpayStatus['configured'])
+                        <span class="badge bg-success">Configured</span>
+                        @if ($razorpayStatus['mode'])
+                            <span class="badge bg-light text-dark">{{ $razorpayStatus['mode'] }} mode</span>
+                        @endif
+                    @else
+                        <span class="badge bg-danger">Not configured</span>
+                    @endif
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="text-muted d-block">Webhook secret</label>
+                    @if ($razorpayStatus['webhook_secret_set'])
+                        <span class="badge bg-success">Set</span>
+                    @else
+                        <span class="badge bg-warning text-dark">Not set</span>
+                    @endif
+                </div>
+            </div>
+
+            <p class="text-muted mb-1">Keys are read from <code>.env</code> on the server and are never shown here. After changing them, run <code>php artisan config:clear</code> (or re-cache config).</p>
+            <p class="text-muted mb-0">In the Razorpay Dashboard → Webhooks, point a webhook at <code>{{ url('/api/webhooks/razorpay') }}</code> with the same secret, subscribed to <code>payment.captured</code>, <code>payment.failed</code> and <code>order.paid</code>.</p>
+        </div>
     </div>
 
     <form action="{{ route('admin.settings.payment.update') }}" method="POST">
@@ -21,55 +55,47 @@
 
         <div class="card mb-4">
             <div class="card-header">
-                <h5>General Settings</h5>
+                <h5>Bank Transfer</h5>
             </div>
 
             <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Default Currency</label>
-                        <select name="default_currency" class="form-select @error('default_currency') is-invalid @enderror">
-                            <option value="INR" @selected(old('default_currency', $settings['default_currency'] ?? 'INR') === 'INR')>INR (₹)</option>
-                            <option value="USD" @selected(old('default_currency', $settings['default_currency'] ?? '') === 'USD')>USD ($)</option>
-                            <option value="EUR" @selected(old('default_currency', $settings['default_currency'] ?? '') === 'EUR')>EUR (€)</option>
-                        </select>
-                        @error('default_currency') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Currency Symbol Position</label>
-                        <select name="currency_symbol_position" class="form-select @error('currency_symbol_position') is-invalid @enderror">
-                            <option value="before" @selected(old('currency_symbol_position', $settings['currency_symbol_position'] ?? 'before') === 'before')>Before Amount (₹100)</option>
-                            <option value="after" @selected(old('currency_symbol_position', $settings['currency_symbol_position'] ?? '') === 'after')>After Amount (100₹)</option>
-                        </select>
-                        @error('currency_symbol_position') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5>Razorpay</h5>
-            </div>
-
-            <div class="card-body">
-                <div class="form-check form-switch mb-4">
-                    <input class="form-check-input" type="checkbox" name="enable_razorpay" value="1" id="enable_razorpay" @checked(old('enable_razorpay', $settings['enable_razorpay'] ?? '1') == '1')>
-                    <label class="form-check-label" for="enable_razorpay">Enable Razorpay</label>
-                </div>
+                <p class="text-muted">Shown to the customer on their order page for unpaid Bank Transfer orders. Leave all four account fields empty to show “Our team will share bank details with you” instead.</p>
 
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Key ID</label>
-                        <input type="text" name="razorpay_key_id" class="form-control @error('razorpay_key_id') is-invalid @enderror" value="{{ old('razorpay_key_id', $settings['razorpay_key_id'] ?? '') }}" placeholder="rzp_live_xxxxxxxxx">
-                        @error('razorpay_key_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        <label class="form-label" for="bank_account_name">Account Holder Name</label>
+                        <input type="text" id="bank_account_name" name="bank_account_name" maxlength="150" class="form-control @error('bank_account_name') is-invalid @enderror" value="{{ old('bank_account_name', $settings['bank_account_name'] ?? '') }}">
+                        @error('bank_account_name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Secret Key</label>
-                        <input type="password" name="razorpay_secret_key" class="form-control @error('razorpay_secret_key') is-invalid @enderror" placeholder="{{ ! empty($settings['razorpay_secret_key']) ? 'Currently set — leave blank to keep' : '********' }}">
-                        @error('razorpay_secret_key') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        <label class="form-label" for="bank_name">Bank Name</label>
+                        <input type="text" id="bank_name" name="bank_name" maxlength="150" class="form-control @error('bank_name') is-invalid @enderror" value="{{ old('bank_name', $settings['bank_name'] ?? '') }}">
+                        @error('bank_name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="bank_account_number">Account Number</label>
+                        <input type="text" id="bank_account_number" name="bank_account_number" maxlength="40" inputmode="numeric" autocomplete="off" class="form-control @error('bank_account_number') is-invalid @enderror" value="{{ old('bank_account_number', $settings['bank_account_number'] ?? '') }}">
+                        @error('bank_account_number') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="bank_ifsc">IFSC Code</label>
+                        <input type="text" id="bank_ifsc" name="bank_ifsc" maxlength="11" autocomplete="off" style="text-transform:uppercase;" class="form-control @error('bank_ifsc') is-invalid @enderror" value="{{ old('bank_ifsc', $settings['bank_ifsc'] ?? '') }}" placeholder="HDFC0001234">
+                        @error('bank_ifsc') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="bank_branch">Branch <span class="text-muted">(optional)</span></label>
+                        <input type="text" id="bank_branch" name="bank_branch" maxlength="150" class="form-control @error('bank_branch') is-invalid @enderror" value="{{ old('bank_branch', $settings['bank_branch'] ?? '') }}">
+                        @error('bank_branch') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label" for="bank_instructions">Instructions for customers <span class="text-muted">(optional)</span></label>
+                        <textarea id="bank_instructions" name="bank_instructions" rows="3" maxlength="1000" class="form-control @error('bank_instructions') is-invalid @enderror" placeholder="e.g. Use NEFT/IMPS and email the transaction reference to us.">{{ old('bank_instructions', $settings['bank_instructions'] ?? '') }}</textarea>
+                        @error('bank_instructions') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                 </div>
             </div>
@@ -77,59 +103,15 @@
 
         <div class="card mb-4">
             <div class="card-header">
-                <h5>Stripe</h5>
+                <h5>Legacy Manual UPI (existing orders only)</h5>
             </div>
 
             <div class="card-body">
-                <div class="form-check form-switch mb-4">
-                    <input class="form-check-input" type="checkbox" name="enable_stripe" value="1" id="enable_stripe" @checked(old('enable_stripe', $settings['enable_stripe'] ?? '0') == '1')>
-                    <label class="form-check-label" for="enable_stripe">Enable Stripe</label>
-                </div>
-
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Publishable Key</label>
-                        <input type="text" name="stripe_publishable_key" class="form-control @error('stripe_publishable_key') is-invalid @enderror" value="{{ old('stripe_publishable_key', $settings['stripe_publishable_key'] ?? '') }}">
-                        @error('stripe_publishable_key') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Secret Key</label>
-                        <input type="password" name="stripe_secret_key" class="form-control @error('stripe_secret_key') is-invalid @enderror" placeholder="{{ ! empty($settings['stripe_secret_key']) ? 'Currently set — leave blank to keep' : '' }}">
-                        @error('stripe_secret_key') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5>Cash On Delivery</h5>
-            </div>
-
-            <div class="card-body">
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" name="enable_cod" value="1" id="enable_cod" @checked(old('enable_cod', $settings['enable_cod'] ?? '1') == '1')>
-                    <label class="form-check-label" for="enable_cod">Enable Cash On Delivery</label>
-                </div>
-            </div>
-        </div>
-
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5>Manual UPI Payments</h5>
-            </div>
-
-            <div class="card-body">
-                <div class="form-check form-switch mb-4">
-                    <input class="form-check-input" type="checkbox" name="enable_upi" value="1" id="enable_upi" @checked(old('enable_upi', $settings['enable_upi'] ?? '1') == '1')>
-                    <label class="form-check-label" for="enable_upi">Enable Manual UPI at checkout</label>
-                </div>
+                <p class="text-muted">Manual UPI is no longer offered at checkout — UPI is paid through Razorpay. This UPI ID is still shown, with a QR code, to customers who placed a Manual UPI order earlier and haven't paid yet. Verify or reject their submitted references in Sales → Payments.</p>
 
                 <div class="mb-3">
-                    <label class="form-label">UPI ID</label>
-                    <input type="text" name="upi_id" class="form-control @error('upi_id') is-invalid @enderror" value="{{ old('upi_id', $settings['upi_id'] ?? '') }}" placeholder="payment@upi">
-                    <div class="form-text">Shown to customers, with a QR code, on the Manual UPI payment page after checkout.</div>
+                    <label class="form-label" for="upi_id">UPI ID</label>
+                    <input type="text" id="upi_id" name="upi_id" class="form-control @error('upi_id') is-invalid @enderror" value="{{ old('upi_id', $settings['upi_id'] ?? '') }}" placeholder="payment@upi">
                     @error('upi_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
             </div>

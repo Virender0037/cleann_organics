@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Services\Storefront\MarketplaceComparison;
+use App\Services\Storefront\PricePresenter;
 use App\Services\Storefront\ReviewEligibility;
+use App\Services\Storefront\StorefrontSettings;
 use App\Services\Storefront\WishlistService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -54,6 +56,14 @@ class ProductController extends Controller
         // this is computed live from approved reviews rather than trusted.
         $averageRating = $reviewCount > 0 ? round($approvedReviews->avg('rating'), 1) : 0.0;
 
+        // Same presenter as every product card: price / MRP / % OFF per variant and the rating pill, both subject to
+        // the admin display switches. The aggregates are set from the reviews already loaded (no extra query).
+        $presenter = app(PricePresenter::class);
+        $product->approved_review_count = $reviewCount;
+        $product->approved_average_rating = $averageRating;
+        $ratingSummary = $presenter->rating($product);
+        $unratedText = ($reviewCount === 0 && app(StorefrontSettings::class)->showRating()) ? 'No reviews yet' : null;
+
         $ogImage = $defaultVariant?->images->firstWhere('is_primary', true)
             ?? $defaultVariant?->images->where('media_type', 'image')->sortBy('sort_order')->first();
 
@@ -79,7 +89,10 @@ class ProductController extends Controller
             'product' => $product,
             'variants' => $product->variants,
             'defaultVariant' => $defaultVariant,
-            'variantsPayload' => $this->variantsPayload($product->variants),
+            'variantsPayload' => $this->variantsPayload($product->variants, $presenter),
+            'pricing' => $defaultVariant ? $presenter->forVariant($defaultVariant) : null,
+            'ratingSummary' => $ratingSummary,
+            'unratedText' => $unratedText,
             'reviews' => $approvedReviews,
             'reviewCount' => $reviewCount,
             'averageRating' => $averageRating,
@@ -101,8 +114,10 @@ class ProductController extends Controller
      * endpoint, since everything a variant switch needs is already on the
      * page.
      */
-    private function variantsPayload($variants): array
+    private function variantsPayload($variants, PricePresenter $presenter): array
     {
+        $compareAllowed = app(StorefrontSettings::class)->showComparisonPrice();
+
         return $variants->mapWithKeys(fn ($variant) => [
             $variant->id => [
                 'id' => $variant->id,
@@ -114,6 +129,10 @@ class ProductController extends Controller
                 'tiers' => $variant->pricingTiers(),
                 'headline_price' => $variant->headlinePrice(),
                 'has_multiple_tiers' => $variant->hasMultipleTiers(),
+                // Display-only comparison (MRP / % OFF) for the base quantity; null parts when there is none.
+                'presentation' => $presenter->forVariant($variant),
+                // Bulk-tier strikethroughs follow the same admin switch as the MRP (Settings → Storefront & Offers).
+                'compare_allowed' => $compareAllowed,
                 'media' => $variant->images->map(fn ($image) => [
                     'id' => $image->id,
                     // Videos have no sensible image fallback — only the

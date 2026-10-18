@@ -1,0 +1,148 @@
+/**
+ * Storefront QA pass (Oct 2026): header icons, independent header/footer logos, FAQ image frame, shop sidebar
+ * (sale list, promo banner, price filter, mobile filter drawer), product-card states, panel scroll lock, toasts.
+ *
+ * Plain CSS only (valid SCSS too). There is no SCSS build step for the storefront, so this exact block is
+ * mirrored at the end of public/css/style.css (the file actually served). Edit both.
+ */
+
+/* ---------- Header icons ---------- */
+/* The heart now follows currentColor like the cart icon (it was hard-coded #1A1A1A, so hover never recoloured it).
+   Fixed box: the absolutely positioned badge can grow ("12", "99+") without moving the icon. */
+.header .fav { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; color: #1a1a1a; line-height: 0; }
+.header .fav:focus-visible, .header .cart-bag:focus-visible { outline: 2px solid #2c742f; outline-offset: 3px; border-radius: 6px; }
+.header .fav .item-number, .header .cart-bag .item-number { min-width: 18px; width: auto; padding: 0 4px; border-radius: 9px; line-height: 16px; }
+
+/* ---------- Logos ---------- */
+/* Footer: phones get a smaller cap, like the header. The white card is only for the shared (dark-artwork) logo;
+   a dedicated footer logo is made for the dark footer and sits on it directly. */
+@media (max-width: 767px) { .footer__brand-info-logo img { max-height: 56px !important; max-width: min(200px, 100%) !important; } }
+.footer__brand-info-logo--own img { background: none; padding: 0; border-radius: 0; }
+
+/* ---------- FAQ image ---------- */
+/* Same visual area whatever the admin uploads: a fixed 4:5 frame, image cropped from the centre (never stretched).
+   width/height attributes on the <img> reserve the space before it loads (no layout shift). */
+.faq__img-frame { position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 720px; overflow: hidden; border-radius: 12px; background: #f2f7f2; }
+.faq__img-frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+@media (max-width: 991px) {
+    .faq__img-frame { aspect-ratio: 4 / 3; max-width: 560px; max-height: none; margin: 0 auto; }
+}
+
+/* ---------- Off-canvas panels (main.js panel controller) ---------- */
+/* The page behind an open drawer/menu/filter panel no longer scrolls; the panels themselves keep their own scroll. */
+html.panel-lock, html.panel-lock body { overflow: hidden; }
+.shopping-cart, .header__sidebar, .shop__sidebar-content, .dashboard__nav { overscroll-behavior: contain; }
+/* The blog's filter tab (z-index 9999, late in the DOM) painted over the open cart drawer and menu. */
+body.overlay .sidebar:not(.active) .filter { visibility: hidden; }
+
+/* ---------- On-screen notices (cart.js / wishlist.js) ---------- */
+.site-notice { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 100000; width: min(560px, calc(100vw - 32px)); }
+.site-notice .alert { margin: 0; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); overflow-wrap: anywhere; }
+
+/* ---------- Shop: mobile filter drawer ---------- */
+.shop-filter-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid #e5e5e5; border-radius: 43px; background: #fff; color: #1a1a1a; font-size: 14px; font-weight: 500; line-height: 1; cursor: pointer; }
+.shop-filter-toggle:hover { border-color: #00b207; color: #2c742f; }
+.shop-filter-toggle:focus-visible { outline: 2px solid #2c742f; outline-offset: 2px; }
+.shop-filter-toggle__count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #00b207; color: #fff; font-size: 12px; }
+.shop__sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 12px; border-bottom: 1px solid #e5e5e5; }
+.shop__sidebar-head h2 { margin: 0; font-size: 18px; color: #1a1a1a; }
+.shop__sidebar-close { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; border-radius: 50%; background: none; color: #1a1a1a; cursor: pointer; }
+.shop__sidebar-close:hover { background: #f2f2f2; }
+.shop__sidebar-close:focus-visible { outline: 2px solid #2c742f; outline-offset: 2px; }
+.shop__sidebar-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #e5e5e5; background: #fff; }
+.shop__clear-filters { margin-bottom: 8px; }
+.shop__clear-filters-link { display: inline-block; padding: 6px 0; font-size: 14px; font-weight: 500; color: #2c742f; text-decoration: underline; }
+@media (max-width: 991px) {
+    /* A column flex drawer: fixed head and foot, scrolling filters in between. Hidden from keyboard/screen readers
+       while closed (it was only moved off-screen, so its controls stayed focusable). */
+    .shop__sidebar { display: flex; flex-direction: column; width: min(380px, 88vw); left: calc(-1 * min(380px, 88vw)); visibility: hidden; transition: left 0.3s linear, visibility 0s linear 0.3s; z-index: 10000; }
+    .shop__sidebar.active { left: 0; visibility: visible; transition: left 0.3s linear, visibility 0s linear 0s; box-shadow: 0 0 24px rgba(0, 0, 0, 0.2); }
+    .shop__sidebar-content { flex: 1 1 auto; height: auto; min-height: 0; padding: 8px 16px 16px; }
+    .filter--search-result { flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+}
+@media (max-width: 767px) {
+    .shop__sidebar { width: min(340px, 88vw); left: calc(-1 * min(340px, 88vw)); }
+    /* The results count was hidden on phones; keep it, small, on its own line. */
+    .filter--search-result .result-found { width: 100%; order: 3; }
+    .filter--search-result .result-found p { display: block; margin: 0; font-size: 14px; }
+}
+
+/* ---------- Shop: price filter ---------- */
+#priceRangeSlider.noUi-target { margin: 18px 9px 6px; }
+.price-filter__readout { margin: 10px 0 0; font-size: 14px; color: #4d4d4d; }
+.price-filter__readout span { font-weight: 600; color: #1a1a1a; }
+.price-filter__clear { display: inline-block; margin-top: 6px; font-size: 13px; color: #2c742f; text-decoration: underline; }
+.shop .price-range-slider { margin-bottom: 0; }
+@media (max-width: 991px) {
+    /* Bigger handles for thumbs (the visible dot stays 16px; the touch area grows). */
+    #priceRangeSlider .noUi-handle { width: 22px !important; height: 22px !important; right: -11px !important; top: -9px !important; }
+    #priceRangeSlider .noUi-touch-area { width: 44px !important; height: 44px !important; margin: -11px 0 0 -11px; }
+}
+
+/* ---------- Shop: promo banner + sale products ---------- */
+/* Same visual area as the template banner (312×295); any upload is cropped from the centre, never stretched. */
+.shop-promo__link { display: block; color: inherit; text-decoration: none; }
+.shop-promo__frame { display: block; width: 100%; aspect-ratio: 312 / 295; border-radius: 10px; overflow: hidden; background: #f2f7f2; }
+.shop-promo__frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transition: transform 0.3s ease; }
+a.shop-promo__link:hover .shop-promo__frame img { transform: scale(1.03); }
+a.shop-promo__link:focus-visible { outline: 2px solid #2c742f; outline-offset: 3px; border-radius: 10px; }
+.shop-promo__caption { display: block; margin-top: 10px; }
+.shop-promo__title { display: block; font-size: 16px; font-weight: 600; color: #1a1a1a; }
+.shop-promo__subtitle { display: block; font-size: 14px; color: #666; }
+.shop-promo__cta { display: inline-block; margin-top: 6px; font-size: 14px; font-weight: 600; color: #00b207; }
+@media (prefers-reduced-motion: reduce) { .shop-promo__frame img { transition: none; } }
+/* Thumbnail never shrinks; long names stop at two lines instead of stretching the card. */
+.shop-sale-product-item .product-img { flex-shrink: 0; }
+.shop-sale-product-item .product-info { min-width: 0; padding-right: 12px; }
+.shop-sale-product-item .product-info h5 { margin-bottom: 4px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.shop-sale-product-item .product-info .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+
+/* ---------- Shop: empty results ---------- */
+.shop-empty { padding: 48px 16px; text-align: center; }
+.shop-empty p { margin-bottom: 16px; }
+
+/* ---------- Product card states ---------- */
+.tag.tag--muted { background-color: #666; }
+
+/* ---------- Price line: "53% OFF ~~₹399~~ ₹189" (<x-frontend.price>, PricePresenter) ---------- */
+.price-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; min-width: 0; }
+.price-line__off { font-weight: 700; color: #2c742f; white-space: nowrap; }
+.price-line__compare { color: #808080; white-space: nowrap; }
+.price-line__now { font-weight: 600; color: #1a1a1a; white-space: nowrap; }
+.price-line__from { margin-right: 4px; font-size: 0.8em; font-weight: 400; color: #4d4d4d; }
+.price-line__now--na { font-weight: 400; color: #808080; }
+.price-line--card { font-size: 14px; line-height: 1.4; }
+.price-line--card .price-line__now { font-size: 16px; }
+.price-line--card .price-line__off { font-size: 13px; }
+.price-line--card .price-line__compare { font-size: 13px; }
+
+/* Product page: the MRP row sits on the same line as the price when there is room. */
+.products__content-price__main { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+.price-discount-row--mrp { display: inline-flex; align-items: baseline; gap: 10px; }
+.price-discount-row--mrp .price-line__off { font-size: 20px; }
+@media (max-width: 575px) { .price-discount-row--mrp .price-line__off { font-size: 18px; } }
+
+/* ---------- Rating pill: "4.6 ★ | 12" (<x-frontend.rating-badge>) ---------- */
+.rating-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid #b8e0ba; border-radius: 999px; background: #f2faf2; font-size: 12px; line-height: 18px; color: #1a1a1a; white-space: nowrap; }
+.rating-badge__score { font-weight: 600; }
+.rating-badge__star { flex-shrink: 0; }
+.rating-badge__sep { width: 1px; height: 12px; margin: 0 2px; background: #b8e0ba; }
+.rating-badge__count { color: #4d4d4d; }
+.rating-badge--none { border-color: #e5e5e5; background: #fafafa; color: #808080; }
+.rating-badge--pdp { font-size: 14px; padding: 3px 10px; }
+.cards-md__rating { margin-top: 6px; }
+
+/* ---------- Product page: info row + variant chips ---------- */
+/* The template's 4px ".dot" also contains a literal "." that spilled out under it; the review link was default blue. */
+.products__content-info { column-gap: 10px; row-gap: 6px; }
+.products__content-info .dot { margin: 0; font-size: 0; line-height: 0; }
+.products__content-info .review-count { font-size: 14px; color: #4d4d4d; text-decoration: underline; text-underline-offset: 2px; }
+.products__content-info .review-count:hover { color: #2c742f; }
+/* Variant options were unstyled outside the Shop page (the chip rules are scoped to .shop). */
+#variant-selector { display: flex; flex-wrap: wrap; gap: 8px; }
+#variant-selector .variant-option { min-height: 40px; padding: 8px 16px; border: 1px solid #e5e5e5; border-radius: 30px; background: #fff; font-size: 14px; line-height: 21px; color: #1a1a1a; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; }
+#variant-selector .variant-option:hover { border-color: #00b207; }
+#variant-selector .variant-option.active, #variant-selector .variant-option[aria-pressed="true"] { border-color: #00b207; background: #00b207; color: #fff; }
+#variant-selector .variant-option:focus-visible { outline: 2px solid #2c742f; outline-offset: 2px; }
+#variant-selector .variant-option:disabled { color: #b2b2b2; background: #f7f7f7; text-decoration: line-through; cursor: not-allowed; }
+@media (max-width: 991px) { #variant-selector .variant-option { min-height: 44px; } }

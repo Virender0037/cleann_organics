@@ -1,3 +1,5 @@
+{{-- LEGACY: Manual UPI is no longer offered at checkout (UPI is paid through Razorpay Checkout). This page stays
+     only so customers with an existing manual_upi order can submit / resubmit their UTR reference. --}}
 <x-layouts.app :noindex="true">
     <!-- breedcrumb section start  -->
     <div class="section breedcrumb">
@@ -48,7 +50,7 @@
 
               @unless ($details['available'])
                 <p class="font-body--md-400" style="color:#EA4B48;text-align:center;margin-bottom:16px;">
-                  Manual UPI payment isn't available right now. Please go back to your order and choose another payment method, or contact us for help.
+                  Manual UPI payment isn't available right now. Please contact us and we'll help you complete the payment for this order.
                 </p>
                 <div style="text-align:center;">
                   <a href="{{ route('orders.show', $order) }}" class="button button--md">Back to Order</a>
@@ -72,6 +74,10 @@
                   <p class="font-body--sm-400" style="color:#666666;margin-bottom:4px;">Pay to UPI ID</p>
                   <p class="font-body--md-500">{{ $details['upiId'] }}</p>
                 </div>
+
+                <p class="font-body--sm-400" style="color:#666666;text-align:center;margin-bottom:16px;">
+                  Already paid? Just enter your UPI transaction / UTR reference below — please don't pay twice.
+                </p>
 
                 <form action="{{ route('orders.manual-upi.pay.store', $order) }}" method="POST" enctype="multipart/form-data">
                   @csrf
@@ -109,6 +115,4 @@
     <script src="{{ asset('lib/js/jquery.min.js') }}"></script>
     <script src="{{ asset('lib/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ admin_asset('js/main.js') }}"></script>
-  </body>
-</html>
 </x-layouts.app>

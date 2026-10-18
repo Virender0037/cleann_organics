@@ -2,5 +2,5 @@
 
 namespace App\Services\Shipping\Exceptions;
 
-/** users/login refused the credentials (documented 401 "Invalid email or password"). */
+/** Documented 401 UNAUTHORIZED: a key header is missing or wrong, the IP is not allowlisted, or the key expired. */
 class NimbusPostAuthenticationFailed extends NimbusPostException {}

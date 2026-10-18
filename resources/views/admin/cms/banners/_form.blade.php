@@ -4,6 +4,9 @@
 
     $b = $banner ?? null;
     $isHero = $section === HomeBanner::SECTION_HERO;
+    $isPromo = $section === HomeBanner::SECTION_SHOP_PROMO;
+    $isBenefit = $section === HomeBanner::SECTION_BENEFIT;
+    $needsImage = in_array($section, HomeBanner::IMAGE_SECTIONS, true);
     $currentImage = ($b?->image && Storage::disk('public')->exists($b->image)) ? Storage::url($b->image) : null;
     $currentMobile = ($b?->mobile_image && Storage::disk('public')->exists($b->mobile_image)) ? Storage::url($b->mobile_image) : null;
     $type = old('link_type', $b?->link_type ?? ($isHero ? 'category' : 'none'));
@@ -13,21 +16,24 @@
 <input type="hidden" name="section" value="{{ $section }}">
 
 <div class="card mb-4">
-    <div class="card-header"><h5>{{ $isHero ? 'Slide' : 'Benefit card' }}</h5></div>
+    <div class="card-header"><h5>{{ $isHero ? 'Slide' : ($isPromo ? 'Promo banner' : 'Benefit card') }}</h5></div>
     <div class="card-body">
         <div class="row">
             <div class="col-md-6 mb-3">
-                <label class="form-label">Title {{ $isHero ? '' : '*' }}</label>
-                <input type="text" name="title" class="form-control @error('title') is-invalid @enderror" value="{{ old('title', $b?->title) }}" maxlength="255" {{ $isHero ? '' : 'required' }}>
+                <label class="form-label">Title {{ $isBenefit ? '*' : '' }}</label>
+                <input type="text" name="title" class="form-control @error('title') is-invalid @enderror" value="{{ old('title', $b?->title) }}" maxlength="255" {{ $isBenefit ? 'required' : '' }}>
                 @error('title') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
             <div class="col-md-6 mb-3">
-                <label class="form-label">{{ $isHero ? 'Subtitle' : 'Description' }}</label>
+                <label class="form-label">{{ $isBenefit ? 'Description' : 'Subtitle' }}</label>
                 <input type="text" name="subtitle" class="form-control @error('subtitle') is-invalid @enderror" value="{{ old('subtitle', $b?->subtitle) }}" maxlength="255">
                 @error('subtitle') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                @unless ($isHero)
+                @if ($isPromo)
+                    <div class="form-text">Optional. Title/subtitle show as a caption under the image; leave both empty for an image-only banner. Never state an offer that is not really configured.</div>
+                @endif
+                @if ($isBenefit)
                     <div class="form-text">Use <code>{free_shipping_threshold}</code> to insert the live free-shipping amount (Settings → Storefront &amp; Offers), e.g. “Free Shipping on Orders Above ₹{free_shipping_threshold}”.</div>
-                @endunless
+                @endif
             </div>
             @if ($isHero)
                 <div class="col-md-3 mb-3">
@@ -39,11 +45,13 @@
                     @error('text_position') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     <div class="form-text">Put it on the side away from the photo's subject. Leave title, subtitle and button empty to show the image only.</div>
                 </div>
+            @endif
+            @if ($isHero || $isPromo)
                 <div class="col-md-3 mb-3">
                     <label class="form-label">Button text</label>
                     <input type="text" name="button_text" class="form-control @error('button_text') is-invalid @enderror" value="{{ old('button_text', $b?->button_text) }}" maxlength="60" placeholder="Shop Now">
                     @error('button_text') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    <div class="form-text">Optional. The whole slide is clickable either way.</div>
+                    <div class="form-text">Optional. {{ $isHero ? 'The whole slide is clickable either way.' : 'Shown only when the banner links somewhere.' }}</div>
                 </div>
             @endif
             <div class="col-md-3 mb-3">
@@ -64,10 +72,10 @@
 </div>
 
 <div class="card mb-4">
-    <div class="card-header"><h5>{{ $isHero ? 'Images' : 'Icon / image' }}</h5></div>
+    <div class="card-header"><h5>{{ $needsImage ? 'Images' : 'Icon / image' }}</h5></div>
     <div class="card-body">
         <div class="row">
-            @unless ($isHero)
+            @if ($isBenefit)
                 <div class="col-12 mb-3">
                     <label class="form-label">Icon</label>
                     <div class="d-flex flex-wrap gap-3">
@@ -86,14 +94,14 @@
                     @error('icon') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                     <div class="form-text">An uploaded image below replaces the icon on the storefront.</div>
                 </div>
-            @endunless
+            @endif
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">{{ $isHero ? 'Desktop image '.($b ? '' : '*') : 'Custom image (optional)' }}</label>
-                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="form-control @error('image') is-invalid @enderror" {{ ($isHero && ! $currentImage) ? 'required' : '' }}>
+                <label class="form-label">{{ $needsImage ? 'Desktop image '.($b ? '' : '*') : 'Custom image (optional)' }}</label>
+                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="form-control @error('image') is-invalid @enderror" {{ ($needsImage && ! $currentImage) ? 'required' : '' }}>
                 @error('image') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 <div class="form-text">
-                    {{ $isHero ? 'Any wide image works (16:9 or wider, e.g. 1920×1080). The slideshow frame follows the FIRST slide’s proportions and never stretches text or images, so upload every slide at the same ratio.' : 'Small square image, about 96×96 px.' }} JPG/PNG/WebP, max 4 MB. Uploading a new file replaces the current one.
+                    {{ $isPromo ? 'Shown in the Shop sidebar in a fixed frame of about 312 × 295 (roughly square), cropped from the centre to fill it — never stretched. Recommended 624 × 590 px, important content kept in the middle.' : ($isHero ? 'Any wide image works (16:9 or wider, e.g. 1920×1080). The slideshow frame follows the FIRST slide’s proportions and never stretches text or images, so upload every slide at the same ratio.' : 'Small square image, about 96×96 px.') }} JPG/PNG/WebP, max 4 MB. Uploading a new file replaces the current one.
                 </div>
                 @if ($currentImage)
                     <img src="{{ $currentImage }}" alt="{{ $b->alt_text }}" class="mt-2 rounded border d-block" style="max-height:90px;max-width:100%">

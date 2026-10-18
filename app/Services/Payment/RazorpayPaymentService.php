@@ -29,6 +29,15 @@ class RazorpayPaymentService
 
     public const CAPTURE_AMOUNT_MISMATCH = 'amount_mismatch';
 
+    /** A second, different Razorpay payment was captured for an order that was already paid — needs a refund review. */
+    public const CAPTURE_DUPLICATE = 'duplicate_capture';
+
+    /**
+     * The only gateway fields ever persisted into payments.meta. Razorpay's payment entity also carries the
+     * customer's email, phone, VPA, card/bank details and notes — none of that is stored.
+     */
+    private const SAFE_META_KEYS = ['id', 'order_id', 'status', 'method', 'amount', 'currency', 'captured', 'error_code', 'error_reason', 'created_at'];
+
     public function __construct(private readonly RazorpayService $razorpay) {}
 
     /**
@@ -59,6 +68,91 @@ class RazorpayPaymentService
         return $payment->fresh();
     }
 
+    /**
+     * Reduces a Razorpay payment entity to the non-PII fields we keep for support/audit: ids, status, method,
+     * amount, currency, error code, event name and Razorpay's timestamp.
+     *
+     * @param  array<string, mixed>  $entity  A Razorpay payment entity (webhook payload or API response).
+     * @return array<string, mixed>
+     */
+    public static function gatewayMeta(array $entity, ?string $event = null): array
+    {
+        $meta = array_intersect_key($entity, array_flip(self::SAFE_META_KEYS));
+        $meta = array_filter($meta, fn ($value) => is_scalar($value) || $value === null);
+
+        if ($event !== null) {
+            $meta['event'] = $event;
+        }
+
+        $meta['recorded_at'] = now()->toIso8601String();
+
+        return $meta;
+    }
+
+    /**
+     * Asks Razorpay whether any payment against this order's Razorpay order has already been captured, and if so
+     * marks it paid through markCaptured() — with Razorpay's own amount/currency, under the same strict checks.
+     * Called before showing the Pay button again, so a customer whose UPI-app payment went through (but whose tab
+     * reloaded before Checkout.js reported back) is not asked to pay twice. Any Razorpay error simply returns
+     * false: nothing is ever marked paid without Razorpay's confirmation.
+     *
+     * @return bool True when the order's payment is (now) paid.
+     */
+    public function reconcile(Order $order): bool
+    {
+        $payment = $order->payment()->first();
+
+        if (! $payment) {
+            return false;
+        }
+
+        if ($payment->status === 'paid') {
+            return true;
+        }
+
+        if (! $payment->gateway_order_id || ! $this->razorpay->isConfigured()) {
+            return false;
+        }
+
+        try {
+            $gatewayPayments = $this->razorpay->fetchOrderPayments($payment->gateway_order_id);
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        $paid = false;
+
+        foreach ($gatewayPayments as $gatewayPayment) {
+            if (($gatewayPayment['status'] ?? null) !== 'captured' || empty($gatewayPayment['id'])) {
+                // 'authorized' is not money in our account yet: payment_capture=1 makes Razorpay capture it, and the
+                // payment.captured / order.paid webhook (or the next reconcile) settles it.
+                continue;
+            }
+
+            if (isset($gatewayPayment['order_id']) && $gatewayPayment['order_id'] !== $payment->gateway_order_id) {
+                continue;
+            }
+
+            $result = $this->markCaptured(
+                $order,
+                (string) $gatewayPayment['id'],
+                $payment->gateway_order_id,
+                null,
+                is_numeric($gatewayPayment['amount'] ?? null) ? (int) $gatewayPayment['amount'] : -1,
+                (string) ($gatewayPayment['currency'] ?? ''),
+                self::gatewayMeta($gatewayPayment, 'reconcile'),
+            );
+
+            $paid = $paid || in_array($result, [self::CAPTURE_OK, self::CAPTURE_ALREADY_PAID, self::CAPTURE_DUPLICATE], true);
+        }
+
+        if ($paid) {
+            Log::info('razorpay.reconciled', ['order_id' => $order->id]);
+        }
+
+        return $paid;
+    }
+
     /** What we charge for this payment, in paise — always derived from our stored amount, never from a request. */
     public function expectedAmountInPaise(Payment $payment): int
     {
@@ -70,16 +164,27 @@ class RazorpayPaymentService
      * charged. The amount comes from the signed webhook payload or from Razorpay's API — never from the browser.
      *
      * @param  int  $paidAmountInPaise  As reported by Razorpay (smallest currency unit).
-     * @param  array<string, mixed>  $meta  Raw gateway payload, kept for support/audit — never anything secret.
+     * @param  array<string, mixed>  $meta  Gateway details for support/audit — always reduced to gatewayMeta()'s
+     *                                      non-PII fields before it is stored.
      * @return string One of the CAPTURE_* constants.
      */
     public function markCaptured(Order $order, string $gatewayPaymentId, ?string $gatewayOrderId, ?string $signature, int $paidAmountInPaise, string $currency, array $meta = []): string
     {
+        $meta = $meta ? self::sanitizeMeta($meta) : [];
+
         return DB::transaction(function () use ($order, $gatewayPaymentId, $gatewayOrderId, $signature, $paidAmountInPaise, $currency, $meta) {
             /** @var Payment $payment */
             $payment = $order->payment()->lockForUpdate()->firstOrFail();
 
             if ($payment->status === 'paid') {
+                // A paid record without a Razorpay id (marked paid another way) counts as different, too.
+                if ($gatewayPaymentId !== $payment->gateway_payment_id) {
+                    // A DIFFERENT Razorpay payment was captured for an order we already marked paid (e.g. the
+                    // customer paid twice from two tabs/apps). The paid record is left exactly as it is; the extra
+                    // payment is logged and listed on the admin payment page for a refund review.
+                    return $this->recordDuplicateCapture($payment, $gatewayPaymentId, $paidAmountInPaise, $currency, $meta['event'] ?? null);
+                }
+
                 // Already captured by an earlier call (browser callback,
                 // webhook, or a retried webhook delivery) — no-op.
                 return self::CAPTURE_ALREADY_PAID;
@@ -145,10 +250,12 @@ class RazorpayPaymentService
     }
 
     /**
-     * @param  array<string, mixed>  $meta
+     * @param  array<string, mixed>  $meta  Reduced to gatewayMeta()'s non-PII fields before it is stored.
      */
     public function markFailed(Order $order, string $reason, array $meta = []): void
     {
+        $meta = $meta ? self::sanitizeMeta($meta) : [];
+
         DB::transaction(function () use ($order, $reason, $meta) {
             /** @var Payment $payment */
             $payment = $order->payment()->lockForUpdate()->firstOrFail();
@@ -195,5 +302,61 @@ class RazorpayPaymentService
         });
 
         Log::info('razorpay.payment_cancelled', ['order_id' => $order->id]);
+    }
+
+    /**
+     * Must be called inside markCaptured()'s locked transaction. Idempotent per Razorpay payment id, so webhook
+     * retries and reconciles never list the same extra payment twice.
+     */
+    private function recordDuplicateCapture(Payment $payment, string $gatewayPaymentId, int $amountInPaise, string $currency, ?string $source): string
+    {
+        $meta = is_array($payment->meta) ? $payment->meta : [];
+        $duplicates = $meta['duplicate_captures'] ?? [];
+
+        if (collect($duplicates)->contains(fn ($entry) => ($entry['gateway_payment_id'] ?? null) === $gatewayPaymentId)) {
+            return self::CAPTURE_DUPLICATE;
+        }
+
+        Log::warning('razorpay.duplicate_capture', [
+            'order_id' => $payment->order_id,
+            'paid_gateway_payment_id' => $payment->gateway_payment_id,
+            'duplicate_gateway_payment_id' => $gatewayPaymentId,
+            'amount_paise' => $amountInPaise,
+            'currency' => $currency,
+        ]);
+
+        $duplicates[] = [
+            'gateway_payment_id' => $gatewayPaymentId,
+            'amount_paise' => $amountInPaise,
+            'currency' => strtoupper($currency),
+            'source' => $source,
+            'detected_at' => now()->toIso8601String(),
+            'status' => 'refund_review',
+        ];
+        $meta['duplicate_captures'] = $duplicates;
+
+        // Only meta changes: status, paid_at, transaction id and the order stay exactly as they were.
+        $payment->forceFill(['meta' => $meta])->save();
+
+        return self::CAPTURE_DUPLICATE;
+    }
+
+    /**
+     * Callers may pass an already-reduced gatewayMeta() array or a raw entity; either way only the allow-listed
+     * keys (plus event / recorded_at) are kept.
+     *
+     * @param  array<string, mixed>  $meta
+     * @return array<string, mixed>
+     */
+    private static function sanitizeMeta(array $meta): array
+    {
+        $event = isset($meta['event']) && is_string($meta['event']) ? $meta['event'] : null;
+        $clean = self::gatewayMeta($meta, $event);
+
+        if (isset($meta['recorded_at']) && is_string($meta['recorded_at'])) {
+            $clean['recorded_at'] = $meta['recorded_at'];
+        }
+
+        return $clean;
     }
 }

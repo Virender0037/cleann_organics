@@ -30,8 +30,8 @@
                     <div class="col-md-3">
                         <select name="payment_method" class="form-select">
                             <option value="">All Payment Methods</option>
-                            <option value="upi" @selected(request('payment_method') === 'upi')>UPI</option>
-                            <option value="manual_upi" @selected(request('payment_method') === 'manual_upi')>Manual UPI</option>
+                            <option value="upi" @selected(request('payment_method') === 'upi')>UPI (legacy)</option>
+                            <option value="manual_upi" @selected(request('payment_method') === 'manual_upi')>Manual UPI (legacy)</option>
                             <option value="cod" @selected(request('payment_method') === 'cod')>COD</option>
                             <option value="razorpay" @selected(request('payment_method') === 'razorpay')>Razorpay</option>
                             <option value="bank_transfer" @selected(request('payment_method') === 'bank_transfer')>Bank Transfer</option>
@@ -90,8 +90,11 @@
 
                     <td>
                         <span class="badge bg-info text-dark">
-                            {{ strtoupper($payment->payment_method) }}
+                            {{ match ($payment->payment_method) { 'manual_upi' => 'MANUAL UPI (LEGACY)', 'upi' => 'UPI (LEGACY)', default => strtoupper(str_replace('_', ' ', $payment->payment_method)) } }}
                         </span>
+                        @if (! empty($payment->meta['duplicate_captures']))
+                            <span class="badge bg-danger" title="Extra Razorpay payment captured — review for refund">Duplicate payment</span>
+                        @endif
                     </td>
 
                     <td>

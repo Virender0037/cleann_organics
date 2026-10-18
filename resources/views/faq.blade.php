@@ -120,11 +120,10 @@
           </div>
           <div class="col-lg-6 order-lg-0 order-2">
             <div class="faq__img-wrapper">
-              <img
-                src="{{ asset('images/banner/banner-lg-09.png') }}"
-                alt="banner"
-                class="img-fluid"
-              />
+              {{-- Admin → Settings → General → FAQ Page Image; the frame keeps the same 4:5 area whatever is uploaded. --}}
+              <div class="faq__img-frame">
+                <img src="{{ $faqImage }}" alt="Fresh organic produce" width="800" height="1000" loading="lazy" decoding="async" />
+              </div>
             </div>
           </div>
         </div>
@@ -137,17 +136,4 @@
     <script src="{{ asset('lib/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ admin_asset('js/main.js') }}"></script>
     <script src="{{ asset('js/faq-filter.js') }}"></script>
-        <!-- Purchase Button -->
-        <div class="templatecookie-btn">
-            <a href="https://1.envato.market/kjkaBN" target="_blank" class="purchase-btn">
-                Purchase Now
-                <span>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                    </svg>
-                </span>
-            </a>
-        </div>
-  </body>
-</html>
 </x-layouts.app>

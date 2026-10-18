@@ -331,6 +331,15 @@
                 </li>
 
                 <li class="pc-item">
+                    <a class="pc-link" href="{{route('admin.cms.banners.index', ['section' => 'shop_promo'])}}">
+                        <span class="pc-micon">
+                            <i class="ph ph-image-square"></i>
+                        </span>
+                        Shop Promo Banner
+                    </a>
+                </li>
+
+                <li class="pc-item">
                     <a class="pc-link" href="{{route('admin.cms.reels.index')}}">
                         <span class="pc-micon">
                             <i class="ph ph-video"></i>

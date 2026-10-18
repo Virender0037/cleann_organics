@@ -9,7 +9,10 @@ use App\Http\Requests\Admin\UpdatePaymentSettingsRequest;
 use App\Http\Requests\Admin\UpdateSeoSettingsRequest;
 use App\Http\Requests\Admin\UpdateStorefrontSettingsRequest;
 use App\Models\Setting;
+use App\Services\Payment\RazorpayService;
+use App\Support\ImageDownscaler;
 use App\Support\LogoTrimmer;
+use App\Support\SiteImages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
@@ -18,8 +21,6 @@ use Illuminate\View\View;
 class SettingController extends Controller
 {
     private const EMAIL_SECRET_KEYS = ['smtp_password'];
-
-    private const PAYMENT_SECRET_KEYS = ['razorpay_secret_key', 'stripe_secret_key'];
 
     public function general(): View
     {
@@ -30,28 +31,47 @@ class SettingController extends Controller
 
     public function updateGeneral(UpdateGeneralSettingsRequest $request): RedirectResponse
     {
-        $data = $request->safe()->except(['logo', 'favicon']);
+        $uploads = array_keys(SiteImages::UPLOADS);
+        $removeFlags = array_map(fn ($field) => 'remove_'.$field, SiteImages::REMOVABLE);
+        $data = $request->safe()->except([...$uploads, ...$removeFlags]);
+        $current = Setting::group('general');
+        $disk = Storage::disk('public');
+        $obsolete = [];
 
-        foreach (['logo', 'favicon'] as $field) {
+        foreach (SiteImages::UPLOADS as $field => $options) {
             if ($request->hasFile($field)) {
-                $existing = Setting::group('general')[$field] ?? null;
-                if ($existing) {
-                    Storage::disk('public')->delete($existing);
-                }
+                // Store the new file before touching the old one: if storing fails, the current image stays live.
+                $path = $request->file($field)->store('settings', 'public');
 
-                $data[$field] = $request->file($field)->store('settings', 'public');
+                if ($path === false) {
+                    return back()->withInput()->withErrors([$field => 'The image could not be saved. Your current image was kept; please try again.']);
+                }
 
                 // Logos are often exported on a big padded canvas, which makes the artwork tiny in the height-capped
-                // header/footer. Trim the empty margins (no-op if already tight or GD is missing). Not the favicon,
-                // which must stay square.
-                if ($field === 'logo') {
-                    LogoTrimmer::trim(Storage::disk('public')->path($data[$field]));
+                // header/footer: trim the empty margins (no-op if already tight or GD is missing). Then shrink
+                // anything far larger than it is ever shown. The favicon must stay as uploaded (square).
+                if ($options['trim']) {
+                    LogoTrimmer::trim($disk->path($path));
                 }
+                if ($options['fit'] !== null) {
+                    ImageDownscaler::fit($disk->path($path), ...$options['fit']);
+                }
+
+                $data[$field] = $path;
+                $obsolete[] = $current[$field] ?? null;
+            } elseif (in_array($field, SiteImages::REMOVABLE, true) && $request->boolean('remove_'.$field)) {
+                $data[$field] = null;
+                $obsolete[] = $current[$field] ?? null;
             }
         }
 
         Setting::setMany('general', $data);
         Setting::forget('general');
+
+        // Old files go only once the new paths are saved.
+        foreach (array_filter($obsolete) as $old) {
+            $disk->delete($old);
+        }
 
         return back()->with('success', 'General settings updated.');
     }
@@ -98,22 +118,33 @@ class SettingController extends Controller
         return back()->with('success', 'Email settings updated.');
     }
 
-    public function payment(): View
+    /**
+     * Razorpay is configured only through .env (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET / RAZORPAY_WEBHOOK_SECRET), so
+     * the page shows a read-only status for it — never the values. The old Stripe / Razorpay-key / currency /
+     * enable_* rows may still exist in the `payment` group; they are no longer presented or written (checkout never
+     * read them), but are deliberately left in the database untouched.
+     */
+    public function payment(RazorpayService $razorpay): View
     {
         $settings = Setting::group('payment');
 
-        return view('admin.settings.payment.index', compact('settings'));
+        $razorpayStatus = [
+            'configured' => $razorpay->isConfigured(),
+            'webhook_secret_set' => $razorpay->hasWebhookSecret(),
+            'mode' => match (true) {
+                str_starts_with($razorpay->keyId(), 'rzp_live_') => 'Live',
+                str_starts_with($razorpay->keyId(), 'rzp_test_') => 'Test',
+                default => null,
+            },
+        ];
+
+        return view('admin.settings.payment.index', compact('settings', 'razorpayStatus'));
     }
 
+    /** Saves only what the storefront actually reads: the legacy Manual UPI ID and the Bank Transfer account. */
     public function updatePayment(UpdatePaymentSettingsRequest $request): RedirectResponse
     {
-        $data = $request->safe()->except(self::PAYMENT_SECRET_KEYS);
-        $data['enable_razorpay'] = $request->boolean('enable_razorpay') ? '1' : '0';
-        $data['enable_stripe'] = $request->boolean('enable_stripe') ? '1' : '0';
-        $data['enable_cod'] = $request->boolean('enable_cod') ? '1' : '0';
-        $data['enable_upi'] = $request->boolean('enable_upi') ? '1' : '0';
-
-        $data = $this->encryptSecrets(array_merge($data, $request->safe()->only(self::PAYMENT_SECRET_KEYS)), self::PAYMENT_SECRET_KEYS);
+        $data = array_map(fn ($value) => $value ?? '', $request->validated());
 
         Setting::setMany('payment', $data);
         Setting::forget('payment');

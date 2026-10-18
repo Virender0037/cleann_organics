@@ -15,6 +15,11 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
+/**
+ * Manual UPI is LEGACY: checkout no longer offers it (UPI goes through Razorpay Checkout), so these orders are
+ * created directly, the way historical manual_upi orders already exist in the database. Everything an existing
+ * order needs — pay page, UTR submit/resubmit, private proof, admin verify/reject — must keep working.
+ */
 class ManualUpiPaymentTest extends TestCase
 {
     use RefreshDatabase;
@@ -79,24 +84,46 @@ class ManualUpiPaymentTest extends TestCase
         Setting::forget('payment');
     }
 
-    /** Places a manual_upi order for the given user via a fresh cart + address, returns the Order. */
-    private function placeManualUpiOrder(User $user): Order
+    /**
+     * A historical (pre-change) manual_upi order with its pending Payment, created directly — checkout can no longer
+     * produce one. Acts as the given user, like the checkout flow used to.
+     */
+    private function placeManualUpiOrder(User $user, string $method = 'manual_upi'): Order
     {
         $address = $this->address($user);
-        $variant = $this->variant($this->product());
 
-        $this->actingAs($user);
-        $this->postJson('/cart/items', ['product_variant_id' => $variant->id, 'quantity' => 1]);
-
-        $this->post('/checkout', [
+        $order = Order::create([
+            'user_id' => $user->id,
             'address_id' => $address->id,
-            'payment_method' => 'manual_upi',
+            'order_number' => 'ORD-LEGACY-'.uniqid(),
+            'subtotal' => 100,
+            'grand_total' => 100,
+            'payment_method' => $method,
+            'payment_status' => 'pending',
+            'order_status' => 'pending',
+            'shipping_name' => $address->name,
+            'shipping_phone' => $address->phone,
+            'shipping_address_line_1' => $address->address_line_1,
+            'shipping_city' => $address->city,
+            'shipping_state' => $address->state,
+            'shipping_country' => $address->country,
+            'shipping_pincode' => $address->pincode,
+            'billing_same_as_shipping' => true,
         ]);
 
-        return Order::where('user_id', $user->id)->latest()->firstOrFail();
+        Payment::create([
+            'order_id' => $order->id,
+            'payment_method' => $method,
+            'amount' => 100,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($user);
+
+        return $order->fresh('payment');
     }
 
-    public function test_placing_a_manual_upi_order_redirects_to_the_pay_upi_page(): void
+    public function test_existing_manual_upi_order_can_still_open_the_pay_upi_page(): void
     {
         $this->configureManualUpi();
 
@@ -356,7 +383,7 @@ class ManualUpiPaymentTest extends TestCase
         $this->actingAs($admin)->patch(route('admin.sales.payments.reject', $order->payment), ['admin_note' => 'x'])->assertNotFound();
     }
 
-    public function test_place_order_still_accepts_upi_and_bank_transfer(): void
+    public function test_place_order_still_accepts_bank_transfer(): void
     {
         $user = User::factory()->create();
         $address = $this->address($user);
@@ -370,5 +397,78 @@ class ManualUpiPaymentTest extends TestCase
 
         $response->assertRedirect(route('orders.show', $order));
         $this->assertSame('bank_transfer', $order->payment_method);
+    }
+
+    public function test_checkout_rejects_manual_upi_and_legacy_upi_for_new_orders(): void
+    {
+        $this->configureManualUpi();
+
+        $user = User::factory()->create();
+        $address = $this->address($user);
+        $variant = $this->variant($this->product());
+
+        $this->actingAs($user);
+        $this->postJson('/cart/items', ['product_variant_id' => $variant->id, 'quantity' => 1]);
+
+        foreach (['manual_upi', 'upi'] as $method) {
+            $this->post('/checkout', ['address_id' => $address->id, 'payment_method' => $method])
+                ->assertSessionHasErrors('payment_method');
+        }
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertSame(10, $variant->fresh()->stock_quantity);
+    }
+
+    public function test_checkout_page_no_longer_offers_manual_upi(): void
+    {
+        $this->configureManualUpi();
+
+        $user = User::factory()->create();
+        $this->address($user);
+        $variant = $this->variant($this->product());
+
+        $this->actingAs($user);
+        $this->postJson('/cart/items', ['product_variant_id' => $variant->id, 'quantity' => 1]);
+
+        $html = $this->get('/checkout')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('value="manual_upi"', $html);
+        $this->assertStringNotContainsString('value="upi"', $html);
+        $this->assertStringNotContainsString('UPI (Manual)', $html);
+        $this->assertStringContainsString('value="razorpay"', $html);
+        $this->assertStringContainsString('value="cod"', $html);
+        $this->assertStringContainsString('value="bank_transfer"', $html);
+        // Razorpay is listed first and names UPI apps generically.
+        $this->assertLessThan(strpos($html, 'value="cod"'), strpos($html, 'value="razorpay"'));
+        $this->assertStringContainsString('other UPI apps', $html);
+        $this->assertStringContainsString('secured by Razorpay', $html);
+    }
+
+    public function test_legacy_order_page_still_links_to_the_pay_upi_page(): void
+    {
+        $this->configureManualUpi();
+
+        $user = User::factory()->create();
+        $order = $this->placeManualUpiOrder($user);
+
+        $this->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSee(route('orders.manual-upi.pay', $order), false);
+    }
+
+    public function test_admin_sees_manual_upi_as_legacy_and_can_still_review_it(): void
+    {
+        $this->configureManualUpi();
+
+        $user = User::factory()->create();
+        $order = $this->placeManualUpiOrder($user);
+        $this->post(route('orders.manual-upi.pay.store', $order), ['upi_reference' => 'UTR-ADMIN']);
+
+        $admin = User::factory()->create(['role' => 'superadmin']);
+        $this->actingAs($admin)->get(route('admin.sales.payments.show', $order->payment))
+            ->assertOk()
+            ->assertSee('MANUAL UPI (LEGACY)')
+            ->assertSee('UTR-ADMIN')
+            ->assertSee(route('admin.sales.payments.verify', $order->payment), false);
     }
 }
