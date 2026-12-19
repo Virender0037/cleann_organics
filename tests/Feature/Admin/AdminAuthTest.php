@@ -114,7 +114,9 @@ class AdminAuthTest extends TestCase
         ]);
 
         $response->assertRedirect('/admin/dashboard');
-        $this->assertAuthenticatedAs($admin);
+        // The admin panel has its own guard: signing in there doesn't sign anyone in on the storefront.
+        $this->assertAuthenticatedAs($admin, 'admin');
+        $this->assertGuest('web');
     }
 
     public function test_already_authenticated_superadmin_visiting_login_is_redirected_to_dashboard(): void
@@ -155,11 +157,12 @@ class AdminAuthTest extends TestCase
 
         $response = $this->actingAs($customer)->get('/admin/dashboard');
 
+        // A storefront sign-in is not an admin sign-in: the admin login page is shown.
         $response->assertRedirect('/admin/login');
-        $response->assertSessionHas('error');
         // The customer's own (storefront) session must remain intact --
         // being denied admin access must not log them out entirely.
-        $this->assertAuthenticatedAs($customer);
+        $this->assertAuthenticatedAs($customer, 'web');
+        $this->assertGuest('admin');
     }
 
     // ---------- 10-11: logout ----------

@@ -20,6 +20,11 @@ class MergeGuestCartOnLogin
 
     public function handle(Login $event): void
     {
+        // Only a storefront sign-in takes over the guest cart; signing in to the admin panel leaves it alone.
+        if ($event->guard !== 'web') {
+            return;
+        }
+
         $this->cart->mergeGuestCartInto($event->user);
     }
 }

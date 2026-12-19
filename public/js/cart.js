@@ -28,6 +28,22 @@
         return meta ? meta.getAttribute('content') : '';
     }
 
+    // A 419 (session expired, or the page's token went stale after signing in/out in another tab) carries the
+    // session's current token: put it on the page so this and every other form on it work again.
+    function applyFreshToken(token) {
+        if (typeof token !== 'string' || token === '') {
+            return false;
+        }
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        if (meta) {
+            meta.setAttribute('content', token);
+        }
+        Array.prototype.forEach.call(document.querySelectorAll('input[name="_token"]'), function (input) {
+            input.value = token;
+        });
+        return true;
+    }
+
     function flashMessage(type, message) {
         if (! message) {
             return;
@@ -200,20 +216,33 @@
             submitButton.disabled = true;
         }
 
-        fetch(form.getAttribute('action'), {
-            method: methodFor(form),
-            headers: {
-                'X-CSRF-TOKEN': csrfToken(),
-                'X-Requested-With': 'XMLHttpRequest',
-                Accept: 'application/json',
-            },
-            body: new FormData(form),
-        })
-            .then(function (response) {
+        // The rejected first attempt changed nothing on the server, so one retry with the fresh token is safe;
+        // a guest's cart is still there afterwards (GuestCartRecovery).
+        function send(retried) {
+            return fetch(form.getAttribute('action'), {
+                method: methodFor(form),
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                    Accept: 'application/json',
+                },
+                body: new FormData(form),
+            }).then(function (response) {
                 return response.json().catch(function () {
                     return { success: false, message: 'Something went wrong. Please try again.' };
+                }).then(function (data) {
+                    if (response.status === 419 && ! retried && applyFreshToken(data.csrf_token)) {
+                        return send(true);
+                    }
+                    if (response.status === 419) {
+                        return { success: false, message: data.message || 'Your session expired. Please refresh the page and try again.' };
+                    }
+                    return data;
                 });
-            })
+            });
+        }
+
+        send(false)
             .then(function (data) {
                 updateHeaderCart(data);
 

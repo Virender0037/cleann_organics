@@ -35,6 +35,14 @@
                 <p class="font-body--md-400" style="color:#EA4B48;text-align:center;margin-bottom:16px;">{{ session('error') }}</p>
               @endif
 
+              {{-- Arrived here after the session expired while Razorpay's result was being sent back
+                   (SessionExpiryResponder). This page already asked Razorpay whether the order is paid. --}}
+              @if (request()->boolean('confirming'))
+                <p class="font-body--md-400" role="status" style="color:#B54708;background:#FFFAEB;border:1px solid #FEDF89;border-radius:6px;padding:12px;text-align:center;margin-bottom:16px;">
+                  We are still confirming your last payment with Razorpay. If money was deducted, please do not pay again: this order will show as paid within a few minutes. Contact support if it doesn't.
+                </p>
+              @endif
+
               <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
                 <span class="font-body--md-400">Order Number</span>
                 <span class="font-body--md-500">#{{ $order->order_number }}</span>

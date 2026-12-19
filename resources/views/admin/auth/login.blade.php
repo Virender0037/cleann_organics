@@ -19,6 +19,10 @@
         <h1 class="admin-login-heading">Admin Sign In</h1>
         <p class="admin-login-subtext">Sign in to manage Cleann Organics</p>
 
+        @if (session('success'))
+            <div class="admin-login-alert" role="status" style="background:#ecfdf3;border-color:#abefc6;color:#067647;">{{ session('success') }}</div>
+        @endif
+
         @if (session('error'))
             <div class="admin-login-alert" role="alert">{{ session('error') }}</div>
         @endif
@@ -73,10 +77,7 @@
                 @enderror
             </div>
 
-            <label class="admin-login-remember">
-                <input type="checkbox" name="remember">
-                Remember me
-            </label>
+            {{-- No "remember me" for the admin panel: config/auth.php admin_session limits always apply. --}}
 
             <button type="submit" class="admin-login-submit">Login</button>
         </form>

@@ -38,7 +38,18 @@ return [
     */
 
     'guards' => [
+        // Storefront (customer) login. "Remember me" lasts AUTH_REMEMBER_MINUTES (default 30 days) instead of
+        // Laravel's 400-day default; SessionGuard reads this key (AuthManager::createSessionDriver).
         'web' => [
+            'driver' => 'session',
+            'provider' => 'users',
+            'remember' => (int) env('AUTH_REMEMBER_MINUTES', 43200),
+        ],
+
+        // Admin panel login. Same users table and the same session cookie as `web`, but its own session key, so
+        // signing in or out of the storefront never signs an admin in or out (and vice versa). It never issues a
+        // remember-me cookie, and EnsureAdminSessionIsFresh enforces the admin_session limits below.
+        'admin' => [
             'driver' => 'session',
             'provider' => 'users',
         ],
@@ -113,5 +124,22 @@ return [
     */
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Admin Session Limits
+    |--------------------------------------------------------------------------
+    |
+    | Enforced by App\Http\Middleware\EnsureAdminSessionIsFresh on every admin route, on top of the general
+    | session lifetime (config/session.php, which governs customers). idle_minutes: signed out after this long
+    | without an admin page view or admin action. absolute_minutes: signed out this long after signing in, however
+    | active. Only a real admin sign-in starts the clock again.
+    |
+    */
+
+    'admin_session' => [
+        'idle_minutes' => (int) env('ADMIN_SESSION_IDLE_MINUTES', 120),
+        'absolute_minutes' => (int) env('ADMIN_SESSION_ABSOLUTE_MINUTES', 720),
+    ],
 
 ];

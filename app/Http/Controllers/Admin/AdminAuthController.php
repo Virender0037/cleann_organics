@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\Auth\GuardSession;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,10 +14,11 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Standalone admin login/logout. Reuses the existing `web` guard/session
- * infrastructure (same as the storefront) rather than a separate guard —
- * access is restricted to users with role=superadmin, checked here and by
- * the `superadmin` route middleware on every protected /admin/* route.
+ * Standalone admin login/logout on the `admin` guard: same users table and session cookie as the storefront, but a
+ * separate sign-in (see GuardSession). Signing in here never signs anyone in on the storefront, and a storefront
+ * sign-in never grants the admin panel. Only role=superadmin accounts that are not inactive may sign in; the
+ * `superadmin` middleware re-checks that on every protected route. There is no "remember me" for admins: the
+ * admin_session limits in config/auth.php must always apply.
  */
 class AdminAuthController extends Controller
 {
@@ -34,7 +36,11 @@ class AdminAuthController extends Controller
 
         $this->ensureIsNotRateLimited($request);
 
-        if (! Auth::guard('web')->attempt($credentials, $request->boolean('remember'))) {
+        $guard = Auth::guard(GuardSession::ADMIN);
+
+        // Check the password first, then the role and status, and only then sign in, so a non-admin or inactive
+        // account is never signed in, even for a moment.
+        if (! $guard->validate($credentials)) {
             RateLimiter::hit($this->throttleKey($request));
 
             throw ValidationException::withMessages([
@@ -42,13 +48,9 @@ class AdminAuthController extends Controller
             ]);
         }
 
-        $user = Auth::guard('web')->user();
+        $user = $guard->getLastAttempted();
 
-        if ($user->role !== 'superadmin') {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
+        if ($user->role !== 'superadmin' || $user->status === 'inactive') {
             RateLimiter::hit($this->throttleKey($request));
 
             throw ValidationException::withMessages([
@@ -58,19 +60,23 @@ class AdminAuthController extends Controller
 
         RateLimiter::clear($this->throttleKey($request));
 
-        $request->session()->regenerate();
+        $guard->login($user); // never "remember": admin_session limits must always apply
 
-        return redirect()->intended(route('admin.dashboard'));
+        // New session id (session-fixation protection). Keeps a storefront sign-in in the same browser.
+        $request->session()->regenerate();
+        GuardSession::startAdminClock($request, $user);
+
+        $intended = GuardSession::safeAdminUrl($request, $request->session()->pull(GuardSession::ADMIN_INTENDED_KEY));
+
+        return redirect()->to($intended ?? route('admin.dashboard'));
     }
 
     public function destroy(Request $request): RedirectResponse
     {
-        Auth::guard('web')->logout();
+        // Ends only the admin sign-in: a storefront sign-in in the same browser stays.
+        GuardSession::logout($request, GuardSession::ADMIN);
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect()->route('admin.login');
+        return redirect()->route('admin.login')->with('success', 'You have been signed out of the admin panel.');
     }
 
     /**

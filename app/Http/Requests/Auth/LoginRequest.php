@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -42,7 +43,9 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $guard = Auth::guard('web');
+
+        if (! $guard->validate($this->only('email', 'password'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -50,7 +53,19 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $user = $guard->getLastAttempted();
+
+        // An account an admin set to inactive can't sign in. Checked only after the password matched, so the
+        // account's status isn't revealed to someone guessing passwords.
+        if ($user->status === 'inactive') {
+            throw ValidationException::withMessages([
+                'email' => EnsureAccountIsActive::MESSAGE,
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
+
+        $guard->login($user, $this->boolean('remember'));
     }
 
     /**

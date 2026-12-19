@@ -119,7 +119,8 @@ Route::get('/singleblog/{slug}', [StorefrontBlogController::class, 'show'])->nam
 // to /sign-in instead of seeing another customer's account UI. Real per-order
 // viewing is /orders/{order} (ownership-checked); the legacy parameterless
 // /order-details now just redirects here (see below).
-Route::middleware('auth')->group(function () {
+// no-store: after signing out, the browser's Back button can't show these pages from its cache.
+Route::middleware(['auth', 'no-store'])->group(function () {
     // Customer account area (Phase J) — real, Auth::user()-scoped.
     Route::get('/user-dashboard', [AccountController::class, 'dashboard'])->name('user-dashboard');
     Route::get('/order-history', [AccountController::class, 'orderHistory'])->name('order-history');
@@ -294,23 +295,29 @@ Route::get('/out/marketplace/{marketplacePrice}', MarketplaceRedirectController:
 
 // Admin login/logout are intentionally outside the protected group below —
 // the login form must be reachable by guests, and logout only needs `auth`.
+// Both use the separate `admin` guard (see App\Support\Auth\GuardSession):
+// a storefront sign-in neither opens nor closes the admin panel.
 Route::prefix('admin')
     ->name('admin.')
     ->group(function () {
         Route::get('/login', [AdminAuthController::class, 'create'])
-            ->middleware('guest')
+            ->middleware('guest:admin')
             ->name('login');
         Route::post('/login', [AdminAuthController::class, 'store'])
-            ->middleware('guest')
+            ->middleware('guest:admin')
             ->name('login.store');
         Route::post('/logout', [AdminAuthController::class, 'destroy'])
-            ->middleware('auth')
+            ->middleware('auth:admin')
             ->name('logout');
     });
 
+// auth:admin also makes `admin` the default guard for these routes, so
+// auth()->user() / $request->user() in admin code is the signed-in admin.
+// admin.session = idle + absolute admin limits; auth.session = sign out
+// other sessions after a password change.
 Route::prefix('admin')
     ->name('admin.')
-    ->middleware(['auth', 'superadmin', 'no-admin-cache'])
+    ->middleware(['auth:admin', 'admin.session', 'superadmin', 'auth.session', 'no-admin-cache'])
     ->group(function () {
         Route::get('/', fn () => redirect()->route('admin.dashboard'))->name('admin');
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

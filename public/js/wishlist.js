@@ -21,6 +21,33 @@
         return meta ? meta.getAttribute('content') : '';
     }
 
+    // Same as cart.js: a 419 carries the session's current token; put it on the page so forms work again.
+    function applyFreshToken(token) {
+        if (typeof token !== 'string' || token === '') {
+            return false;
+        }
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        if (meta) {
+            meta.setAttribute('content', token);
+        }
+        Array.prototype.forEach.call(document.querySelectorAll('input[name="_token"]'), function (input) {
+            input.value = token;
+        });
+        return true;
+    }
+
+    // Only ever navigate to a sign-in page on this site.
+    function goToSignIn(url) {
+        try {
+            var target = new URL(url, window.location.href);
+            if (target.origin === window.location.origin) {
+                window.location.href = target.href;
+                return true;
+            }
+        } catch (e) { /* fall through */ }
+        return false;
+    }
+
     function flashMessage(type, message) {
         if (! message) {
             return;
@@ -140,27 +167,43 @@
         var methodInput = form.querySelector('input[name="_method"]');
         var method = methodInput ? methodInput.value : (form.getAttribute('method') || 'POST');
 
-        fetch(form.getAttribute('action'), {
-            method: method,
-            headers: {
-                'X-CSRF-TOKEN': csrfToken(),
-                'X-Requested-With': 'XMLHttpRequest',
-                Accept: 'application/json',
-            },
-            body: new FormData(form),
-        })
-            .then(function (response) {
-                // Guests: the wishlist needs an account. Go to sign-in instead of showing "Unauthenticated.".
-                if (response.status === 401 && form.getAttribute('data-login-url')) {
-                    window.location.href = form.getAttribute('data-login-url');
-
-                    return null;
-                }
-
+        // The wishlist needs a sign-in. If the session ended after this page was rendered the server answers 401
+        // (signed out) or 419 (stale token) with a readable message and login_url; a 419 without login_url is just a
+        // stale token, so retry once with the fresh one (the rejected attempt changed nothing).
+        function send(retried) {
+            return fetch(form.getAttribute('action'), {
+                method: method,
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                    Accept: 'application/json',
+                },
+                body: new FormData(form),
+            }).then(function (response) {
                 return response.json().catch(function () {
                     return { success: false, message: 'Something went wrong. Please try again.' };
+                }).then(function (data) {
+                    var loginUrl = data.login_url || form.getAttribute('data-login-url');
+
+                    if (response.status === 419) {
+                        applyFreshToken(data.csrf_token);
+                        if (! data.login_url && ! retried && data.csrf_token) {
+                            return send(true);
+                        }
+                    }
+
+                    if ((response.status === 401 || response.status === 419) && loginUrl) {
+                        flashMessage('error', data.message || 'Please sign in to continue.');
+                        window.setTimeout(function () { goToSignIn(loginUrl); }, 1200);
+                        return null;
+                    }
+
+                    return data;
                 });
-            })
+            });
+        }
+
+        send(false)
             .then(function (data) {
                 if (! data) {
                     return;
