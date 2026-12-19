@@ -87,7 +87,7 @@ Status below reflects this repo's actual git state (verify with `git log`/`grep 
 
 **Administration** (admin audit 2026-09-20): only the admin **Users list** is real (read-only). Users create/edit, Roles, Permissions and Activity Logs are static `Route::view` mock-ups with sample data — they now show a `<x-admin.not-implemented>` banner and disabled forms. Spatie roles/permissions are installed but **unused**: admin access is the `superadmin` middleware on `users.role`.
 
-**Known gaps found by the admin audit (not built, not faked):** no order-cancel path (admin status flow is confirmed→packed→shipped→delivered only; `cancelled_at`/`cancellation_reason` are never written, so no stock-restore-on-cancel); Returns are approve/reject flags only — nothing in the storefront creates a `ReturnRequest`, and approving neither refunds nor restocks; Payment refunds and Packing Slip are disabled with a "not available yet" label (Shipping Label now links to the NimbusPost label once a shipment is booked); `ShippingMethod` is not connected to checkout; Razorpay keys live only in `.env` (Settings → Payment shows a read-only configured/missing panel; the old Stripe/Razorpay-key/currency/toggle rows are no longer shown or written, but are not deleted); Stripe is not integrated. Header and footer logos are independent since 2026-10-18 (see "Storefront QA pass" below).
+**Known gaps found by the admin audit (not built, not faked):** no order-cancel path (admin status flow is confirmed→packed→shipped→delivered only; `cancelled_at`/`cancellation_reason` are never written, so no stock-restore-on-cancel); Returns are approve/reject flags only — nothing in the storefront creates a `ReturnRequest`, and approving neither refunds nor restocks; Payment refunds and Packing Slip are disabled with a "not available yet" label (Shipping Label now links to the NimbusPost label once a shipment is booked); `ShippingMethod` is not connected to checkout; Razorpay keys are managed in Settings → Payment Gateway, with `.env` as fallback (Settings → Payment shows a read-only status; the old Stripe/Razorpay-key/currency/toggle rows are no longer shown or written, but are not deleted); Stripe is not integrated. Header and footer logos are independent since 2026-10-18 (see "Storefront QA pass" below).
 
 Update this list as work lands — don't rely on chat history to track this.
 
@@ -331,6 +331,28 @@ Root-caused fixes plus three admin-managed features. **875 tests passing, 0 fail
 **Assets to copy to `public_html` after this phase**: `public/css/style.css`, `public/js/main.js`, `public/js/cart.js`, `public/js/wishlist.js` (now loaded through `admin_asset()` everywhere). `public/lib/css/nouislider.min.css` is a vendor file that was never referenced before; check that it exists in `public_html/lib/css/`.
 
 **Migrations**: `2026_10_18_100000_add_mrp_to_product_variants_table` and `2026_10_18_100100_widen_courier_id_on_shipments_table` are both additive or widening. Then run `php artisan optimize:clear`, because settings are cached forever.
+
+## Customer Google Sign-In (2026-12-19)
+
+Customers only (`web` guard). Tested with a **mocked** Google (`tests/Concerns/FakesGoogle.php`); no real sign-in yet. Deployment, acceptance steps and the unpublished privacy text: `docs/google-sign-in.md`.
+
+- **Code**: `app/Services/Auth/Google/*`, `Auth\GoogleAuthController`, `Admin\GoogleSignInController` (Settings → Google Sign-In, modelled on the Razorpay page). `GoogleSignInConfig` alone decides whether it is offered; the button and the routes both ask it. A saved DB row beats `.env`, including "off".
+- **Identity** = Google's `sub` in `social_identities` (unique per identity and per user), never the email. `users.provider` / `provider_id` stay unused.
+- **A matching email never links by itself**: the existing password is required (`/auth/google/link`). Superadmins and inactive accounts are refused on every path. A password reset by email drops the Google link, because a previous holder may have connected theirs.
+- **`users.has_password` = false** for Google-only customers (random stored password). Use `$user->hasPassword()`; `GoogleConfirmation` replaces "current password" for them.
+- **One callback, four purposes** (login, connect, confirm, admin verify). The purpose, PKCE verifier and nonce are kept in the session per `state`, once, for 10 minutes. The ID token is trusted only because it comes straight from Google's token endpoint.
+- **Access**: enabling starts as "testers only" (signed test link + listed emails). "Everyone" needs a successful Verify; new credentials drop back to testers.
+
+- **Button**: official gradient "G" (inline PNG, needs its inline 20px size because page CSS stretches images) and a Google Sans subset in `style.css` holding only the letters of the current labels. A new label needs a new subset.
+- **Lockout**: switching off, or back to testers, needs a confirmation while customers without a password exist; the sign-in page then points them to the reset email.
+
+## Account deletion, email, sessions (2026-12-19)
+
+- **Account deletion** goes only through `App\Services\Customers\AccountDeletionService`. With orders, the user row is anonymised (`users.anonymized_at`), never deleted; `orders.user_id`, `returns.user_id` and `payments.order_id` are `RESTRICT`. Retention of order addresses: `config/privacy.php`, undecided by default, manual `orders:purge-personal-data`.
+- **Email** is sent with `.env` `MAIL_*` only. Admin → Settings → Email saves values nothing reads (the page says so). `php artisan mail:check [--to=]`.
+- **Guards**: admin panel = `admin` guard, storefront = `web`, one cookie (`App\Support\Auth\GuardSession`). In tests, `actingAs($superadmin)` signs in to both.
+- **Canonical host**: `APP_CANONICAL_HOST` redirects GET/HEAD from www; POSTs (webhooks) are served where they arrive.
+- **Razorpay**: credentials in Admin → Settings → Payment Gateway (`RazorpayConfig`); every payment keeps its own `gateway_mode`, and Test payments can never ship. Payments without a mode belong to the `.env` key's mode.
 
 ## Workflow: implementing a module
 
