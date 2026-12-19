@@ -147,7 +147,7 @@ Payment-proof screenshots are stored on the **private `local` disk** (`storage/a
 Business rules live in **one place**: `App\Services\Storefront\StorefrontSettings` (typed reader over the admin-editable `storefront` settings group — Admin → Settings → Storefront & Offers). Cart, checkout, shipping, vouchers and the homepage all read it, so they cannot disagree.
 
 - **Prices are tax-inclusive.** The admin/listed price is the final customer price; GST is only a *breakup* extracted backwards (`amount × rate ÷ (100 + rate)`, per line, after its share of any coupon) into `orders.tax_amount` / `order_items.tax_amount`. It is never added to `grand_total` (`CheckoutService::taxAmount()`, `includedTaxByLine()`). Cart/checkout/PDP say "Inclusive of all taxes".
-- **Shipping / offers** are judged on `CheckoutService::eligibleAmount()` = subtotal − discount, before shipping. Below the free-shipping threshold (default ₹399) the existing zone/rate logic applies unchanged, falling back to the admin `flat_shipping_charge` (null/0 until configured — no amount is invented). Two offers only: ≥₹399 free shipping + gift; ≥₹999 free shipping + gift + ₹150 voucher (`StorefrontSettings::offers()`, rendered by `<x-frontend.offer-bar>` on cart and checkout).
+- **Shipping / offers** are judged on `CheckoutService::eligibleAmount()` = subtotal − discount, before shipping. Below the free-shipping threshold (₹499, confirmed 2026-12-19; an order of exactly ₹499 ships free) the existing zone/rate logic applies unchanged, falling back to the admin `flat_shipping_charge` (null/0 until configured — no amount is invented). Two offers only: ≥₹499 free shipping + gift; ≥₹999 free shipping + gift + ₹150 voucher (`StorefrontSettings::offers()`, rendered by `<x-frontend.offer-bar>` on cart and checkout).
 - **₹150 voucher** = an ordinary `Coupon` (fixed, `usage_limit` 1) with `user_id` (only that customer can redeem) and `source_order_id` (UNIQUE — makes issuing idempotent at DB level). `VoucherService` issues it from an `Order::updated` hook in `AppServiceProvider` when `order_status` first becomes `delivered`, from any code path that saves the model. Validity days / min order are admin-configurable (validity defaults to 365 days, not client-specified).
 - **Reviews**: only a customer with a **delivered** order containing the product, once per product (`ReviewEligibility`, enforced in `StoreProductReviewRequest`; also gates the "Write a Review" links on order pages).
 - **COD wording**: customers see "Payment on Delivery" via `Order::customerPaymentLabel()`; the stored `payment_status` stays `pending`. Admin screens use the raw value. Dashboard "Total/Active Orders" link to `/order-history` and `/order-history?status=active` (`Order::ACTIVE_STATUSES`).
@@ -200,7 +200,7 @@ Real-browser QA (puppeteer + Chrome) against the imported local DB; regression t
 
 **Payment/security hardening (2026-10-06, after the QA pass):**
 - Razorpay: a payment is marked paid **only when Razorpay's reported amount (paise) and currency exactly match our stored `payments.amount`**. This check lives in `RazorpayPaymentService::markCaptured()`, under the existing row lock. The webhook uses its signed payload's `amount`/`currency`. The browser callback fetches the payment from Razorpay (`RazorpayService::fetchPayment()`, `GET /v1/payments/{id}`) because its signature doesn't cover the amount; browser-sent amounts are ignored. On a mismatch the payment stays pending, `failure_reason` says "Amount mismatch… Needs manual review" and `razorpay.amount_mismatch` is logged. If Razorpay can't be reached, nothing is marked paid and the webhook settles it. An already-paid payment is still a no-op.
-- Shipping config for production: Admin → Settings → Storefront & Offers (`storefront` group): `free_shipping_threshold` = 399, `flat_shipping_charge` = 60. An active matching Shipping Zone/Rate takes precedence over the flat charge below the threshold.
+- Shipping config for production: Admin → Settings → Storefront & Offers (`storefront` group): `free_shipping_threshold` = 499, `flat_shipping_charge` = 60. An active matching Shipping Zone/Rate takes precedence over the flat charge below the threshold.
 - Search rate limit: the named limiter `storefront-search` (AppServiceProvider) is applied to `/shop`, `/category/{slug}` and `/bloglist`. Only requests with `?search=` count: 120/min per IP.
 
 `public/js/main.js` now loads through `admin_asset()` (filemtime `?v=`), like `style.css`/`cart.js`, so a deploy busts browser caches. It still has to be copied to `public_html`.
@@ -210,7 +210,7 @@ Real-browser QA (puppeteer + Chrome) against the imported local DB; regression t
 **NimbusPost is the only external shipping provider.** No other courier integration exists or should be added. Velocity was only ever three text labels, and they have been removed.
 
 **Internal shipping vs. courier — keep them separate:**
-- **Customer shipping charge** = storefront business rules only, unchanged. Admin → Settings → Storefront & Offers: `free_shipping_threshold` (₹399) and `flat_shipping_charge` (₹60 below it). An active matching `ShippingZone`/`ShippingRate` overrides the flat charge. NimbusPost's courier price (`price.total` from the booking) is never charged to customers.
+- **Customer shipping charge** = storefront business rules only, unchanged. Admin → Settings → Storefront & Offers: `free_shipping_threshold` (₹499) and `flat_shipping_charge` (₹60 below it). An active matching `ShippingZone`/`ShippingRate` overrides the flat charge. NimbusPost's courier price (`price.total` from the booking) is never charged to customers.
 - **Fulfilment** = NimbusPost, via the `shipments` table (`App\Models\Shipment`). `payment_status`, `order_status` and `shipments.status` are three separate tracks. Shipping code never writes `payment_status`.
 
 **API contract source:** the official reference https://api-v2.nimbuspost.com/docs/reference/v2 (OpenAPI "NimbusPost — Partner API v2", 2.0.0). Base URL `https://api-v2.nimbuspost.com`, paths `/v2/...`.
@@ -311,7 +311,7 @@ Root-caused fixes plus three admin-managed features. **875 tests passing, 0 fail
   - Payment meta stores no PII. Bank details are set in Settings → Payment.
   - The pay page calls Razorpay at most once per order every 30 s (`Cache::add`). A capture on an order paid without a Razorpay id is recorded as a duplicate for review.
 - **NimbusPost**:
-  - The create-order body sends `org_charges` (shipping, discount, legacy tax-on-top as `other_charges`) and `order_amount = grand_total`, so COD orders below ₹399 (with ₹60 shipping) no longer hit `COLLECTABLE_EXCEEDS_TOTAL`. `FulfilmentService::documentedOrderTotal()` checks this.
+  - The create-order body sends `org_charges` (shipping, discount, legacy tax-on-top as `other_charges`) and `order_amount = grand_total`, so COD orders below the free-shipping threshold (with ₹60 shipping) no longer hit `COLLECTABLE_EXCEEDS_TOTAL`. `FulfilmentService::documentedOrderTotal()` checks this.
   - Re-booking after a cancel reuses the same NimbusPost order. A different parcel is refused, because v2 cannot change a parcel after creation; repacked parcels are created manually in the NimbusPost panel.
   - A transient `created` tracking status cancels only a pre-pickup shipment booked ≥30 minutes ago. `courier_id` is written separately after the booking is stored, so an un-migrated column can never lose a booking.
   - Booking is blocked up front when the data breaks the spec's limits: address ≤200, state ≤50 with no digits, phone 6-9 + 9 digits, pincode, SKU ≤100, order number ≤50 in `[A-Za-z0-9#-]`, package ≤32 kg, each side 0.5–999.99 cm.
@@ -353,6 +353,14 @@ Customers only (`web` guard). Tested with a **mocked** Google (`tests/Concerns/F
 - **Guards**: admin panel = `admin` guard, storefront = `web`, one cookie (`App\Support\Auth\GuardSession`). In tests, `actingAs($superadmin)` signs in to both.
 - **Canonical host**: `APP_CANONICAL_HOST` redirects GET/HEAD from www; POSTs (webhooks) are served where they arrive.
 - **Razorpay**: credentials in Admin → Settings → Payment Gateway (`RazorpayConfig`); every payment keeps its own `gateway_mode`, and Test payments can never ship. Payments without a mode belong to the `.env` key's mode.
+
+## Go-live defect fixes (2026-12-19)
+
+- **Shipping amount**: only in Settings → Storefront & Offers; the fallback is `StorefrontSettings::DEFAULT_FREE_SHIPPING_THRESHOLD`. Admin-written text (FAQ answers, CMS pages, benefit cards) uses `{free_shipping_threshold}`, filled in by `StorefrontSettings::fillTokens()`. Never type the amount. Discounts are taken off before the threshold is judged; a zone rate replaces the flat charge only below it. Boundaries: `FreeShippingThresholdTest`.
+- **Razorpay Test Mode on a real deployment** is offered only to the accounts in `RAZORPAY_TEST_CUSTOMERS` (`RazorpayConfig::isOfferedTo()`); `isConfigured()` alone never means "offer it". Started payments still settle. Once Live, an unpaid test payment gets a new live Razorpay order.
+- **Revenue** = `Order::revenue()` (paid and not Test Mode); other money totals use `Order::genuine()`. Never sum `payment_status = paid` directly.
+- **Forgot password** outside local/testing says the email could not be sent while the mailer is `log`/`array`.
+- **Admin pages load no third-party scripts.** The template's vendor trackers (Google Analytics, WiserNotify, Microsoft Clarity session recording, CodedThemes "fomo") were on every admin page until this date. `AdminSweepAndSecurityTest` guards it.
 
 ## Workflow: implementing a module
 
