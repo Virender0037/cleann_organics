@@ -8,13 +8,14 @@
 
     @include('admin.partials.alerts')
 
+    <div class="alert {{ $mailProblem ? 'alert-danger' : 'alert-warning' }}" role="alert">
+        <strong>The values saved on this page are not used to send email yet.</strong>
+        Email is sent with the MAIL_* settings in the server's <code>.env</code> file. To test it, run <code>php artisan mail:check --to=your@address</code> on the server.
+        @if ($mailProblem) <br>Email cannot be delivered at the moment: {{ $mailProblem }} @endif
+    </div>
+
     <x-admin.form-card title="SMTP Configuration" action="{{ route('admin.settings.email.update') }}" method="PUT">
         <x-slot:actions>
-            <button type="button" class="btn btn-light-primary">
-                <i class="ph ph-paper-plane-tilt me-1"></i>
-                Send Test Email
-            </button>
-
             <button type="submit" class="btn btn-primary">
                 <i class="ph ph-floppy-disk me-1"></i>
                 Save Email Settings

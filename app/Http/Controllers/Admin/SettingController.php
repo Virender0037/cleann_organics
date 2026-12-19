@@ -10,6 +10,7 @@ use App\Http\Requests\Admin\UpdateSeoSettingsRequest;
 use App\Http\Requests\Admin\UpdateStorefrontSettingsRequest;
 use App\Models\Setting;
 use App\Services\Payment\RazorpayService;
+use App\Support\MailDelivery;
 use App\Support\ImageDownscaler;
 use App\Support\LogoTrimmer;
 use App\Support\SiteImages;
@@ -105,8 +106,9 @@ class SettingController extends Controller
     public function email(): View
     {
         $settings = Setting::group('email');
+        $mailProblem = MailDelivery::problem();
 
-        return view('admin.settings.email.index', compact('settings'));
+        return view('admin.settings.email.index', compact('settings', 'mailProblem'));
     }
 
     public function updateEmail(UpdateEmailSettingsRequest $request): RedirectResponse

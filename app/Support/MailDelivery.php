@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * Whether this site is set up to deliver email at all (config/mail.php, i.e. MAIL_* in .env). It can't prove that a
+ * message arrives; `php artisan mail:check --to=…` sends a real one.
+ */
+final class MailDelivery
+{
+    /** Why customers can't receive email, or null when nothing obvious is wrong. Never contains a credential. */
+    public static function problem(): ?string
+    {
+        $mailer = (string) config('mail.default');
+        $transport = (string) config("mail.mailers.{$mailer}.transport");
+
+        if ($transport === '' || in_array($transport, ['log', 'array'], true)) {
+            return "MAIL_MAILER is \"{$mailer}\": messages are not delivered to anyone.";
+        }
+
+        if ($transport === 'smtp' && blank(config("mail.mailers.{$mailer}.url"))
+            && in_array((string) config("mail.mailers.{$mailer}.host"), ['', '127.0.0.1', 'localhost'], true)) {
+            return 'MAIL_HOST is not set to a mail server.';
+        }
+
+        $from = (string) config('mail.from.address');
+
+        if (filter_var($from, FILTER_VALIDATE_EMAIL) === false || str_ends_with($from, '@example.com')) {
+            return 'MAIL_FROM_ADDRESS is not set to a real address.';
+        }
+
+        return null;
+    }
+}
