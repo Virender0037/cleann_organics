@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\InventoryReportController;
 use App\Http\Controllers\Admin\OrderShipmentController;
 use App\Http\Controllers\Admin\OrdersReportController;
 use App\Http\Controllers\Admin\PageController;
+use App\Http\Controllers\Admin\PaymentGatewayController;
 use App\Http\Controllers\Admin\PaymentsReportController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductMarketplacePriceController;
@@ -632,6 +633,15 @@ Route::prefix('admin')
             Route::put('/payment', 'updatePayment')->name('payment.update');
             Route::get('/storefront', 'storefront')->name('storefront.index');
             Route::put('/storefront', 'updateStorefront')->name('storefront.update');
+        });
+        // Settings → Payment Gateway → Razorpay (credentials, on/off, Test/Live, connection test).
+        Route::prefix('settings/payment-gateway/razorpay')->name('settings.payment-gateway.')->controller(PaymentGatewayController::class)->group(function () {
+            Route::get('/', 'show')->name('razorpay');
+            Route::put('/', 'update')->name('razorpay.update');
+            Route::post('/enable', 'enable')->name('razorpay.enable');
+            Route::post('/disable', 'disable')->name('razorpay.disable');
+            Route::post('/mode', 'switchMode')->name('razorpay.mode');
+            Route::post('/test', 'testConnection')->middleware('throttle:10,1')->name('razorpay.test');
         });
         Route::prefix('profile')->name('profile.')->controller(AdminProfileController::class)->group(function () {
             Route::get('/', 'edit')->name('edit');

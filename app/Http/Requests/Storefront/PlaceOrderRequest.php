@@ -30,7 +30,8 @@ class PlaceOrderRequest extends FormRequest
             ],
             // Manual UPI (`manual_upi`) and the older `upi` value are no longer offered: UPI is paid through Razorpay
             // Checkout. Existing orders with those methods keep working; only new orders are restricted.
-            'payment_method' => ['required', 'in:'.implode(',', CheckoutService::PAYMENT_METHODS)],
+            // Razorpay is accepted only while it is switched on (CheckoutService::availablePaymentMethods).
+            'payment_method' => ['required', Rule::in(app(CheckoutService::class)->availablePaymentMethods())],
         ];
     }
 }

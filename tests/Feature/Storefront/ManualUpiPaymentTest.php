@@ -422,6 +422,8 @@ class ManualUpiPaymentTest extends TestCase
     public function test_checkout_page_no_longer_offers_manual_upi(): void
     {
         $this->configureManualUpi();
+        // Razorpay is offered at checkout only when it can actually take payments (RazorpayConfig).
+        config(['services.razorpay.key' => 'rzp_test_checkout', 'services.razorpay.secret' => 'secret']);
 
         $user = User::factory()->create();
         $this->address($user);

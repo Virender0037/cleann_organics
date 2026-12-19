@@ -144,11 +144,14 @@
                        net banking and wallets — whichever the merchant account has activated. The old "UPI (Manual)"
                        option (QR + screenshot + admin verification) is no longer offered; existing manual_upi orders
                        keep working through the legacy pay-upi page. --}}
+                  {{-- Hidden while Razorpay is switched off (Admin → Settings → Payment Gateway); COD stays available. --}}
+                  @if ($onlinePaymentReady ?? true)
                   <label class="payment-method-option" style="display:block;border:1px solid #e5e5e5;border-radius:8px;padding:14px 16px;margin-bottom:12px;cursor:pointer;">
                     <input type="radio" name="payment_method" value="razorpay" @checked($onlinePaymentReady ?? true) />
                     <span class="font-body--md-500">Pay Online — UPI, Cards, Net Banking &amp; Wallets</span>
                     <span class="font-body--sm-400" style="display:block;color:#666666;margin-top:4px;margin-left:24px;">Pay instantly with UPI (GPay, PhonePe, Paytm &amp; other UPI apps), cards, net banking or wallets — secured by Razorpay.</span>
                   </label>
+                  @endif
                   <label class="payment-method-option" style="display:block;border:1px solid #e5e5e5;border-radius:8px;padding:14px 16px;margin-bottom:12px;cursor:pointer;">
                     <input type="radio" name="payment_method" value="cod" @checked(! ($onlinePaymentReady ?? true)) />
                     <span class="font-body--md-500">Cash on Delivery</span>

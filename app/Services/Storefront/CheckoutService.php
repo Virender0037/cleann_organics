@@ -12,6 +12,7 @@ use App\Models\ShippingRate;
 use App\Models\ShippingZone;
 use App\Models\TaxRate;
 use App\Services\Payment\RazorpayPaymentService;
+use App\Services\Payment\RazorpayService;
 use App\Services\Shipping\FulfilmentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -47,6 +48,7 @@ class CheckoutService
         private readonly RazorpayPaymentService $razorpayPayment,
         private readonly StorefrontSettings $settings,
         private readonly FulfilmentService $fulfilment,
+        private readonly RazorpayService $razorpay,
     ) {}
 
     /** @return Collection<int, array<string, mixed>> */
@@ -354,6 +356,21 @@ class CheckoutService
     }
 
     /**
+     * The payment methods a customer can choose right now. Razorpay drops out while it is switched off in Admin →
+     * Settings → Payment Gateway (or has no usable credentials); Cash on Delivery and Bank Transfer are always
+     * offered, so checkout can never be left without a way to pay.
+     *
+     * @return list<string>
+     */
+    public function availablePaymentMethods(): array
+    {
+        return array_values(array_filter(
+            self::PAYMENT_METHODS,
+            fn (string $method) => $method !== 'razorpay' || $this->razorpay->isConfigured(),
+        ));
+    }
+
+    /**
      * Places the order inside a single transaction: re-validates every
      * line and the coupon fresh (never trusting anything computed earlier
      * in the request), decrements stock, snapshots order items from the
@@ -365,7 +382,7 @@ class CheckoutService
      */
     public function placeOrder(Address $address, string $paymentMethod): array
     {
-        if (! in_array($paymentMethod, self::PAYMENT_METHODS, true)) {
+        if (! in_array($paymentMethod, $this->availablePaymentMethods(), true)) {
             return ['success' => false, 'message' => 'Please choose a valid payment method.'];
         }
 

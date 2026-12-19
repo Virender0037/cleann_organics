@@ -10,9 +10,7 @@
 
     <div class="alert alert-info" role="alert" data-payment-settings-note>
         <strong>How checkout payments work:</strong> customers can choose <em>Pay Online</em> (Razorpay Checkout — UPI apps, cards, net banking and wallets, depending on what your Razorpay account has activated),
-        <em>Cash on Delivery</em> or <em>Bank Transfer</em>. Razorpay is configured only in the server's <code>.env</code> file
-        (<code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code>, <code>RAZORPAY_WEBHOOK_SECRET</code>) — never on this page.
-        Manual UPI (QR code + screenshot) is no longer offered at checkout; its UPI ID below is used only for existing Manual UPI orders.
+        <em>Cash on Delivery</em> or <em>Bank Transfer</em>. Manual UPI (QR code + screenshot) is no longer offered at checkout; its UPI ID below is used only for existing Manual UPI orders.
     </div>
 
     <div class="card mb-4" data-razorpay-status>
@@ -23,15 +21,13 @@
         <div class="card-body">
             <div class="row">
                 <div class="col-md-4 mb-3">
-                    <label class="text-muted d-block">API keys</label>
+                    <label class="text-muted d-block">At checkout</label>
                     @if ($razorpayStatus['configured'])
-                        <span class="badge bg-success">Configured</span>
-                        @if ($razorpayStatus['mode'])
-                            <span class="badge bg-light text-dark">{{ $razorpayStatus['mode'] }} mode</span>
-                        @endif
+                        <span class="badge bg-success">ON</span>
                     @else
-                        <span class="badge bg-danger">Not configured</span>
+                        <span class="badge bg-secondary">OFF</span>
                     @endif
+                    <span class="badge bg-light text-dark">{{ $razorpayStatus['mode'] }} mode</span>
                 </div>
 
                 <div class="col-md-4 mb-3">
@@ -44,8 +40,7 @@
                 </div>
             </div>
 
-            <p class="text-muted mb-1">Keys are read from <code>.env</code> on the server and are never shown here. After changing them, run <code>php artisan config:clear</code> (or re-cache config).</p>
-            <p class="text-muted mb-0">In the Razorpay Dashboard → Webhooks, point a webhook at <code>{{ url('/api/webhooks/razorpay') }}</code> with the same secret, subscribed to <code>payment.captured</code>, <code>payment.failed</code> and <code>order.paid</code>.</p>
+            <p class="mb-0">Credentials, Test / Live Mode and switching Razorpay on or off: <a href="{{ route('admin.settings.payment-gateway.razorpay') }}">Settings → Payment Gateway → Razorpay</a>.</p>
         </div>
     </div>
 

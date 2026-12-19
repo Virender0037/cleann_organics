@@ -51,12 +51,21 @@ class RazorpayPaymentController extends Controller
         }
 
         $gatewayError = null;
+        $payment = $order->payment;
 
-        try {
-            $payment = $this->paymentService->ensureGatewayOrder($order);
-        } catch (\Throwable $e) {
-            $payment = $order->payment;
-            $gatewayError = 'We could not start the payment right now. Please try again in a moment, or choose Cash on Delivery instead.';
+        // New payment attempts need Razorpay switched on (Admin → Settings → Payment Gateway) and, for a payment
+        // already started, its own mode's credentials. The reconcile above has already run either way.
+        $mode = $payment->gateway_order_id ? $this->paymentService->modeOf($payment) : null;
+
+        if (! $this->razorpay->isConfigured() || ($mode !== null && ! $this->razorpay->canProcess($mode))) {
+            $gatewayError = 'Online payment is not available right now. If you have already paid, it will show here shortly; otherwise please contact us to complete this order.';
+        } else {
+            try {
+                $payment = $this->paymentService->ensureGatewayOrder($order);
+                $mode = $this->paymentService->modeOf($payment);
+            } catch (\Throwable $e) {
+                $gatewayError = 'We could not start the payment right now. Please try again in a moment, or choose Cash on Delivery instead.';
+            }
         }
 
         $user = Auth::user();
@@ -65,7 +74,7 @@ class RazorpayPaymentController extends Controller
             'order' => $order,
             'payment' => $payment,
             'gatewayError' => $gatewayError,
-            'razorpayKeyId' => $this->razorpay->keyId(),
+            'razorpayKeyId' => $this->razorpay->keyId($mode),
             'amountInPaise' => $this->paymentService->expectedAmountInPaise($payment),
             'customerName' => $user->name,
             'customerEmail' => $user->email,
@@ -107,10 +116,14 @@ class RazorpayPaymentController extends Controller
             return redirect()->route('orders.pay', $order)->with('error', 'This payment could not be verified. Please try again.');
         }
 
+        // Checked with the credentials of the mode the payment was created in (it may have changed since).
+        $mode = $this->paymentService->modeOf($order->payment);
+
         $signatureValid = $this->razorpay->verifyPaymentSignature(
             $validated['razorpay_order_id'],
             $validated['razorpay_payment_id'],
             $validated['razorpay_signature'],
+            $mode,
         );
 
         if (! $signatureValid) {
@@ -123,7 +136,7 @@ class RazorpayPaymentController extends Controller
 
         // The signature proves order_id|payment_id only — not the amount. Read the amount from Razorpay itself.
         try {
-            $gatewayPayment = $this->razorpay->fetchPayment($validated['razorpay_payment_id']);
+            $gatewayPayment = $this->razorpay->fetchPayment($validated['razorpay_payment_id'], $mode);
         } catch (\Throwable $e) {
             // Nothing is marked paid without a confirmed amount; the payment.captured / order.paid webhook settles it.
             return $this->confirming($order);

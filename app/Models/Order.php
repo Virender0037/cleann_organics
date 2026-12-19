@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Payment\RazorpayConfig;
 use Illuminate\Database\Eloquent\Model;
 
 class Order extends Model
@@ -125,6 +126,11 @@ class Order extends Model
             return $this->order_status === 'pending' ? 'Confirm this Cash on Delivery order first.' : null;
         }
 
+        // Paid through Razorpay Test Mode: no real money was received, so it must never become a real shipment.
+        if ($this->isRazorpayTestPayment()) {
+            return 'This order was paid in Razorpay Test Mode (no real money). It cannot be shipped.';
+        }
+
         if ($this->payment_status !== 'paid') {
             return match ($this->payment_method) {
                 'manual_upi' => 'The Manual UPI payment has not been verified yet (Sales → Payments).',
@@ -135,6 +141,21 @@ class Order extends Model
         }
 
         return null;
+    }
+
+    /**
+     * True when this order's Razorpay payment was created in Test Mode (payments.gateway_mode; payments from before
+     * modes were recorded used the .env key).
+     */
+    public function isRazorpayTestPayment(): bool
+    {
+        $payment = $this->payment_method === 'razorpay' ? $this->payment : null;
+
+        if (! $payment) {
+            return false;
+        }
+
+        return ($payment->gateway_mode ?? ($payment->gateway_order_id ? app(RazorpayConfig::class)->legacyMode() : null)) === 'test';
     }
 
     public function returns()

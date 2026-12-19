@@ -119,10 +119,9 @@ class SettingController extends Controller
     }
 
     /**
-     * Razorpay is configured only through .env (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET / RAZORPAY_WEBHOOK_SECRET), so
-     * the page shows a read-only status for it — never the values. The old Stripe / Razorpay-key / currency /
-     * enable_* rows may still exist in the `payment` group; they are no longer presented or written (checkout never
-     * read them), but are deliberately left in the database untouched.
+     * Bank Transfer details and the legacy Manual UPI ID. Razorpay itself is managed on Settings → Payment Gateway
+     * → Razorpay; this page only shows its status. The old Stripe / Razorpay-key / currency / enable_* rows may still
+     * exist in the `payment` group; they are no longer presented or written (checkout never read them).
      */
     public function payment(RazorpayService $razorpay): View
     {
@@ -131,11 +130,7 @@ class SettingController extends Controller
         $razorpayStatus = [
             'configured' => $razorpay->isConfigured(),
             'webhook_secret_set' => $razorpay->hasWebhookSecret(),
-            'mode' => match (true) {
-                str_starts_with($razorpay->keyId(), 'rzp_live_') => 'Live',
-                str_starts_with($razorpay->keyId(), 'rzp_test_') => 'Test',
-                default => null,
-            },
+            'mode' => ucfirst($razorpay->mode()),
         ];
 
         return view('admin.settings.payment.index', compact('settings', 'razorpayStatus'));

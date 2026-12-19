@@ -12,11 +12,13 @@ use App\Models\User;
 use App\Services\Payment\RazorpayPaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Auth;
+use Tests\Concerns\EnforcesCsrf;
 use Tests\TestCase;
 
 class RazorpayPaymentTest extends TestCase
 {
-    use RefreshDatabase;
+    use EnforcesCsrf, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -646,5 +648,68 @@ class RazorpayPaymentTest extends TestCase
         $this->assertSame(RazorpayPaymentService::CAPTURE_DUPLICATE, $result);
         $this->assertSame('pay_late', $order->fresh()->payment->meta['duplicate_captures'][0]['gateway_payment_id']);
         $this->assertNull($order->fresh()->payment->gateway_payment_id);
+    }
+
+    // ------------------------------------------------------------------
+    // Session expired while Razorpay's result was being posted back (2026-12-04)
+    // ------------------------------------------------------------------
+
+    public function test_session_expiry_during_verify_never_shows_a_failure_and_recovers_after_sign_in(): void
+    {
+        $this->configureRazorpay();
+        $customer = User::factory()->create();
+        $this->fakeGatewayOrder('order_exp1', orderPayments: $this->orderPaymentsResponse('order_exp1', 'pay_exp1'));
+        $order = $this->placeRazorpayOrder($customer);
+
+        // The session ends while the customer is in their UPI app; the browser then posts Razorpay's result.
+        $this->enforceCsrf();
+        Auth::forgetGuards();
+        $this->flushSession();
+
+        $payPage = route('orders.pay', ['order' => $order->id, 'confirming' => 1]);
+        $this->post(route('orders.pay.verify', $order), $this->signedVerifyPayload('order_exp1', 'pay_exp1') + ['_token' => 'expired'])
+            ->assertRedirect(route('sign-in'))
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'do not pay again'));
+        $this->assertSame('pending', $order->fresh()->payment_status, 'Nothing is marked paid from the browser alone.');
+        $this->assertSame($payPage, $this->app['session']->get('url.intended'));
+
+        // Signing in again returns to the payment page, which asks Razorpay (server side, exact amount) first.
+        $this->post('/login', ['email' => $customer->email, 'password' => 'password', '_token' => $this->sessionToken()])
+            ->assertRedirect($payPage);
+        $this->get($payPage)->assertRedirect(route('orders.show', $order))->assertSessionHas('success');
+
+        $this->assertSame('paid', $order->fresh()->payment_status);
+        $this->assertSame(1, Order::where('user_id', $customer->id)->count(), 'No duplicate order.');
+        $this->assertSame(1, Payment::where('order_id', $order->id)->count(), 'No duplicate payment.');
+    }
+
+    public function test_a_stale_token_on_verify_while_signed_in_shows_the_confirming_notice(): void
+    {
+        $this->configureRazorpay();
+        $customer = User::factory()->create();
+        $this->fakeGatewayOrder('order_exp2');   // Razorpay has not captured anything yet
+        $order = $this->placeRazorpayOrder($customer);
+
+        $this->enforceCsrf();
+        $this->get(route('orders.show', $order));   // live session
+        $payPage = route('orders.pay', ['order' => $order->id, 'confirming' => 1]);
+
+        $this->post(route('orders.pay.verify', $order), $this->signedVerifyPayload('order_exp2', 'pay_exp2') + ['_token' => 'stale'])
+            ->assertRedirect($payPage);
+
+        $this->get($payPage)->assertOk()->assertSee('We are still confirming your last payment')->assertSee('please do not pay again');
+        $this->assertSame('pending', $order->fresh()->payment_status);
+    }
+
+    public function test_another_customer_cannot_open_the_payment_page_after_signing_in(): void
+    {
+        $this->configureRazorpay();
+        $this->fakeGatewayOrder('order_exp3');
+        $order = $this->placeRazorpayOrder(User::factory()->create());
+
+        $this->actingAs(User::factory()->create(), 'web');
+
+        $this->get(route('orders.pay', ['order' => $order->id, 'confirming' => 1]))->assertNotFound();
+        $this->get(route('orders.show', $order))->assertNotFound();
     }
 }

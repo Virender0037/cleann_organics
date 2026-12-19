@@ -6,6 +6,7 @@ use App\Listeners\MergeGuestCartOnLogin;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Setting;
+use App\Services\Payment\RazorpayConfig;
 use App\Services\Storefront\CartService;
 use App\Services\Storefront\StorefrontSettings;
 use App\Services\Storefront\VoucherService;
@@ -34,6 +35,8 @@ class AppServiceProvider extends ServiceProvider
         // query once per card.
         $this->app->singleton(WishlistService::class);
         $this->app->singleton(StorefrontSettings::class);
+        // One read of the Razorpay settings row per request (reset between requests and queue jobs).
+        $this->app->scoped(RazorpayConfig::class);
     }
 
     /**

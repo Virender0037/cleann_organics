@@ -16,6 +16,8 @@ class Payment extends Model
         'failure_reason',
         'meta',
         'gateway_order_id',
+        'gateway_mode',
+        'gateway_key_id',
         'gateway_payment_id',
         'gateway_signature',
         'paid_at',

@@ -63,9 +63,26 @@ class RazorpayPaymentService
             amountInPaise: $this->expectedAmountInPaise($payment),
         );
 
-        $payment->update(['gateway_order_id' => $gatewayOrder['id']]);
+        $payment->update([
+            'gateway_order_id' => $gatewayOrder['id'],
+            'gateway_mode' => $gatewayOrder['_mode'] ?? $this->razorpay->mode(),
+            'gateway_key_id' => $gatewayOrder['_key_id'] ?? null,
+        ]);
 
         return $payment->fresh();
+    }
+
+    /**
+     * The Razorpay mode a payment belongs to: the one it was created in. Payments from before modes were recorded
+     * were made with the .env key; without one, the current mode is the only clue left.
+     */
+    public function modeOf(Payment $payment): string
+    {
+        if (in_array($payment->gateway_mode, RazorpayConfig::MODES, true)) {
+            return $payment->gateway_mode;
+        }
+
+        return app(RazorpayConfig::class)->legacyMode() ?? $this->razorpay->mode();
     }
 
     /**
@@ -110,12 +127,16 @@ class RazorpayPaymentService
             return true;
         }
 
-        if (! $payment->gateway_order_id || ! $this->razorpay->isConfigured()) {
+        // A pending payment is reconciled with the credentials of its own mode, even if Razorpay has since been
+        // switched off or to the other mode: an existing payment must always be able to settle.
+        $mode = $this->modeOf($payment);
+
+        if (! $payment->gateway_order_id || ! $this->razorpay->canProcess($mode)) {
             return false;
         }
 
         try {
-            $gatewayPayments = $this->razorpay->fetchOrderPayments($payment->gateway_order_id);
+            $gatewayPayments = $this->razorpay->fetchOrderPayments($payment->gateway_order_id, $mode);
         } catch (\Throwable $e) {
             return false;
         }
@@ -223,6 +244,7 @@ class RazorpayPaymentService
 
             $payment->update([
                 'status' => 'paid',
+                'gateway_mode' => $this->modeOf($payment), // recorded for good: a Test payment must never ship
                 'transaction_id' => $gatewayPaymentId,
                 'gateway_payment_id' => $gatewayPaymentId,
                 'gateway_signature' => $signature,

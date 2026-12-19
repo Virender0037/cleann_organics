@@ -77,9 +77,10 @@ class PaymentSettingsTest extends TestCase
         $html = $this->actingAs($this->admin())->get(route('admin.settings.payment.index'))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-razorpay-status', $html);
-        $this->assertStringContainsString('Configured', $html);
+        // Razorpay is managed on Settings → Payment Gateway → Razorpay (2026-12-04); this page shows its status.
+        $this->assertStringContainsString('>ON<', $html);
         $this->assertStringContainsString('Test mode', $html);
-        $this->assertStringContainsString('order.paid', $html);
+        $this->assertStringContainsString(route('admin.settings.payment-gateway.razorpay'), $html);
         $this->assertStringContainsString('Legacy Manual UPI (existing orders only)', $html);
         $this->assertStringContainsString('name="bank_ifsc"', $html);
 
@@ -98,7 +99,7 @@ class PaymentSettingsTest extends TestCase
 
         $this->actingAs($this->admin())->get(route('admin.settings.payment.index'))
             ->assertOk()
-            ->assertSee('Not configured')
+            ->assertSee('>OFF<', false)
             ->assertSee('Not set');
     }
 

@@ -25,7 +25,8 @@ use Illuminate\Support\Facades\Log;
  * request via the X-Razorpay-Signature header, not a browser session.
  *
  * RAZORPAY DASHBOARD SETUP: the webhook (Settings → Webhooks, URL
- * /api/webhooks/razorpay, secret = RAZORPAY_WEBHOOK_SECRET) must be
+ * /api/webhooks/razorpay, secret = the mode's Webhook Secret saved in Admin → Settings → Payment Gateway →
+ * Razorpay, or RAZORPAY_WEBHOOK_SECRET while nothing is saved there) must be
  * subscribed to `payment.captured`, `payment.failed` and `order.paid`.
  * Other events are acknowledged and ignored.
  *
@@ -45,7 +46,10 @@ class RazorpayWebhookController extends Controller
         $signature = (string) $request->header('X-Razorpay-Signature', '');
         $rawPayload = $request->getContent();
 
-        if ($signature === '' || ! $this->razorpay->verifyWebhookSignature($rawPayload, $signature)) {
+        // Which mode's webhook secret signed it (Test and Live webhooks have separate secrets).
+        $webhookMode = $signature === '' ? null : $this->razorpay->verifyWebhookSignature($rawPayload, $signature);
+
+        if ($webhookMode === null) {
             Log::warning('razorpay.webhook_invalid_signature', ['ip' => $request->ip()]);
 
             return response()->json(['message' => 'invalid signature'], 400);
@@ -74,6 +78,13 @@ class RazorpayWebhookController extends Controller
             Log::warning('razorpay.webhook_unknown_gateway_order', ['gateway_order_id' => $paymentEntity['order_id']]);
 
             return response()->json(['message' => 'order not found']);
+        }
+
+        // A Test-mode webhook can never settle a Live payment, and vice versa.
+        if ($this->paymentService->modeOf($payment) !== $webhookMode) {
+            Log::warning('razorpay.webhook_mode_mismatch', ['payment_id' => $payment->id, 'webhook_mode' => $webhookMode]);
+
+            return response()->json(['message' => 'ignored']);
         }
 
         $order = $payment->order;

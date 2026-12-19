@@ -529,6 +529,15 @@
                 </li>
 
                 <li class="pc-item">
+                    <a class="pc-link" href="{{ route('admin.settings.payment-gateway.razorpay') }}">
+                        <span class="pc-micon">
+                            <i class="ph ph-lightning"></i>
+                        </span>
+                        Payment Gateway
+                    </a>
+                </li>
+
+                <li class="pc-item">
                     <a class="pc-link" href="{{ route('admin.settings.storefront.index') }}">
                         <span class="pc-micon">
                             <i class="ph ph-storefront"></i>
