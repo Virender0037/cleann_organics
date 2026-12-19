@@ -58,6 +58,7 @@ use App\Http\Controllers\Storefront\ProductController as StorefrontProductContro
 use App\Http\Controllers\Storefront\ProductReviewController as StorefrontProductReviewController;
 use App\Http\Controllers\Storefront\RazorpayPaymentController;
 use App\Http\Controllers\Storefront\ShopController;
+use App\Http\Controllers\Storefront\SitemapController;
 use App\Http\Controllers\Storefront\WishlistController;
 use Illuminate\Support\Facades\Route;
 
@@ -290,6 +291,7 @@ Route::get('/category/{slug}', [StorefrontCategoryController::class, 'show'])->m
 // Looked up manually inside the controller (not via {product:slug} implicit
 // binding) — see StorefrontProductController::show().
 Route::get('/products/{slug}', [StorefrontProductController::class, 'show'])->name('products.show');
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 // Outbound marketplace links: logs the click, then redirects ONLY to the URL stored on the active record (never a URL from the request).
 Route::get('/out/marketplace/{marketplacePrice}', MarketplaceRedirectController::class)->whereNumber('marketplacePrice')->middleware('throttle:60,1')->name('marketplace.out');
 

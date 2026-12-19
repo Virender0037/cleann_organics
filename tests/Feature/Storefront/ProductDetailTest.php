@@ -299,7 +299,8 @@ class ProductDetailTest extends TestCase
         $response = $this->get('/products/'.$product->slug);
 
         $response->assertOk();
-        $response->assertSee('property="og:image" content="'.Storage::url('variants/og-primary.jpg').'"', false);
+        // Absolute: share scrapers ignore relative og:image values.
+        $response->assertSee('property="og:image" content="'.url(Storage::url('variants/og-primary.jpg')).'"', false);
     }
 
     public function test_seo_uses_explicit_meta_fields_when_set(): void
@@ -314,7 +315,10 @@ class ProductDetailTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('<title>Custom Meta Title</title>', false);
-        $response->assertSee('<link rel="canonical" href="https://example.com/custom-canonical"', false);
+        // An admin canonical is honoured only when it is a live product page on this site (ProductSharingSeoTest);
+        // one pointing at another site falls back to the product's own URL instead of sending crawlers away.
+        $response->assertSee('<link rel="canonical" href="'.route('products.show', $product->slug).'"', false);
+        $response->assertDontSee('example.com/custom-canonical', false);
     }
 
     /**

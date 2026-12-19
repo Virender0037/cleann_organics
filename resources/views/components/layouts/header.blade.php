@@ -30,12 +30,36 @@
         $ogImageExists = $ogImagePath && \Illuminate\Support\Facades\Storage::disk('public')->exists($ogImagePath);
         $faviconExists = ! empty($generalSettings['favicon']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($generalSettings['favicon']);
     @endphp
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="{{ $metaTitle ?: ($generalSettings['site_name'] ?? 'Cleann Organics') }}" />
-    <meta property="og:description" content="{{ $metaDescription ?: ($seoSettings['meta_description'] ?? '') }}" />
-    <meta property="og:url" content="{{ $canonicalUrl ?: url()->current() }}" />
-    @if ($ogImageExists)
-        <meta property="og:image" content="{{ \Illuminate\Support\Facades\Storage::url($ogImagePath) }}" />
+    @php
+        $siteName = $generalSettings['site_name'] ?? 'Cleann Organics';
+        $shareTitle = $metaTitle ?: $siteName;
+        $shareDescription = \Illuminate\Support\Str::limit(trim(strip_tags((string) ($metaDescription ?: ($seoSettings['meta_description'] ?? '')))), 300);
+        $shareUrl = $canonicalUrl ?: url()->current();
+        // Absolute https URL: share scrapers (Facebook, WhatsApp, Instagram, X) ignore relative og:image values.
+        $shareImage = $ogImageExists ? \Illuminate\Support\Facades\Storage::url($ogImagePath) : null;
+        if ($shareImage && ! preg_match('#^https?://#i', $shareImage)) {
+            $shareImage = url($shareImage);
+        }
+        if ($shareImage && request()->isSecure()) {
+            $shareImage = preg_replace('#^http://#i', 'https://', $shareImage);
+        }
+    @endphp
+    <meta property="og:type" content="{{ in_array($ogType ?? 'website', ['website', 'product', 'article'], true) ? ($ogType ?? 'website') : 'website' }}" />
+    <meta property="og:site_name" content="{{ $siteName }}" />
+    <meta property="og:title" content="{{ $shareTitle }}" />
+    <meta property="og:description" content="{{ $shareDescription }}" />
+    <meta property="og:url" content="{{ $shareUrl }}" />
+    <meta property="og:locale" content="en_IN" />
+    @if ($shareImage)
+        <meta property="og:image" content="{{ $shareImage }}" />
+        <meta property="og:image:alt" content="{{ ($ogImageAlt ?? null) ?: $shareTitle }}" />
+    @endif
+    <meta name="twitter:card" content="{{ $shareImage ? 'summary_large_image' : 'summary' }}" />
+    <meta name="twitter:title" content="{{ $shareTitle }}" />
+    <meta name="twitter:description" content="{{ $shareDescription }}" />
+    @if ($shareImage)
+        <meta name="twitter:image" content="{{ $shareImage }}" />
+        <meta name="twitter:image:alt" content="{{ ($ogImageAlt ?? null) ?: $shareTitle }}" />
     @endif
     @if ($faviconExists)
         <link rel="icon" type="image/png" href="{{ \Illuminate\Support\Facades\Storage::url($generalSettings['favicon']) }}" />

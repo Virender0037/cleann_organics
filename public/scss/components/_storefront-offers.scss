@@ -229,3 +229,60 @@ a.home-benefits__card:hover, a.home-benefits__card:focus-visible { border-color:
 /* ---------- About: team grid ---------- */
 .about-team .cards-mb__img-wrapper img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
 .about-team .cards-mb__img-wrapper--social span a { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; }
+
+/**
+ * Product sharing (Dec 2026): share trigger on product cards, product page and wishlist rows, plus the ONE shared
+ * share dialog built by public/js/share.js. Plain CSS (valid SCSS); mirrored at the end of public/css/style.css.
+ */
+.share-trigger { cursor: pointer; }
+.share-trigger:focus-visible { outline: 2px solid #2c742f; outline-offset: 2px; }
+.share-trigger svg { display: block; }
+.share-trigger--pdp { color: #1a1a1a; }
+.share-trigger--inline { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; padding: 0; border: 1px solid #e5e5e5; border-radius: 50%; background: #fff; color: #4d4d4d; }
+.share-trigger--inline:hover { border-color: #00b207; color: #2c742f; }
+html.share-lock, html.share-lock body { overflow: hidden; }
+
+.share-dialog { width: min(440px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 48px); margin: auto; padding: 0; border: 0; border-radius: 16px; background: #fff; color: #1a1a1a; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); overflow: hidden; }
+.share-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.share-dialog__panel { display: flex; flex-direction: column; max-height: calc(100vh - 48px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 16px; }
+.share-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 12px; }
+.share-dialog__head > div { min-width: 0; }
+.share-dialog__eyebrow { margin: 0 0 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #2c742f; }
+.share-dialog__title { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; color: #1a1a1a; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.share-dialog__close { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid #e5e5e5; border-radius: 50%; background: #fff; color: #4d4d4d; cursor: pointer; }
+.share-dialog__close:hover { background: #f2f2f2; }
+.share-dialog__close:focus-visible { outline: 2px solid #2c742f; outline-offset: 2px; }
+.share-dialog__options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 20px; }
+.share-dialog__option { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1px solid #e5e5e5; border-radius: 10px; background: #fff; color: #1a1a1a; font-size: 14px; font-weight: 500; line-height: 1.2; text-align: left; text-decoration: none; cursor: pointer; }
+.share-dialog__option:hover { border-color: #00b207; color: #1a1a1a; background: #f6fbf6; }
+.share-dialog__option:focus-visible { outline: 2px solid #2c742f; outline-offset: 2px; }
+.share-dialog__icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: #f2f2f2; color: #4d4d4d; }
+.share-dialog__icon--whatsapp { background: #e7f8ee; color: #128c4a; }
+.share-dialog__icon--facebook { background: #e8effb; color: #1b5fc1; }
+.share-dialog__icon--telegram { background: #e6f3fb; color: #1d7fb8; }
+.share-dialog__icon--copy, .share-dialog__icon--more { background: #edf6ed; color: #2c742f; }
+.share-dialog__status { min-height: 20px; margin: 10px 20px 0; font-size: 13px; font-weight: 500; color: #2c742f; overflow-wrap: anywhere; }
+.share-dialog__status:empty { margin-top: 4px; }
+.share-dialog__hint { margin: 4px 20px 0; font-size: 12px; line-height: 1.45; color: #666; }
+
+@media (max-width: 575.98px) {
+    .share-dialog { width: 100%; max-height: min(88vh, 88dvh); margin: auto 0 0; border-radius: 18px 18px 0 0; animation: share-sheet-up 0.22s ease-out; }
+    .share-dialog__panel { max-height: min(88vh, 88dvh); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+    .share-dialog__head { position: relative; padding: 22px 16px 10px; }
+    .share-dialog__head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: #e5e5e5; }
+    .share-dialog__close { width: 44px; height: 44px; margin-top: -6px; }
+    .share-dialog__options { padding: 0 16px; }
+    .share-dialog__status, .share-dialog__hint { margin-left: 16px; margin-right: 16px; }
+}
+@media (max-width: 340px) { .share-dialog__options { grid-template-columns: minmax(0, 1fr); } }
+@keyframes share-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .share-dialog { animation: none; } }
+/* Product page: heart + share as one group with a gap (the wishlist form is display:contents, so it had none). */
+.products__content-action-secondary { display: flex; align-items: center; gap: 12px; margin-right: 0; }
+.products__content-action .share-trigger--pdp { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 100%; background: rgba(32, 181, 38, 0.1019607843); color: #00b207; }
+.products__content-action .share-trigger--pdp:hover { color: #fff; background-color: #00b207; transition: all 0.3s linear; }
+/* Keyboard access: card actions (wishlist, share, view) also appear while anything in the card has focus. Hidden
+   (visibility) controls cannot be tabbed to, so focus on the card's image link reveals them for the next Tab. */
+.cards-md:focus-within .cards-md__favs-list { opacity: 1; visibility: visible; pointer-events: all; }
+/* The action row wraps instead of overflowing where Add to Cart + heart + share do not fit (e.g. 1024px). */
+.products__content-action { flex-wrap: wrap; row-gap: 12px; }

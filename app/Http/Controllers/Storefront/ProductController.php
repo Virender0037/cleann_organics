@@ -9,6 +9,8 @@ use App\Services\Storefront\PricePresenter;
 use App\Services\Storefront\ReviewEligibility;
 use App\Services\Storefront\StorefrontSettings;
 use App\Services\Storefront\WishlistService;
+use App\Support\ProductUrls;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -24,7 +26,7 @@ class ProductController extends Controller
      * the same `{product}` parameter name to a numeric id, and a model-level
      * resolveRouteBinding() override would break those.
      */
-    public function show(Request $request, string $slug): View
+    public function show(Request $request, string $slug): View|RedirectResponse
     {
         $product = Product::query()
             ->public()
@@ -39,7 +41,19 @@ class ProductController extends Controller
                 'reviews' => fn ($q) => $q->where('status', 'approved')->latest()->with('user:id,name'),
             ])
             ->where('slug', $slug)
-            ->firstOrFail();
+            ->first();
+
+        // Old or hand-typed URLs ("/products/Bamboo%20Steel%20Bottle", wrong case, spaces instead of hyphens) get a
+        // permanent redirect to the product's real URL instead of a 404, so links shared before a slug was tidied
+        // keep working. Query string (e.g. ?variant=) is kept.
+        if (! $product) {
+            $match = ProductUrls::findLoose($slug);
+            abort_unless($match && $match->slug !== $slug, 404);
+
+            $query = $request->getQueryString();
+
+            return redirect()->to(route('products.show', $match->slug).($query ? '?'.$query : ''), 301);
+        }
 
         // Already ordered is_default desc, sort_order asc — first() is the
         // variant to show initially, or null if the product has none (it
@@ -102,8 +116,10 @@ class ProductController extends Controller
             'relatedProducts' => $product->relatedProducts(),
             'metaTitle' => $product->meta_title ?: $product->name,
             'metaDescription' => $product->meta_description ?: $product->short_description,
-            'canonicalUrl' => $product->canonical_url ?: route('products.show', $product->slug),
+            'canonicalUrl' => ProductUrls::canonical($product),
             'ogImage' => $ogImage?->image,
+            'ogImageAlt' => $product->name,
+            'ogType' => 'product',
         ]);
     }
 

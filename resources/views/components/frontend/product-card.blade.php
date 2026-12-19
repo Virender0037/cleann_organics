@@ -5,7 +5,7 @@
     different inner card modifier) without changing what Shop/Product-Detail
     already render — both default to their original values.
 --}}
-@props(['product', 'wrapperClass' => 'col-xl-4 col-md-6', 'wrap' => true, 'cardClass' => 'cards-md cards-md--four w-100', 'source' => 'product_card'])
+@props(['product', 'wrapperClass' => 'col-xl-4 col-md-6', 'wrap' => true, 'cardClass' => 'cards-md cards-md--four w-100', 'source' => 'product_card', 'share' => false])
 @php
     // variants is expected pre-loaded, scoped to active and ordered
     // is_default desc, sort_order asc — first() is the variant a shopper
@@ -87,6 +87,9 @@
                      hardcoded "Quick View" modal regardless of which
                      product was clicked; that fake-data widget is removed
                      for Phase F rather than reproduced. --}}
+                @if ($share)
+                    <x-frontend.share-button :url="$productUrl" :title="$product->name" variant="card" />
+                @endif
                 <a class="action-btn" href="{{ $productUrl }}" aria-label="View {{ $product->name }}">
                     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path

@@ -3,6 +3,8 @@
     'metaDescription' => null,
     'canonicalUrl' => null,
     'ogImage' => null,
+    'ogImageAlt' => null,
+    'ogType' => 'website',
     'noindex' => false,
 ])
 <x-layouts.header
@@ -10,6 +12,8 @@
     :meta-description="$metaDescription"
     :canonical-url="$canonicalUrl"
     :og-image="$ogImage"
+    :og-image-alt="$ogImageAlt"
+    :og-type="$ogType"
     :noindex="$noindex" />
     <main>
         {{ $slot }}

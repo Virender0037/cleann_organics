@@ -117,6 +117,7 @@
                           @else
                             <button type="button" class="button button--md button--disable" disabled aria-disabled="true">Add to Cart</button>
                           @endif
+                          <x-frontend.share-button :url="route('products.show', $product->slug)" :title="$product->name" variant="inline" />
                           <form action="{{ route('wishlist.destroy', $product) }}" method="POST" data-wishlist-form>
                             @csrf
                             @method('DELETE')
@@ -207,6 +208,7 @@
                 @else
                   <button type="button" class="button button--md button--disable" disabled aria-disabled="true">Add to Cart</button>
                 @endif
+                <x-frontend.share-button :url="route('products.show', $product->slug)" :title="$product->name" variant="inline" style="vertical-align:middle;" />
                 <form action="{{ route('wishlist.destroy', $product) }}" method="POST" data-wishlist-form style="display:inline;">
                   @csrf
                   @method('DELETE')
@@ -255,4 +257,5 @@
     <script src="{{ asset('lib/js/bvselect.js') }}"></script>
     <script src="{{ asset('lib/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ admin_asset('js/main.js') }}"></script>
+    <script src="{{ admin_asset('js/share.js') }}"></script>
 </x-layouts.app>

@@ -581,7 +581,7 @@
                         <!-- Desktop Version  -->
                         <div class="row shop__product-items">
                             @forelse ($products as $product)
-                                <x-frontend.product-card :product="$product" source="shop" />
+                                <x-frontend.product-card :product="$product" source="shop" :share="true" />
                             @empty
                                 <div class="col-12">
                                     <div class="shop-empty">
@@ -611,6 +611,7 @@
         <script src="{{ admin_asset('js/main.js') }}"></script>
         <script src="{{ admin_asset('js/cart.js') }}"></script>
         <script src="{{ admin_asset('js/wishlist.js') }}"></script>
+        <script src="{{ admin_asset('js/share.js') }}"></script>
         <script>
             // Wires the noUiSlider price range (created in main.js from the data-* attributes) to the hidden
             // min_price/max_price inputs: live ₹ readout while dragging, submit on release. A handle left at the end

@@ -3,7 +3,10 @@
     :meta-description="$metaDescription"
     :canonical-url="$canonicalUrl"
     :og-image="$ogImage"
+    :og-image-alt="$ogImageAlt"
+    :og-type="$ogType"
 >
+    @include('products._structured-data')
     @php
         $galleryMedia = collect();
         if ($defaultVariant) {
@@ -255,10 +258,11 @@
                                 </button>
                             </form>
 
+                            {{-- Heart and Share stay together (one flex item), so on phones they wrap as a pair. --}}
+                            <div class="products__content-action-item products__content-action-secondary">
                             <form
                                 action="{{ $isWishlisted ? route('wishlist.destroy', $product) : route('wishlist.store') }}"
                                 method="POST"
-                                class="products__content-action-item"
                                 data-wishlist-form
                                 data-wishlist-toggle
                                 data-product-id="{{ $product->id }}"
@@ -285,6 +289,15 @@
                                     </svg>
                                 </button>
                             </form>
+
+                            <x-frontend.share-button
+                                :url="route('products.show', $product->slug)"
+                                :title="$product->name"
+                                variant="pdp"
+                                variant-input="#add-to-cart-variant-id"
+                                :default-variant="$variants->first()?->id"
+                            />
+                            </div>
                         </div>
 
                         {{--
@@ -597,6 +610,7 @@
     <script src="{{ admin_asset('js/cart.js') }}"></script>
     <script src="{{ admin_asset('js/compare-prices.js') }}"></script>
     <script src="{{ admin_asset('js/wishlist.js') }}"></script>
+    <script src="{{ admin_asset('js/share.js') }}"></script>
     <script>
         // Deep link from an order ("Write a Review") → open the Customer
         // feedback tab and scroll to the review form.

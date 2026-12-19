@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Admin\Concerns\NormalizesProductUrlFields;
 use App\Models\Product;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -9,6 +10,8 @@ use Illuminate\Validation\Rule;
 
 class UpdateProductRequest extends FormRequest
 {
+    use NormalizesProductUrlFields;
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -32,7 +35,7 @@ class UpdateProductRequest extends FormRequest
             'is_latest' => ['required', 'boolean'],
             'is_best_seller' => ['required', 'boolean'],
             'meta_title' => ['nullable', 'string', 'max:255'],
-            'canonical_url' => ['nullable', 'string', 'max:255'],
+            'canonical_url' => ['nullable', 'string', 'max:255', 'url:http,https'],
             'meta_keywords' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string'],
             'specifications' => ['nullable', 'array'],

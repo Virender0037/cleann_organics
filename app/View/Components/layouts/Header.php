@@ -23,6 +23,9 @@ class Header extends Component
         // only exposes constructor parameters to its view, so this must be
         // declared here (same reason $ogImage had to be — Phase F QA).
         public bool $noindex = false,
+        // Share previews: og:image:alt text and og:type ("product" on product pages, "website" elsewhere).
+        public ?string $ogImageAlt = null,
+        public string $ogType = 'website',
     ) {
     }
 

@@ -1,2 +1,8 @@
 User-agent: *
-Disallow:
+Disallow: /admin/
+Disallow: /checkout
+Disallow: /orders/
+Disallow: /out/
+Disallow: /cart/
+
+Sitemap: https://cleannorganics.com/sitemap.xml
