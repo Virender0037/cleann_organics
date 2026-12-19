@@ -3,18 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\Customers\AccountDeletionService;
 use App\Support\Auth\GoogleConfirmation;
+use App\Support\Auth\GuardSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 
 /**
  * Phase J: the profile *page* is now rendered by
  * Storefront\AccountController::settings() (the consolidated Shopery
  * account-settings page). This controller keeps only the update/destroy
- * actions — Breeze's secure profile-update and account-deletion flows,
- * unchanged.
+ * actions.
  */
 class ProfileController extends Controller
 {
@@ -35,10 +35,14 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's account.
+     * Delete the customer's account. Orders and payments are kept (AccountDeletionService).
      */
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, AccountDeletionService $accounts): RedirectResponse
     {
+        if ($request->user()->role === 'superadmin') {
+            return back()->with('error', 'Administrator accounts cannot be deleted here.');
+        }
+
         if ($request->user()->hasPassword()) {
             $request->validateWithBag('userDeletion', [
                 'password' => ['required', 'current_password'],
@@ -48,14 +52,9 @@ class ProfileController extends Controller
             return back()->with('error', 'Please confirm it is you with Google before deleting your account.');
         }
 
-        $user = $request->user();
+        $accounts->delete($request->user());
 
-        Auth::logout();
-
-        $user->delete();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        GuardSession::logout($request, GuardSession::WEB);
 
         return Redirect::to('/');
     }

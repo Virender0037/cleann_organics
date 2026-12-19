@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\UpdateCustomerRequest;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\CsvExporter;
+use App\Services\Customers\AccountDeletionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -173,13 +174,15 @@ class CustomerController extends Controller
         return redirect()->route('admin.customers.index')->with('success', 'Customer updated.');
     }
 
-    public function destroy(User $customer): RedirectResponse
+    public function destroy(User $customer, AccountDeletionService $accounts): RedirectResponse
     {
+        abort_if($customer->role === 'superadmin', 404);
+
         if ($customer->orders()->exists()) {
             return back()->with('error', 'Cannot delete a customer that has orders.');
         }
 
-        $customer->delete();
+        $accounts->delete($customer);
 
         return back()->with('success', 'Customer deleted.');
     }

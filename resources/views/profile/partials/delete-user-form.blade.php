@@ -4,7 +4,8 @@
     </div>
     <div class="dashboard__content-card-body">
         <p class="font-body--md-400" style="color:#666666;margin-bottom:24px;">
-            {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.') }}
+            {{ __('Deleting your account permanently removes your profile, saved addresses, wishlist, cart, reviews, unused vouchers and any Google connection. It cannot be undone.') }}
+            {{ __('We keep the records of orders you have placed, including their delivery details and payments, for tax and accounting. You will no longer be able to see or track them here.') }}
         </p>
 
         @if (! $user->hasPassword() && ! $googleConfirmed)
@@ -25,7 +26,7 @@
 
                 <div class="contact-form__content">
                     <p class="font-body--md-400" style="color:#666666;">
-                        {{ __('Are you sure you want to delete your account? Once your account is deleted, all of its resources and data will be permanently deleted.') }}
+                        {{ __('Are you sure you want to delete your account?') }}
                         @if ($user->hasPassword()) {{ __('Please enter your password to confirm you would like to permanently delete your account.') }} @endif
                     </p>
 
