@@ -37,9 +37,52 @@ MAIL_FROM_ADDRESS=the same mailbox address
 MAIL_FROM_NAME="Cleann Organics"
 ```
 
-After the release: `php artisan mail:check` shows the same without secrets, and `php artisan mail:check --to=your@address` sends one real message. Then test "Forget Password" with a real customer account.
+After the release: `php artisan mail:check` shows the same without secrets, and `php artisan mail:check --to=your@address` sends one real message. Then test a real password reset:
+
+1. Use a customer account whose inbox you control, never the admin account.
+2. Open `https://cleannorganics.com/forgot-password`, enter that address and submit once.
+3. The email should arrive within a few minutes. Check the spam folder, the sender name and that the link starts with `https://cleannorganics.com/`.
+4. Set a new password, sign in with it, and confirm the same link no longer works.
+5. If nothing arrives: `tail -n 40 storage/logs/laravel.log`. Do not share the output without checking it for personal data.
+
+Google Sign-In stays testers-only until this has passed: it is the only way back in for a customer without a password.
 
 ## 3. Deploy (Hostinger, one step at a time)
+
+### 3a. Read-only migration check
+
+Seven migrations were pending on the local database. Production may already have some of them, so check instead of assuming. Nothing here changes anything:
+
+```bash
+cd ~/domains/cleannorganics.com/cleann_organics
+git log -1 --format='%H %ad %s'
+git status --short
+php artisan migrate:status | tail -n 25
+php artisan migrate:status --pending
+```
+
+- [ ] The production commit is known. `b5c4d4b` is the commit before this release.
+- [ ] `git status` shows no changed tracked files. If it does, stop and look at them first.
+- [ ] Each of these is recorded as *Ran* or *Pending*:
+  - `2026_10_07_100000_add_v2_tracking_fields_to_shipments_table`
+  - `2026_10_18_100000_add_mrp_to_product_variants_table`
+  - `2026_10_18_100100_widen_courier_id_on_shipments_table`
+- [ ] The four December migrations are not listed yet; they arrive with the new code:
+  - `2026_12_04_100000_create_guest_carts_table`
+  - `2026_12_04_110000_create_payment_gateway_settings_tables`
+  - `2026_12_19_100000_create_google_sign_in_tables`
+  - `2026_12_19_110000_protect_financial_records_from_account_deletion`
+- [ ] Any other pending migration: stop and review it first.
+- [ ] The database backup below ends with "Dump completed" and a copy is stored off the server.
+- [ ] The `RAZORPAY_*` lines are still in `.env`.
+
+Record the counts, and run the same command again after the migration. They must match, apart from new orders or sign-ups:
+
+```bash
+php artisan tinker --execute='foreach (["users","products","product_variants","orders","order_items","payments","shipments","returns"] as $t) { echo $t.": ".DB::table($t)->count().PHP_EOL; }'
+```
+
+### 3b. Backup and deploy
 
 ```bash
 cd ~/domains/cleannorganics.com/cleann_organics
@@ -64,7 +107,9 @@ GOOGLE_REDIRECT_URI=https://cleannorganics.com/auth/google/callback
 ```bash
 php artisan down
 git pull --ff-only origin main
+php artisan config:clear
 composer install --no-dev --optimize-autoloader
+php artisan migrate:status --pending   # only the migrations reviewed in 3a; otherwise stop
 php artisan migrate --force
 cp public/css/style.css ../public_html/css/style.css
 cp public/js/cart.js public/js/wishlist.js public/js/share.js ../public_html/js/
@@ -108,7 +153,7 @@ Razorpay: register the Test and Live webhooks at `https://cleannorganics.com/api
 
 ## 5. Live acceptance
 
-1. Admin → Settings → Google Sign-In: enter the Client ID, Client Secret, your password, and `cleannindia20@gmail.com` (plus a second test address) as testers. Save.
+1. Admin → Settings → Google Sign-In: enter the Client ID, Client Secret, your password, and the approved test address (plus a second one) as testers. Save.
 2. Check that the callback URL shown is exactly the one in Google Cloud.
 3. **Verify configuration** and choose a Google account. Expect "Verified". This is the first real Google sign-in.
 4. **Enable**. It starts as *testers only*: customers see nothing.
@@ -130,7 +175,20 @@ Razorpay: register the Test and Live webhooks at `https://cleannorganics.com/api
 
 Local testing with real Google: register `http://127.0.0.1:8000/auth/google/callback` in a separate development OAuth client, and browse with `http://127.0.0.1:8000` (not `localhost`, which is a different host to Google and to the session cookie).
 
-## 6. Proposed privacy policy text (for review, not published)
+### Razorpay
+
+1. Admin → Settings → Payment Gateway: check which mode is active and that its status shows as configured.
+2. In the Razorpay Dashboard, for Test and Live separately: webhook `https://cleannorganics.com/api/webhooks/razorpay`, events `payment.captured`, `payment.failed`, `order.paid`, with that mode's own secret.
+3. Test Mode order at a quiet time: it shows as paid in admin, is marked Test, and cannot be shipped. Switch back to Live and check for orders placed meanwhile.
+4. A live payment is a separate decision: a real, small order by the owner, compared with the Razorpay Dashboard. Refunds are made in the Razorpay Dashboard; the shop has no refund function.
+
+### NimbusPost
+
+1. `php artisan nimbuspost:check` is read-only: it should report "Authentication OK" and a matching warehouse.
+2. Open a real, unshipped order in admin and check that the shipment form appears. Do not book yet.
+3. A live booking is a separate decision: use one real order that is due to ship, then check the AWB, label and tracking link. `php artisan nimbuspost:sync-tracking` then refreshes its status.
+
+## 6. Proposed privacy policy text (approved in principle, not published)
 
 The live policy says "Last Updated: January 2025". Update that date when this is published. Add as a new section before "YOUR RIGHTS" and renumber:
 
@@ -154,10 +212,16 @@ The live policy says "Last Updated: January 2025". Update that date when this is
 >
 > We keep the records of orders you have placed, including items, amounts, taxes, payments, delivery details and returns, because we need them for tax, accounting and legal purposes. [RETENTION PERIOD: to be confirmed by the business and its tax/legal adviser.]
 >
+> **MESSAGES AND PAYMENT SCREENSHOTS**
+>
+> Messages you send through our contact form are kept separately from your account and are not removed with it. If you uploaded a screenshot of a UPI payment for an earlier order, we keep it with that order's payment record. You can ask us about either.
+>
 > For help, contact us on WhatsApp at +91 9999667014.
 
 To confirm before publishing:
 
 - **The retention period.** None is assumed. Once decided, set `ORDER_PERSONAL_DATA_RETENTION_MONTHS` in `.env`. `php artisan orders:purge-personal-data` then lists, and with `--force` removes, names, phones, street addresses and notes on older orders of deleted accounts. Amounts, taxes and payments stay. It never runs by itself.
-- **Data this does not cover.** Messages sent through the contact form, uploaded UPI payment screenshots and the courier's own records are not removed with the account. Handle requests about them by hand.
+- **Contact-form messages** stay in Admin → Contact Messages until an admin deletes them there, which is permanent. Deleting a customer account does not remove them. On request, search by the customer's email address and delete by hand.
+- **UPI payment screenshots** belong to older orders; new orders cannot add any. They are stored privately on the server (`storage/app/private/manual-upi-proofs`), can be opened only by the customer and an admin, and stay with the payment record. There is no delete button, and `orders:purge-personal-data` does not touch them. They may show a name, UPI ID or bank details, so the adviser should decide how long to keep them.
+- **The courier** keeps its own shipment records.
 - Whether a support email should be added.
