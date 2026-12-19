@@ -56,6 +56,7 @@
                 <div class="col-md-12 mb-3">
                     <label class="form-label">Answer <span class="text-danger">*</span></label>
                     <textarea name="answer" class="form-control @error('answer') is-invalid @enderror" rows="6">{{ old('answer', $faq->answer) }}</textarea>
+                    <div class="form-text">Write <code>{free_shipping_threshold}</code> to show the live free-shipping amount, e.g. “₹{free_shipping_threshold}”.</div>
                     @error('answer') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 

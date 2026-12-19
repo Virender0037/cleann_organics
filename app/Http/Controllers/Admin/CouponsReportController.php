@@ -49,7 +49,7 @@ class CouponsReportController extends Controller
             'total' => Coupon::count(),
             'active' => $stateCounts['active'] ?? 0,
             'expired' => $stateCounts['expired'] ?? 0,
-            'discount_given' => (float) Order::whereNotNull('coupon_id')->sum('discount_amount'),
+            'discount_given' => (float) Order::genuine()->whereNotNull('coupon_id')->sum('discount_amount'),
         ];
 
         return view('admin.reports.coupons.index', [
@@ -103,9 +103,9 @@ class CouponsReportController extends Controller
             ->when($request->filled('search'), fn ($q) => $q->where('code', 'like', '%'.$request->string('search').'%'))
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->string('type')))
             ->withCount('orders as orders_count')
-            ->withSum('orders as discount_generated', 'discount_amount')
+            ->withSum(['orders as discount_generated' => fn ($q) => $q->genuine()], 'discount_amount')
             ->withSum([
-                'orders as paid_revenue' => fn ($q) => $q->where('payment_status', 'paid'),
+                'orders as paid_revenue' => fn ($q) => $q->revenue(),
             ], 'grand_total')
             ->orderBy('code')
             ->get();

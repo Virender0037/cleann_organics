@@ -9,6 +9,7 @@ use App\Models\Page;
 use App\Models\Product;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 
 /**
  * /sitemap.xml: public storefront URLs only (home, shop, active categories, public products, published blog posts,
@@ -53,9 +54,17 @@ class SitemapController extends Controller
 
         Page::query()->where('status', 'active')->whereNotIn('slug', self::REDIRECTING_PAGE_SLUGS)->orderBy('id')
             ->get(['id', 'slug', 'updated_at'])
-            ->each(fn ($page) => $add(route('page.show', $page->slug), $page->updated_at));
+            ->each(fn ($page) => $add($this->pageUrl($page->slug), $page->updated_at));
 
         return array_map(fn ($url) => ['loc' => $this->onCanonicalHost($url['loc'])] + $url, $urls);
+    }
+
+    /** /privacy-policy and the other managed pages live at the root; their /page/{slug} address only redirects. */
+    private function pageUrl(string $slug): string
+    {
+        $managed = Route::getRoutes()->getByName($slug);
+
+        return ($managed?->defaults['slug'] ?? null) === $slug ? route($slug) : route('page.show', $slug);
     }
 
     /** Sitemap URLs must be on the one canonical host (www and non-www are different sites to crawlers). */

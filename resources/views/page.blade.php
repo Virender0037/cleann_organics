@@ -63,7 +63,7 @@
                 {{-- Stored content is plain text with line breaks, so it is fully
                      escaped and then line breaks are restored. No raw HTML is
                      rendered, which keeps this safe without a sanitiser. --}}
-                {!! nl2br(e($page->content)) !!}
+                {!! nl2br(e(app(\App\Services\Storefront\StorefrontSettings::class)->fillTokens($page->content))) !!}
               </div>
 
             </div>

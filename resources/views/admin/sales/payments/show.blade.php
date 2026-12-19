@@ -51,7 +51,7 @@
                             <div class="col-md-6 mb-3">
                                 <label class="text-muted">Payment Status</label>
                                 <p class="mb-0">
-                                    <x-admin.status-badge :status="$payment->status" />
+                                    <x-admin.status-badge :status="$payment->status" /> <x-admin.test-payment-badge :payment="$payment" />
                                 </p>
                             </div>
 

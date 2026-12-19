@@ -53,6 +53,8 @@ class PaymentGatewayController extends Controller
             'mode' => $this->config->mode(),
             'enabled' => $this->razorpay->isConfigured(),
             'status' => $status,
+            'testRestricted' => $this->config->restrictsTestMode(),
+            'testCustomerCount' => count($this->config->testCustomers()),
             'webhookUrl' => $this->config->webhookUrl(),
             'audits' => PaymentGatewayAudit::query()->with('user:id,name')
                 ->where('gateway', RazorpayConfig::GATEWAY)->latest('id')->limit(15)->get(),

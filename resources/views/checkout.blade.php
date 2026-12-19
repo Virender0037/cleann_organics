@@ -221,14 +221,14 @@
                         </div>
                       @endif
                       <div class="bill-card__memo-item shipping">
-                        <p class="font-body--md-400">Shipping:</p>
+                        <p class="font-body--md-400">{{ $selectedAddress ? 'Shipping:' : 'Estimated shipping:' }}</p>
                         <span class="font-body--md-500">
                           {{ $shippingAmount > 0 ? '₹'.number_format($shippingAmount, 2) : 'Free' }}
                         </span>
                       </div>
                       <div class="bill-card__memo-item total">
                         <p class="font-body--lg-400">Total:</p>
-                        <span class="font-body--xl-500">₹{{ number_format($grandTotal ?? ($subtotal - $discountAmount), 2) }}</span>
+                        <span class="font-body--xl-500">₹{{ number_format($grandTotal ?? ($subtotal - $discountAmount + $shippingAmount), 2) }}</span>
                       </div>
                       <p class="bill-card__tax-note font-body--sm-400">
                         Inclusive of all taxes{{ $taxAmount > 0 ? " (includes GST ₹".number_format($taxAmount, 2).")" : "" }}.

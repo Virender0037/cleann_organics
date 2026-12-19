@@ -303,6 +303,6 @@ class StorefrontQaOctoberTest extends TestCase
     {
         $product = $this->product('Shipping Check');
 
-        $this->get('/products/'.$product->slug)->assertSee('On orders above ₹399')->assertDontSee('Free shipping on all your order');
+        $this->get('/products/'.$product->slug)->assertSee('On orders above ₹499')->assertDontSee('Free shipping on all your order');
     }
 }

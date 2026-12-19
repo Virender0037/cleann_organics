@@ -30,7 +30,11 @@
         </div>
     @else
         <div class="alert alert-warning" role="status" data-test-warning>
-            <strong>Test Mode.</strong> No real money moves. Orders paid in Test Mode are marked as test payments and can never be shipped.
+            <strong>Test Mode.</strong> No real money moves. Orders paid in Test Mode are marked as test payments and can never be shipped or counted as sales.
+            @if ($testRestricted)
+                On this site, ordinary customers are not offered Razorpay until you switch to Live Mode; they see Cash on Delivery and Bank Transfer.
+                {{ $testCustomerCount > 0 ? $testCustomerCount.' authorised test '.Str::plural('account', $testCustomerCount).' can still use it.' : 'No test accounts are authorised (RAZORPAY_TEST_CUSTOMERS in .env is empty).' }}
+            @endif
         </div>
     @endif
 

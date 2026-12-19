@@ -25,7 +25,7 @@ class SalesOrderController extends Controller
      */
     private function filtered(Request $request): Builder
     {
-        return Order::with('user')
+        return Order::with(['user', 'payment'])
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim((string) $request->input('search'));
                 $query->where(function ($query) use ($search) {

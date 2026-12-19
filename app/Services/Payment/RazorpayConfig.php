@@ -3,6 +3,7 @@
 namespace App\Services\Payment;
 
 use App\Models\PaymentGatewaySetting;
+use App\Models\User;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\QueryException;
 
@@ -92,7 +93,37 @@ class RazorpayConfig
         }
     }
 
-    /** Whether customers may start new Razorpay payments. */
+    /**
+     * Whether this shopper may start a new Razorpay payment. In Live Mode everyone may. In Test Mode no real money
+     * moves, so on the live site an order "paid" that way would look genuine to an ordinary customer: there, only
+     * the accounts in RAZORPAY_TEST_CUSTOMERS may. Local and automated-test environments are not restricted.
+     */
+    public function isOfferedTo(?User $user, ?string $mode = null): bool
+    {
+        return $this->isEnabled()
+            && (($mode ?? $this->mode()) === 'live' || ! $this->restrictsTestMode() || $this->isTestCustomer($user));
+    }
+
+    /** True on any real deployment (everything except local and testing). */
+    public function restrictsTestMode(): bool
+    {
+        return ! app()->environment('local', 'testing');
+    }
+
+    /** @return list<string> Lower-case emails from RAZORPAY_TEST_CUSTOMERS. */
+    public function testCustomers(): array
+    {
+        $emails = array_map(fn ($email) => mb_strtolower(trim($email)), explode(',', (string) config('services.razorpay.test_customers')));
+
+        return array_values(array_filter($emails));
+    }
+
+    private function isTestCustomer(?User $user): bool
+    {
+        return $user !== null && in_array(mb_strtolower((string) $user->email), $this->testCustomers(), true);
+    }
+
+    /** Whether Razorpay is switched on with usable credentials. Who may use it: isOfferedTo(). */
     public function isEnabled(): bool
     {
         $settings = $this->settings();

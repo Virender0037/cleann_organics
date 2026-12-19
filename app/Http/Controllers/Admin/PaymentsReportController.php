@@ -30,7 +30,7 @@ class PaymentsReportController extends Controller
 
         $base = $this->baseQuery($request);
 
-        $totals = (clone $base)->selectRaw("
+        $totals = (clone $base)->whereNotIn('payments.id', Payment::testMode()->select('payments.id'))->selectRaw("
             COALESCE(SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END), 0) as collected,
             COALESCE(SUM(CASE WHEN status = 'pending' THEN amount ELSE 0 END), 0) as pending,
             COALESCE(SUM(CASE WHEN status = 'failed' THEN amount ELSE 0 END), 0) as failed,
@@ -74,13 +74,14 @@ class PaymentsReportController extends Controller
                 $payment->payment_method,
                 number_format((float) $payment->amount, 2, '.', ''),
                 $payment->status,
+                $payment->isTestMode() ? 'yes' : 'no',
                 $payment->paid_at?->format('Y-m-d H:i'),
                 $payment->created_at->format('Y-m-d'),
             ]);
 
         return $exporter->stream(
             'payments-report.csv',
-            ['order_number', 'transaction_id', 'customer_name', 'customer_email', 'payment_method', 'amount', 'status', 'paid_at', 'date'],
+            ['order_number', 'transaction_id', 'customer_name', 'customer_email', 'payment_method', 'amount', 'status', 'test_mode', 'paid_at', 'date'],
             $rows,
         );
     }

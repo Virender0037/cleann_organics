@@ -17,6 +17,7 @@ use App\Rules\VariantMediaFile;
 use App\Support\SafeHtml;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
@@ -448,5 +449,32 @@ class CommerceQaRegressionTest extends TestCase
             ->assertSee('<p>Real paragraph</p>', false)
             ->assertDontSee('alert("xss")', false)
             ->assertDontSee('onerror', false);
+    }
+
+    public function test_checkout_without_an_address_shows_the_same_shipping_estimate_as_the_cart(): void
+    {
+        Setting::updateOrCreate(['group' => 'storefront', 'key' => 'free_shipping_threshold'], ['value' => '499']);
+        Setting::updateOrCreate(['group' => 'storefront', 'key' => 'flat_shipping_charge'], ['value' => '60']);
+        Cache::flush();
+        $variant = $this->variant($this->product(), 'Single', 129, 10, true);
+        $this->actingAs(User::factory()->create());
+        $this->post(route('cart.items.store'), ['product_variant_id' => $variant->id, 'quantity' => 1]);
+
+        $this->get('/shopping-cart')->assertOk()->assertSee('₹60.00')->assertSee('₹189.00');
+        $this->get('/checkout')->assertOk()
+            ->assertSee('Estimated shipping:')->assertSee('₹60.00')->assertSee('₹189.00');
+
+        $this->post(route('cart.items.store'), ['product_variant_id' => $variant->id, 'quantity' => 3]);
+        $this->get('/checkout')->assertOk()->assertSeeInOrder(['Estimated shipping:', 'Free', '₹516.00']);
+    }
+
+    /** The image sits inside a link, where no stylesheet rule limits it: at full size it covered the whole card. */
+    public function test_mobile_cart_image_has_its_own_size_limit(): void
+    {
+        $variant = $this->variant($this->product(), 'Single', 60, 10, true);
+        $this->post(route('cart.items.store'), ['product_variant_id' => $variant->id, 'quantity' => 1]);
+
+        $html = $this->get('/shopping-cart')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/shoping-card__img-wrapper.*?<img\s+style="[^"]*max-width:120px;max-height:120px/s', $html);
     }
 }

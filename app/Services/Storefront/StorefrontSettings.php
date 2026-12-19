@@ -15,7 +15,14 @@ use App\Models\Setting;
  */
 class StorefrontSettings
 {
-    public const DEFAULT_FREE_SHIPPING_THRESHOLD = 399.0;
+    /**
+     * Fallback until an admin saves Settings → Storefront & Offers (confirmed by the client 2026-12-19). The saved
+     * value always wins; never write the amount anywhere else.
+     */
+    public const DEFAULT_FREE_SHIPPING_THRESHOLD = 499.0;
+
+    /** Placeholder for admin-written text (FAQ answers, CMS pages, benefit cards): replaced with the live threshold. */
+    public const THRESHOLD_TOKEN = '{free_shipping_threshold}';
 
     public const DEFAULT_GIFT_VOUCHER_THRESHOLD = 999.0;
 
@@ -51,6 +58,12 @@ class StorefrontSettings
     public function flatShippingCharge(): ?float
     {
         return $this->number('flat_shipping_charge', null);
+    }
+
+    /** Admin-written text with the free-shipping token filled in, so it can never quote an old amount. */
+    public function fillTokens(?string $text): string
+    {
+        return str_replace(self::THRESHOLD_TOKEN, $this->formatMoney($this->freeShippingThreshold()), (string) $text);
     }
 
     /** Second offer tier: free shipping + gift + voucher. */

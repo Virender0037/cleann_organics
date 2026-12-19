@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * Sept-2026 storefront work: tax-inclusive pricing, the ₹399 / ₹999 offers,
+ * Sept-2026 storefront work: tax-inclusive pricing, the ₹499 / ₹999 offers,
  * the earned ₹150 voucher, verified-purchase reviews, dashboard links,
  * homepage sections, add-to-cart toast payload and the contact form.
  */
@@ -138,18 +138,18 @@ class StorefrontOffersTest extends TestCase
     // Shipping threshold
     // ------------------------------------------------------------------
 
-    public function test_below_399_pays_the_admin_flat_charge_and_399_ships_free(): void
+    public function test_below_499_pays_the_admin_flat_charge_and_499_ships_free(): void
     {
         $this->setting(['flat_shipping_charge' => '49']);
         $user = User::factory()->create();
 
-        $below = $this->placeOrder($user, $this->variant($this->product('Below'), 398));
+        $below = $this->placeOrder($user, $this->variant($this->product('Below'), 498));
         $this->assertEquals(49.00, (float) $below->shipping_amount);
-        $this->assertEquals(447.00, (float) $below->grand_total);
+        $this->assertEquals(547.00, (float) $below->grand_total);
 
-        $at = $this->placeOrder($user, $this->variant($this->product('At'), 399));
+        $at = $this->placeOrder($user, $this->variant($this->product('At'), 499));
         $this->assertEquals(0.00, (float) $at->shipping_amount);
-        $this->assertEquals(399.00, (float) $at->grand_total);
+        $this->assertEquals(499.00, (float) $at->grand_total);
     }
 
     public function test_free_shipping_is_judged_after_the_discount_and_before_shipping(): void
@@ -160,17 +160,17 @@ class StorefrontOffersTest extends TestCase
             'usage_limit' => 10, 'used_count' => 0, 'start_date' => now()->subDay(), 'end_date' => now()->addDay(), 'status' => 'active',
         ]);
         $user = User::factory()->create();
-        $variant = $this->variant($this->product(), 450);
+        $variant = $this->variant($this->product(), 550);
         $this->actingAs($user);
         $this->addToCart($variant);
         $this->post('/checkout/coupon', ['code' => 'MINUS100']);
 
-        // 450 − 100 = 350 < 399 → shipping applies even though the raw subtotal is ≥ 399.
+        // 550 − 100 = 450 < 499 → shipping applies even though the raw subtotal is ≥ 499.
         $this->post('/checkout', ['address_id' => $this->address($user)->id, 'payment_method' => 'cod']);
         $order = Order::where('user_id', $user->id)->firstOrFail();
 
         $this->assertEquals(49.00, (float) $order->shipping_amount);
-        $this->assertEquals(399.00, (float) $order->grand_total);
+        $this->assertEquals(499.00, (float) $order->grand_total);
     }
 
     public function test_no_shipping_fee_is_invented_while_no_flat_charge_is_configured(): void

@@ -55,9 +55,11 @@ class RazorpayPaymentController extends Controller
 
         // New payment attempts need Razorpay switched on (Admin → Settings → Payment Gateway) and, for a payment
         // already started, its own mode's credentials. The reconcile above has already run either way.
-        $mode = $payment->gateway_order_id ? $this->paymentService->modeOf($payment) : null;
+        // On the live site a Test Mode payment can only be started by an authorised tester. Everyone else waits here
+        // until Live Mode is on; ensureGatewayOrder() then replaces the unpaid test order with a live one.
+        $mode = $this->paymentService->modeForNextAttempt($payment);
 
-        if (! $this->razorpay->isConfigured() || ($mode !== null && ! $this->razorpay->canProcess($mode))) {
+        if (! $this->razorpay->isOfferedTo(Auth::user(), $mode) || ($mode !== null && ! $this->razorpay->canProcess($mode))) {
             $gatewayError = 'Online payment is not available right now. If you have already paid, it will show here shortly; otherwise please contact us to complete this order.';
         } else {
             try {

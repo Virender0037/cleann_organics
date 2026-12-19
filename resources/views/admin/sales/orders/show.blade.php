@@ -95,7 +95,8 @@
                                     'Delivered' => $order->delivered_at,
                                 ];
                             @endphp
-                            <div class="d-flex justify-content-between text-center">
+                            {{-- Wraps on phones: five fixed columns are wider than a 320px screen. --}}
+                            <div class="d-flex flex-wrap justify-content-between text-center gap-2">
                                 @foreach ($stages as $label => $timestamp)
                                     <div>
                                         <span class="badge {{ $timestamp ? 'bg-success' : 'bg-light text-dark' }} rounded-pill mb-2">
@@ -155,7 +156,7 @@
                                     <p><strong>Payment Method:</strong> {{ strtoupper($order->payment->payment_method) }}</p>
                                     <p><strong>Transaction ID:</strong> {{ $order->payment->transaction_id ?? '—' }}</p>
                                     <p><strong>Amount:</strong> ₹{{ number_format((float) $order->payment->amount, 2) }}</p>
-                                    <p><strong>Status:</strong> <x-admin.status-badge :status="$order->payment->status" /></p>
+                                    <p><strong>Status:</strong> <x-admin.status-badge :status="$order->payment->status" /> <x-admin.test-payment-badge :payment="$order->payment" /></p>
                                     <p class="mb-0"><strong>Paid At:</strong> {{ $order->payment->paid_at ? $order->payment->paid_at->format('d M Y, h:i A') : '—' }}</p>
                                 @else
                                     <p class="text-muted mb-0">No payment record found.</p>

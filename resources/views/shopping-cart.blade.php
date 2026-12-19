@@ -202,8 +202,10 @@
               @forelse ($lines as $line)
               <div class="shoping-card" data-cart-line data-item-key="{{ $line['key'] }}">
                 <div class="shoping-card__img-wrapper">
-                  <a href="{{ $line['product_url'] ?? '#' }}" style="display:block;">
+                  {{-- Sized inline: nothing in the stylesheet limits an image inside this link, so a full-size photo covered the card. --}}
+                  <a href="{{ $line['product_url'] ?? '#' }}" style="display:block;width:100%;height:100%;">
                     <img
+                      style="display:block;width:100%;height:100%;max-width:120px;max-height:120px;object-fit:contain;"
                       src="{{ $line['thumbnail_url'] ?? asset('images/products/img-01.png') }}"
                       alt="{{ $line['product']->name ?? 'product-item' }}"
                     />

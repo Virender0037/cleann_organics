@@ -206,7 +206,7 @@ class CheckoutService
     /**
      * Shipping rule (one rule, used by cart, checkout and the order):
      *   1. eligible amount (after discount, before shipping) at/above the
-     *      global free-shipping threshold (₹399 default) → free;
+     *      global free-shipping threshold (Settings → Storefront & Offers) → free;
      *   2. otherwise the matched ShippingZone/ShippingRate charge, unchanged
      *      from before (still honouring that rate's own free_shipping_above);
      *   3. otherwise, with no zone/rate matching, the admin flat fallback
@@ -357,7 +357,8 @@ class CheckoutService
 
     /**
      * The payment methods a customer can choose right now. Razorpay drops out while it is switched off in Admin →
-     * Settings → Payment Gateway (or has no usable credentials); Cash on Delivery and Bank Transfer are always
+     * Settings → Payment Gateway (or has no usable credentials), and for
+     * everyone but authorised testers while the live site is in Test Mode; Cash on Delivery and Bank Transfer are always
      * offered, so checkout can never be left without a way to pay.
      *
      * @return list<string>
@@ -366,7 +367,7 @@ class CheckoutService
     {
         return array_values(array_filter(
             self::PAYMENT_METHODS,
-            fn (string $method) => $method !== 'razorpay' || $this->razorpay->isConfigured(),
+            fn (string $method) => $method !== 'razorpay' || $this->razorpay->isOfferedTo(Auth::user()),
         ));
     }
 

@@ -194,6 +194,10 @@
             </table>
         </div>
 
+        @if ($order->isRazorpayTestPayment())
+            <p style="border:2px solid #b42318;color:#b42318;padding:8px;font-weight:700;text-align:center;">TEST PAYMENT — no real money was received. Do not ship.</p>
+        @endif
+
         <table class="totals">
             <tr><td>Subtotal</td><td>{{ $money($subtotal) }}</td></tr>
             @if ($discount > 0)

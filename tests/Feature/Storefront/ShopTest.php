@@ -6,8 +6,12 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Tag;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -32,7 +36,7 @@ class ShopTest extends TestCase
         return Product::create(array_merge([
             'category_id' => $category->id,
             'name' => $name,
-            'slug' => \Illuminate\Support\Str::slug($name).'-'.uniqid(),
+            'slug' => Str::slug($name).'-'.uniqid(),
             'status' => 'active',
             'is_returnable' => false,
             'return_days' => 7,
@@ -249,7 +253,7 @@ class ShopTest extends TestCase
     private function listingQueriesDuring(callable $callback): array
     {
         $queries = [];
-        \Illuminate\Support\Facades\DB::listen(function ($query) use (&$queries) {
+        DB::listen(function ($query) use (&$queries) {
             $sql = strtolower($query->sql);
 
             // The listing SELECT and its pagination COUNT both embed the variant
@@ -360,8 +364,7 @@ class ShopTest extends TestCase
         }
     }
 
-
-    private function gridContentOf(\Illuminate\Testing\TestResponse $response): string
+    private function gridContentOf(TestResponse $response): string
     {
         $content = $response->getContent();
         $gridStart = strpos($content, 'shop__product-items');
@@ -372,12 +375,31 @@ class ShopTest extends TestCase
 
     private function approveReview(Product $product, int $rating): void
     {
-        $user = \App\Models\User::factory()->create();
+        $user = User::factory()->create();
         $product->reviews()->create([
             'user_id' => $user->id,
             'rating' => $rating,
             'review' => 'Review text',
             'status' => 'approved',
         ]);
+    }
+
+    public function test_every_sort_option_and_sku_search_return_the_exact_order(): void
+    {
+        $category = $this->category();
+        foreach ([['Banana', 300, 3, 'SKU-BAN'], ['Apple', 100, 2, 'SKU-APP'], ['Cherry', 200, 1, 'SKU-CHE']] as [$name, $price, $daysOld, $sku]) {
+            $product = $this->product($category, $name);
+            $product->forceFill(['created_at' => now()->subDays($daysOld)])->save();
+            $this->variant($product, ['single_price' => $price, 'sku' => $sku]);
+        }
+        $names = fn (string $query) => $this->get('/shop?'.$query)->assertOk()->viewData('products')->pluck('name')->all();
+
+        $this->assertSame(['Apple', 'Cherry', 'Banana'], $names('sort=price-asc'));
+        $this->assertSame(['Banana', 'Cherry', 'Apple'], $names('sort=price-desc'));
+        $this->assertSame(['Apple', 'Banana', 'Cherry'], $names('sort=name'));
+        $this->assertSame(['Cherry', 'Apple', 'Banana'], $names('sort=latest'));
+        $this->assertSame(['Cherry'], $names('search=SKU-CHE'));
+        $this->assertSame(['Banana'], $names('search=an&min_price=250&sort=price-asc'));
+        $this->assertSame([], $names('search=nothing-like-this'));
     }
 }

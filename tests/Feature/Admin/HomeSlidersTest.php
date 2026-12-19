@@ -9,6 +9,7 @@ use Database\Seeders\HomeBenefitSeeder;
 use Database\Seeders\HomeHeroSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -224,12 +225,12 @@ class HomeSlidersTest extends TestCase
     {
         $this->benefit(['title' => 'Free Shipping', 'subtitle' => 'Free Shipping on Orders Above ₹{free_shipping_threshold}']);
 
-        $this->get('/')->assertOk()->assertSee('Free Shipping on Orders Above ₹399');
+        $this->get('/')->assertOk()->assertSee('Free Shipping on Orders Above ₹499'); // the default until an admin saves a value
 
-        Setting::setMany('storefront', ['free_shipping_threshold' => '499']);
+        Setting::setMany('storefront', ['free_shipping_threshold' => '650']);
         Setting::forget('storefront');
 
-        $this->get('/')->assertOk()->assertSee('Free Shipping on Orders Above ₹499')->assertDontSee('Above ₹399');
+        $this->get('/')->assertOk()->assertSee('Free Shipping on Orders Above ₹650')->assertDontSee('Above ₹499');
     }
 
     public function test_empty_sections_render_nothing_instead_of_a_broken_slider(): void
@@ -310,7 +311,7 @@ class HomeSlidersTest extends TestCase
 
         $tall = UploadedFile::fake()->image('tall.png', 400, 800)->store('home-banners', 'public');
         HomeBanner::query()->update(['image' => $tall]);
-        \Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
 
         $this->get('/')->assertOk()->assertSee('--hero-ratio: 1.4;', false)->assertSee('--hero-ratio-m: 0.75;', false);
     }

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\Payment\RazorpayConfig;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Payment extends Model
@@ -36,6 +38,24 @@ class Payment extends Model
         'submitted_at' => 'datetime',
         'rejected_at' => 'datetime',
     ];
+
+    /** Made in Razorpay Test Mode (payments from before modes were recorded used the .env key): no real money moved. */
+    public function isTestMode(): bool
+    {
+        return $this->payment_method === 'razorpay'
+            && ($this->gateway_mode ?? ($this->gateway_order_id ? app(RazorpayConfig::class)->legacyMode() : null)) === 'test';
+    }
+
+    /** The same rule as isTestMode(), for queries. */
+    public function scopeTestMode(Builder $query): Builder
+    {
+        $legacyIsTest = app(RazorpayConfig::class)->legacyMode() === 'test';
+
+        return $query->where('payments.payment_method', 'razorpay')->where(fn (Builder $q) => $q
+            ->where('payments.gateway_mode', 'test')
+            ->when($legacyIsTest, fn (Builder $q) => $q->orWhere(fn (Builder $q) => $q
+                ->whereNull('payments.gateway_mode')->whereNotNull('payments.gateway_order_id'))));
+    }
 
     public function order()
     {

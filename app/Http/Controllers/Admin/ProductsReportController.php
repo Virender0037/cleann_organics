@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\HandlesReportFilters;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Services\CsvExporter;
@@ -91,7 +92,7 @@ class ProductsReportController extends Controller
 
         $query = OrderItem::query()
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
-            ->where('orders.payment_status', 'paid')
+            ->whereIn('orders.id', Order::revenue()->select('orders.id'))
             ->when($from, fn ($q) => $q->where('orders.created_at', '>=', $from))
             ->when($to, fn ($q) => $q->where('orders.created_at', '<=', $to))
             ->when($request->filled('search'), fn ($q) => $q->where('order_items.product_name', 'like', '%'.$request->string('search').'%'))

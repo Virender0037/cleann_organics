@@ -79,7 +79,7 @@ class StorefrontContentTest extends TestCase
         HomeBanner::create(['section' => 'benefit', 'title' => 'Free Shipping', 'subtitle' => 'Free Shipping on Orders Above ₹{free_shipping_threshold}', 'icon' => 'truck', 'link_type' => 'none', 'status' => 'active']);
 
         $this->get('/about-us')->assertOk()
-            ->assertSee('home-benefits', false)->assertSee('Free Shipping on Orders Above ₹399')
+            ->assertSee('home-benefits', false)->assertSee('Free Shipping on Orders Above ₹499')
             ->assertDontSee('100% Organic Food')->assertDontSee('Sucure');
     }
 

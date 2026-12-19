@@ -94,7 +94,7 @@
                     <td>₹{{ number_format((float) $order->grand_total, 2) }}</td>
 
                     <td>
-                        <x-admin.status-badge :status="$order->payment_status" />
+                        <x-admin.status-badge :status="$order->payment_status" /> <x-admin.test-payment-badge :payment="$order->payment" />
                         <br>
                         <small class="text-muted">{{ strtoupper($order->payment_method) }}</small>
                     </td>

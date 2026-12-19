@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Services\Storefront\StorefrontSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * One generic storefront banner item. `section` picks where it shows: 'hero'
@@ -45,7 +48,7 @@ class HomeBanner extends Model
     ];
 
     /** Subtitle placeholder replaced with the live free-shipping threshold. */
-    public const THRESHOLD_TOKEN = '{free_shipping_threshold}';
+    public const THRESHOLD_TOKEN = StorefrontSettings::THRESHOLD_TOKEN;
 
     public const TEXT_POSITIONS = ['left', 'right'];
 
@@ -91,7 +94,7 @@ class HomeBanner extends Model
 
     /**
      * Subtitle with the {free_shipping_threshold} token resolved, so a
-     * "Free Shipping on Orders Above ₹399" card always follows the real
+     * "Free Shipping on Orders Above ₹499" card always follows the real
      * Storefront & Offers setting instead of a number typed into the text.
      */
     public function renderedSubtitle(string $formattedThreshold): ?string
@@ -115,8 +118,8 @@ class HomeBanner extends Model
             return null;
         }
 
-        return \Illuminate\Support\Facades\Cache::rememberForever('home-banner-ratio.'.md5($path.'|'.$this->updated_at?->timestamp), function () use ($path) {
-            $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        return Cache::rememberForever('home-banner-ratio.'.md5($path.'|'.$this->updated_at?->timestamp), function () use ($path) {
+            $disk = Storage::disk('public');
 
             if (! $disk->exists($path)) {
                 return null;

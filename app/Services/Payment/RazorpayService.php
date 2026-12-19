@@ -2,6 +2,7 @@
 
 namespace App\Services\Payment;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -28,6 +29,12 @@ class RazorpayService
     public function isConfigured(): bool
     {
         return $this->config->isEnabled();
+    }
+
+    /** Whether this shopper may start a Razorpay payment in $mode (default: current) — see RazorpayConfig::isOfferedTo(). */
+    public function isOfferedTo(?User $user, ?string $mode = null): bool
+    {
+        return $this->config->isOfferedTo($user, $mode);
     }
 
     /** Whether payments created in $mode can still be verified/reconciled (credentials for that mode exist). */

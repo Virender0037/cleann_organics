@@ -102,7 +102,7 @@
                     </td>
 
                     <td>
-                        <x-admin.status-badge :status="$payment->status" />
+                        <x-admin.status-badge :status="$payment->status" /> <x-admin.test-payment-badge :payment="$payment" />
                     </td>
 
                     <td>

@@ -18,8 +18,8 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Free shipping threshold (₹) *</label>
-                        <input type="number" step="0.01" min="0" name="free_shipping_threshold" class="form-control @error('free_shipping_threshold') is-invalid @enderror" value="{{ old('free_shipping_threshold', $settings['free_shipping_threshold'] ?? '399') }}" required>
-                        <div class="form-text">Applies to merchandise value after coupon discount, before shipping. Prices already include tax.</div>
+                        <input type="number" step="0.01" min="0" name="free_shipping_threshold" class="form-control @error('free_shipping_threshold') is-invalid @enderror" value="{{ old('free_shipping_threshold', $settings['free_shipping_threshold'] ?? \App\Services\Storefront\StorefrontSettings::DEFAULT_FREE_SHIPPING_THRESHOLD) }}" required>
+                        <div class="form-text">An order of exactly this amount ships free. Applies to merchandise value after coupon discount, before shipping. Prices already include tax. FAQ answers and CMS pages can show this amount with <code>{free_shipping_threshold}</code>.</div>
                         @error('free_shipping_threshold') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                     <div class="col-md-6 mb-3">

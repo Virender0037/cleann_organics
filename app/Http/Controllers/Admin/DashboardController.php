@@ -14,7 +14,7 @@ class DashboardController extends Controller
     public function index(): View
     {
         $stats = [
-            'total_revenue' => Order::where('payment_status', 'paid')->sum('grand_total'),
+            'total_revenue' => Order::revenue()->sum('grand_total'),
             'total_orders' => Order::count(),
             'pending_orders' => Order::where('order_status', 'pending')->count(),
             'total_customers' => User::where('role', 'customer')->count(),

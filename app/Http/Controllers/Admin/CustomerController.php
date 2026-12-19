@@ -10,6 +10,7 @@ use App\Services\CsvExporter;
 use App\Services\Customers\AccountDeletionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -20,7 +21,7 @@ class CustomerController extends Controller
     {
         $customers = User::where('role', 'customer')
             ->withCount('orders')
-            ->withSum(['orders as total_spent' => fn ($query) => $query->where('payment_status', 'paid')], 'grand_total')
+            ->withSum(['orders as total_spent' => fn ($query) => $query->revenue()], 'grand_total')
             ->addSelect(['last_order_at' => Order::select('created_at')
                 ->whereColumn('user_id', 'users.id')
                 ->latest()
@@ -46,7 +47,7 @@ class CustomerController extends Controller
     {
         $customers = User::where('role', 'customer')
             ->withCount('orders')
-            ->withSum(['orders as total_spent' => fn ($query) => $query->where('payment_status', 'paid')], 'grand_total')
+            ->withSum(['orders as total_spent' => fn ($query) => $query->revenue()], 'grand_total')
             ->addSelect(['last_order_at' => Order::select('created_at')
                 ->whereColumn('user_id', 'users.id')
                 ->latest()
@@ -73,7 +74,7 @@ class CustomerController extends Controller
             $customer->phone,
             $customer->orders_count,
             $customer->total_spent,
-            $customer->last_order_at ? \Illuminate\Support\Carbon::parse($customer->last_order_at)->format('d M Y') : null,
+            $customer->last_order_at ? Carbon::parse($customer->last_order_at)->format('d M Y') : null,
             $customer->status,
         ]);
 
@@ -126,7 +127,7 @@ class CustomerController extends Controller
     {
         return User::where('role', 'customer')
             ->withCount('orders')
-            ->withSum(['orders as total_spent' => fn ($query) => $query->where('payment_status', 'paid')], 'grand_total')
+            ->withSum(['orders as total_spent' => fn ($query) => $query->revenue()], 'grand_total')
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->string('search');
                 $query->where(function ($query) use ($search) {
@@ -140,7 +141,7 @@ class CustomerController extends Controller
     public function show(User $customer): View
     {
         $customer->loadCount('orders');
-        $customer->loadSum(['orders as total_spent' => fn ($query) => $query->where('payment_status', 'paid')], 'grand_total');
+        $customer->loadSum(['orders as total_spent' => fn ($query) => $query->revenue()], 'grand_total');
         $customer->load([
             'orders' => fn ($query) => $query->latest(),
             'wishlists.product.category',

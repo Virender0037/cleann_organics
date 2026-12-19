@@ -35,7 +35,7 @@ class FaqTopicSeeder extends Seeder
      */
     private function faqs(): array
     {
-        $freeShipping = number_format(StorefrontSettings::DEFAULT_FREE_SHIPPING_THRESHOLD, 0);
+        $freeShipping = StorefrontSettings::THRESHOLD_TOKEN; // filled in with the live setting when the FAQ is shown
 
         return [
             // Products & Ingredients
@@ -122,7 +122,6 @@ class FaqTopicSeeder extends Seeder
             ],
             [
                 'question' => 'Do you offer free shipping?',
-                // Same threshold as the storefront default (Admin → Settings → Storefront & Offers).
                 'answer' => 'Yes! Enjoy FREE shipping on all orders of ₹'.$freeShipping.' and above. For orders below ₹'.$freeShipping.', a nominal shipping charge will be applied at checkout. We recommend adding a few more items to your cart to unlock free delivery and save on shipping costs!',
                 'topic' => 'Shipping & Delivery',
                 'sort_order' => 12,

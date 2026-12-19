@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Auth\Google\GoogleSignInConfig;
 use App\Support\MailDelivery;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -134,5 +135,24 @@ class MailRecoveryTest extends TestCase
         $this->actingAsAdmin(User::factory()->create(['role' => 'superadmin', 'status' => 'active'])->fresh());
 
         $this->get('/admin/settings/email')->assertOk()->assertSee('not used to send email yet')->assertDontSee('Send Test Email');
+    }
+
+    public function test_live_site_without_a_mail_server_does_not_claim_a_reset_email_was_sent(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        config(['mail.default' => 'log']);
+        $this->withoutMiddleware(ValidateCsrfToken::class); // only skipped by itself in the testing environment
+        $this->app['env'] = 'production';
+
+        $known = $this->from('/forgot-password')->post('/forgot-password', ['email' => $user->email]);
+        $known->assertSessionHasErrors('email')->assertSessionMissing('status');
+        $message = session('errors')->first('email');
+        $this->from('/forgot-password')->post('/forgot-password', ['email' => 'nobody@cleann.test'])->assertSessionHasErrors(['email' => $message]);
+        Notification::assertNothingSent();
+
+        $this->smtp();
+        $this->from('/forgot-password')->post('/forgot-password', ['email' => $user->email])->assertSessionHas('status');
+        Notification::assertSentTo($user, ResetPassword::class);
     }
 }

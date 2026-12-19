@@ -60,10 +60,12 @@ class CheckoutController extends Controller
             'offers' => $this->settings->offers($this->checkout->eligibleAmount()),
             'appliedCoupon' => $this->checkout->appliedCoupon(),
             'discountAmount' => $this->checkout->discountAmount(),
-            'shippingAmount' => $selectedAddress ? $this->checkout->shippingAmount($selectedAddress) : 0.0,
+            'shippingAmount' => $selectedAddress
+                ? $this->checkout->shippingAmount($selectedAddress)
+                : $this->checkout->estimatedShippingAmount(), // no address yet: the same estimate as the cart, never "Free" by default
             'grandTotal' => $selectedAddress ? $this->checkout->grandTotal($selectedAddress) : null,
             // Pre-select "Pay Online" only when Razorpay keys are present; otherwise COD stays the default choice.
-            'onlinePaymentReady' => $this->razorpay->isConfigured(),
+            'onlinePaymentReady' => $this->razorpay->isOfferedTo(Auth::user()),
         ]);
     }
 

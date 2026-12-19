@@ -129,11 +129,11 @@ class SalesReportController extends Controller
         );
     }
 
-    /** Base: all orders in the range, optionally narrowed by payment method. */
+    /** Base: all genuine orders (never Razorpay Test Mode) in the range, optionally narrowed by payment method. */
     private function baseOrdersInRange(?Carbon $from, ?Carbon $to, ?string $method): Builder
     {
         return $this->applyDateRange(
-            Order::query()->when($method, fn ($q) => $q->where('payment_method', $method)),
+            Order::query()->genuine()->when($method, fn ($q) => $q->where('payment_method', $method)),
             $from,
             $to,
         );

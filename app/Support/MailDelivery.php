@@ -8,13 +8,21 @@ namespace App\Support;
  */
 final class MailDelivery
 {
+    /** True when every message is thrown away (MAIL_MAILER=log or array): nothing sent can ever arrive. */
+    public static function discardsMessages(): bool
+    {
+        $transport = (string) config('mail.mailers.'.config('mail.default').'.transport');
+
+        return in_array($transport, ['', 'log', 'array'], true);
+    }
+
     /** Why customers can't receive email, or null when nothing obvious is wrong. Never contains a credential. */
     public static function problem(): ?string
     {
         $mailer = (string) config('mail.default');
         $transport = (string) config("mail.mailers.{$mailer}.transport");
 
-        if ($transport === '' || in_array($transport, ['log', 'array'], true)) {
+        if (self::discardsMessages()) {
             return "MAIL_MAILER is \"{$mailer}\": messages are not delivered to anyone.";
         }
 

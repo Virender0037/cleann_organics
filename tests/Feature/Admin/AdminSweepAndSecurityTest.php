@@ -122,4 +122,19 @@ class AdminSweepAndSecurityTest extends TestCase
 
         $this->actingAs(User::factory()->create())->get('/orders/999999')->assertNotFound();
     }
+
+    /**
+     * The purchased template shipped its vendor's Google Analytics, WiserNotify and Microsoft Clarity (session
+     * recording) tags. On admin pages they could send customers' names, addresses and orders to a third party.
+     */
+    public function test_admin_pages_load_no_third_party_trackers(): void
+    {
+        $html = $this->actingAs(User::factory()->create(['role' => 'superadmin']))->get('/admin/dashboard')->assertOk()->getContent()
+            .$this->get('/admin/login')->getContent();
+
+        foreach (['clarity', 'googletagmanager', 'gtag', 'wisernotify'] as $tracker) {
+            $this->assertStringNotContainsStringIgnoringCase($tracker, $html);
+        }
+        $this->assertDoesNotMatchRegularExpression('/<script[^>]+src="https?:\/\/(?!127\.0\.0\.1|localhost)/', $html);
+    }
 }

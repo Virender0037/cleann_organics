@@ -54,22 +54,42 @@ class RazorpayPaymentService
         /** @var Payment $payment */
         $payment = $order->payment()->firstOrFail();
 
-        if ($payment->gateway_order_id) {
+        if ($payment->gateway_order_id && $this->modeForNextAttempt($payment) === $this->modeOf($payment)) {
             return $payment;
         }
+
+        $previousGatewayOrderId = $payment->gateway_order_id;
 
         $gatewayOrder = $this->razorpay->createOrder(
             receipt: $order->order_number,
             amountInPaise: $this->expectedAmountInPaise($payment),
         );
 
-        $payment->update([
-            'gateway_order_id' => $gatewayOrder['id'],
-            'gateway_mode' => $gatewayOrder['_mode'] ?? $this->razorpay->mode(),
-            'gateway_key_id' => $gatewayOrder['_key_id'] ?? null,
-        ]);
+        // Written only if no other tab got here first (and nothing was paid meanwhile): overwriting its Razorpay order
+        // id would leave that tab paying against an order we no longer recognise.
+        Payment::query()
+            ->whereKey($payment->getKey())
+            ->where('status', '!=', 'paid')
+            ->where('gateway_order_id', $previousGatewayOrderId) // null → "is null"
+            ->update([
+                'gateway_order_id' => $gatewayOrder['id'],
+                'gateway_mode' => $gatewayOrder['_mode'] ?? $this->razorpay->mode(),
+                'gateway_key_id' => $gatewayOrder['_key_id'] ?? null,
+            ]);
 
         return $payment->fresh();
+    }
+
+    /**
+     * The mode the customer's next attempt at this payment is made in: the mode it was started in, except that an
+     * unpaid Test Mode payment moves to Live Mode once the shop is live. Otherwise a customer returning to an old
+     * order would be shown a test checkout, "pay" nothing, and be left with an order that can never ship.
+     */
+    public function modeForNextAttempt(Payment $payment): string
+    {
+        $current = $this->razorpay->mode();
+
+        return $payment->gateway_order_id && $current !== 'live' ? $this->modeOf($payment) : $current;
     }
 
     /**

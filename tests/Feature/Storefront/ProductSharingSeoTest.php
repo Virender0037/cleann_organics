@@ -5,6 +5,7 @@ namespace Tests\Feature\Storefront;
 use App\Models\Blog;
 use App\Models\BlogCategory;
 use App\Models\Category;
+use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductReview;
 use App\Models\ProductVariant;
@@ -329,5 +330,18 @@ class ProductSharingSeoTest extends TestCase
         $this->assertStringContainsString('Sitemap: https://cleannorganics.com/sitemap.xml', $robots);
         $this->assertStringContainsString('Disallow: /admin/', $robots);
         $this->assertDoesNotMatchRegularExpression('#^Disallow: /\s*$#m', $robots);
+    }
+
+    /** Live finding: the sitemap listed /page/privacy-policy and six others, which only redirect. */
+    public function test_sitemap_lists_the_final_address_of_cms_pages(): void
+    {
+        Page::create(['title' => 'Privacy', 'slug' => 'privacy-policy', 'content' => 'x', 'status' => 'active']);
+        Page::create(['title' => 'Careers', 'slug' => 'careers', 'content' => 'x', 'status' => 'active']);
+
+        $xml = $this->get('/sitemap.xml')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<loc>'.url('/privacy-policy').'</loc>', $xml);
+        $this->assertStringNotContainsString('/page/privacy-policy', $xml);
+        $this->assertStringContainsString('<loc>'.url('/page/careers').'</loc>', $xml);
     }
 }

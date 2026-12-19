@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Services\Payment\RazorpayConfig;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Order extends Model
@@ -99,6 +99,18 @@ class Order extends Model
         return $this->hasOne(Payment::class);
     }
 
+    /** Everything except orders paid (or being paid) in Razorpay Test Mode. Every money total must use this. */
+    public function scopeGenuine(Builder $query): Builder
+    {
+        return $query->whereDoesntHave('payment', fn (Builder $payment) => $payment->testMode());
+    }
+
+    /** Orders whose money was really received. */
+    public function scopeRevenue(Builder $query): Builder
+    {
+        return $query->where('orders.payment_status', 'paid')->genuine();
+    }
+
     public function shipments()
     {
         return $this->hasMany(Shipment::class)->latest('id');
@@ -149,13 +161,7 @@ class Order extends Model
      */
     public function isRazorpayTestPayment(): bool
     {
-        $payment = $this->payment_method === 'razorpay' ? $this->payment : null;
-
-        if (! $payment) {
-            return false;
-        }
-
-        return ($payment->gateway_mode ?? ($payment->gateway_order_id ? app(RazorpayConfig::class)->legacyMode() : null)) === 'test';
+        return $this->payment_method === 'razorpay' && (bool) $this->payment?->isTestMode();
     }
 
     public function returns()

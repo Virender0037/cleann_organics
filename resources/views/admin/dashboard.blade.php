@@ -8,7 +8,7 @@
             <div class="col-md-3">
                 <a href="{{ route('admin.sales.orders.index', ['payment_status' => 'paid']) }}" class="card text-decoration-none text-reset admin-stat-link">
                     <div class="card-body">
-                        <p class="text-muted mb-1">Total Revenue</p>
+                        <p class="text-muted mb-1" title="Paid orders. Razorpay Test Mode payments are not counted.">Total Revenue</p>
                         <h4 class="mb-0">₹{{ number_format((float) $stats['total_revenue'], 2) }}</h4>
                     </div>
                 </a>

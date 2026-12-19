@@ -53,6 +53,8 @@ return [
         'key' => env('RAZORPAY_KEY_ID'),
         'secret' => env('RAZORPAY_KEY_SECRET'),
         'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
+        // Comma-separated customer emails that may use Test Mode on the live site. Empty = nobody (recommended).
+        'test_customers' => env('RAZORPAY_TEST_CUSTOMERS', ''),
     ],
 
 ];

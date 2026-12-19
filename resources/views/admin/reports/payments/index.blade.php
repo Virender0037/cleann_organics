@@ -47,6 +47,8 @@
         </div></div></div>
     </div>
 
+    <p class="text-muted small">Razorpay Test Mode payments are listed below but never counted in these totals: no real money moved.</p>
+
     <x-admin.table-card title="Payment Transactions">
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.reports.payments.index') }}">
@@ -112,7 +114,7 @@
                 </td>
                 <td>{{ ucwords(str_replace('_', ' ', (string) $payment->payment_method)) }}</td>
                 <td class="text-end">₹{{ number_format((float) $payment->amount, 2) }}</td>
-                <td><x-admin.status-badge :status="$payment->status" /></td>
+                <td><x-admin.status-badge :status="$payment->status" /> <x-admin.test-payment-badge :payment="$payment" /></td>
                 <td>{{ $payment->paid_at?->format('d M Y H:i') ?? '—' }}</td>
                 <td>{{ $payment->created_at->format('d M Y') }}</td>
             </tr>
