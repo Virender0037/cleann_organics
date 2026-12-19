@@ -31,7 +31,13 @@ class CartService
 {
     private const SESSION_KEY = 'cart';
 
-    public function __construct(private readonly Request $request) {}
+    /** Set once this request has looked for a saved guest cart (GuestCartRecovery), so it is read at most once. */
+    private const RESTORE_CHECKED_ATTRIBUTE = 'guest_cart_restore_checked';
+
+    public function __construct(
+        private readonly Request $request,
+        private readonly GuestCartRecovery $recovery,
+    ) {}
 
     public function isGuest(): bool
     {
@@ -250,6 +256,7 @@ class CartService
     {
         if ($this->isGuest()) {
             $this->request->session()->forget(self::SESSION_KEY);
+            $this->recovery->forget();
 
             return;
         }
@@ -308,6 +315,7 @@ class CartService
 
         $this->recalculateAuthCartTotals($cart);
         $this->request->session()->forget(self::SESSION_KEY);
+        $this->recovery->forget(); // the guest cart now lives in the customer's cart
     }
 
     // ------------------------------------------------------------------
@@ -345,6 +353,18 @@ class CartService
 
     private function guestCartRaw(): array
     {
+        // A new session (the old one expired) has no cart yet: bring back this browser's saved guest cart. Only
+        // ids and quantities come back; every line is rebuilt and re-validated from the database below.
+        if (! $this->request->session()->has(self::SESSION_KEY)
+            && ! $this->request->attributes->get(self::RESTORE_CHECKED_ATTRIBUTE)) {
+            $this->request->attributes->set(self::RESTORE_CHECKED_ATTRIBUTE, true);
+            $restored = $this->recovery->restore();
+
+            if ($restored !== []) {
+                $this->request->session()->put(self::SESSION_KEY, $restored);
+            }
+        }
+
         $raw = $this->request->session()->get(self::SESSION_KEY, []);
 
         // Defensive: only ever trust an array of int quantities keyed by
@@ -361,13 +381,20 @@ class CartService
 
     private function saveGuestCartRaw(array $data): void
     {
+        // Unchanged (the usual case: every page view re-checks the cart): no session or database write.
+        if ($data == $this->guestCartRaw()) {
+            return;
+        }
+
         if (empty($data)) {
             $this->request->session()->forget(self::SESSION_KEY);
+            $this->recovery->forget();
 
             return;
         }
 
         $this->request->session()->put(self::SESSION_KEY, $data);
+        $this->recovery->save($data);
     }
 
     private function guestLines(): Collection
