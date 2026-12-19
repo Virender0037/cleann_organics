@@ -462,6 +462,7 @@
               Already have account ? <a href="{{ route('sign-in') }}">Login</a>
             </div>
           </form>
+          <x-frontend.google-button label="Sign up with Google" />
         </div>
       </div>
     </section>

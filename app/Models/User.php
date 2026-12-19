@@ -36,7 +36,24 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'has_password' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // A customer who registered with Google and now gets a password, by any route (reset link, account page).
+        static::updating(function (User $user) {
+            if ($user->getOriginal('has_password') === false && $user->isDirty('password')) {
+                $user->has_password = true;
+            }
+        });
+    }
+
+    /** False only for customers who registered with Google and never chose a password. */
+    public function hasPassword(): bool
+    {
+        return $this->has_password !== false;
     }
 
     public function addresses()

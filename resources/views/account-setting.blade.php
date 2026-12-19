@@ -36,6 +36,8 @@
 
               @include('profile.partials.update-password-form')
 
+              @include('profile.partials.google-account')
+
               <!-- My Addresses (Phase I — CRUD unchanged, surfaced here for Phase J) -->
               <div class="dashboard__content-card" id="addresses">
                 <div class="dashboard__content-card-header">

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Services\Auth\Google\GoogleSignInConfig;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -56,6 +57,19 @@ class CanonicalHostTest extends TestCase
         config(['app.canonical_host' => null]);
 
         $this->get('https://www.cleannorganics.com/up')->assertOk();
+    }
+
+    public function test_google_callback_and_sign_in_keep_one_session_on_the_canonical_host(): void
+    {
+        // Starting on www moves to the canonical host before any session or state exists ...
+        $this->get('https://www.cleannorganics.com/auth/google/redirect')
+            ->assertStatus(301)->assertHeader('Location', 'https://cleannorganics.com/auth/google/redirect');
+
+        // ... and a callback that arrives on www keeps its code and state, byte for byte.
+        $this->get('https://www.cleannorganics.com/auth/google/callback?state=a%2Bb&code=4%2F0AbC')
+            ->assertStatus(301)->assertHeader('Location', 'https://cleannorganics.com/auth/google/callback?state=a%2Bb&code=4%2F0AbC');
+
+        $this->assertSame('https://cleannorganics.com/auth/google/callback', app(GoogleSignInConfig::class)->callbackUrl());
     }
 
     public function test_encoded_product_urls_survive_and_the_target_does_not_redirect_again(): void

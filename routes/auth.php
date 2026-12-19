@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -42,7 +43,26 @@ Route::middleware('guest')->group(function () {
         ->name('password.store');
 });
 
+// Customer Google Sign-In. The callback has no guest/auth middleware: the same registered URL also finishes
+// "connect", "confirm" and the admin's configuration check; GoogleAuthController decides from the session.
+Route::middleware('no-store')->prefix('auth/google')->name('google.')->controller(GoogleAuthController::class)->group(function () {
+    Route::get('callback', 'callback')->middleware('throttle:google-sign-in')->name('callback');
+    Route::get('test-access', 'testAccess')->middleware('signed:relative')->name('test-access');
+
+    Route::middleware('guest')->group(function () {
+        Route::get('redirect', 'redirect')->middleware('throttle:google-sign-in')->name('redirect');
+        Route::get('link', 'showLink')->name('link');
+        Route::post('link', 'link')->middleware('throttle:20,1')->name('link.store');
+    });
+});
+
 Route::middleware('auth')->group(function () {
+    Route::prefix('account/google')->name('account.google.')->controller(GoogleAuthController::class)->middleware('throttle:10,1')->group(function () {
+        Route::post('connect', 'connect')->name('connect');
+        Route::post('confirm', 'confirm')->name('confirm');
+        Route::delete('/', 'disconnect')->name('disconnect');
+    });
+
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');
 

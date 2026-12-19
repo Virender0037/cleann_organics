@@ -538,6 +538,15 @@
                 </li>
 
                 <li class="pc-item">
+                    <a class="pc-link" href="{{ route('admin.settings.authentication.google') }}">
+                        <span class="pc-micon">
+                            <i class="ph ph-sign-in"></i>
+                        </span>
+                        Google Sign-In
+                    </a>
+                </li>
+
+                <li class="pc-item">
                     <a class="pc-link" href="{{ route('admin.settings.storefront.index') }}">
                         <span class="pc-micon">
                             <i class="ph ph-storefront"></i>

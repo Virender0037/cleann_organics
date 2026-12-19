@@ -107,4 +107,24 @@ final class GuardSession
 
         return $url;
     }
+
+    /**
+     * The page a customer was on before signing in, only when it is a storefront page of this site: never another
+     * host, the admin panel or a sign-in page. Null = use the default page.
+     */
+    public static function safeStorefrontUrl(Request $request, mixed $url): ?string
+    {
+        if (! is_string($url) || $url === '' || preg_match('/[\\\\\x00-\x20]/', $url)) {
+            return null;
+        }
+
+        $parts = parse_url($url);
+
+        if ($parts === false || ! in_array($parts['scheme'] ?? '', ['http', 'https'], true)
+            || ($parts['host'] ?? null) !== $request->getHost()) {
+            return null;
+        }
+
+        return preg_match('#/(sign-in|create-account|login|register|logout|admin|auth)(/|$)#', $parts['path'] ?? '/') ? null : $url;
+    }
 }

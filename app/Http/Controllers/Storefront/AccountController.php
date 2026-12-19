@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Services\Auth\Google\GoogleAccountService;
+use App\Services\Auth\Google\GoogleSignInConfig;
+use App\Support\Auth\GoogleConfirmation;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -53,11 +56,14 @@ class AccountController extends Controller
         ]);
     }
 
-    public function settings(Request $request): View
+    public function settings(Request $request, GoogleSignInConfig $google, GoogleAccountService $googleAccounts): View
     {
         return view('account-setting', [
             'user' => $request->user(),
             'addresses' => $request->user()->addresses()->latest()->get(),
+            'googleOffered' => $google->isOfferedTo($request) && $request->user()->role === 'customer',
+            'googleLinked' => $googleAccounts->identityOf($request->user()) !== null,
+            'googleConfirmed' => GoogleConfirmation::isRecent($request),
         ]);
     }
 }

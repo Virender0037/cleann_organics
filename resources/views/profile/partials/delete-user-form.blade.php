@@ -7,6 +7,9 @@
             {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.') }}
         </p>
 
+        @if (! $user->hasPassword() && ! $googleConfirmed)
+            @include('profile.partials.google-confirm')
+        @else
         {{-- Native <details> replaces the Breeze Alpine modal: same
              confirm-before-submit step with no JavaScript dependency. Opens
              automatically when the userDeletion bag has errors, mirroring the
@@ -22,9 +25,11 @@
 
                 <div class="contact-form__content">
                     <p class="font-body--md-400" style="color:#666666;">
-                        {{ __('Are you sure you want to delete your account? Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
+                        {{ __('Are you sure you want to delete your account? Once your account is deleted, all of its resources and data will be permanently deleted.') }}
+                        @if ($user->hasPassword()) {{ __('Please enter your password to confirm you would like to permanently delete your account.') }} @endif
                     </p>
 
+                    @if ($user->hasPassword())
                     <div class="contact-form-input">
                         <label for="delete_account_password">{{ __('Password') }}</label>
                         <input
@@ -38,6 +43,7 @@
                             <span style="color:#EA4B48;font-size:12px;">{{ $message }}</span>
                         @endforeach
                     </div>
+                    @endif
 
                     <div class="contact-form-btn">
                         <button class="button button--md" type="submit" style="background-color:#EA4B48;">
@@ -47,5 +53,6 @@
                 </div>
             </form>
         </details>
+        @endif
     </div>
 </div>

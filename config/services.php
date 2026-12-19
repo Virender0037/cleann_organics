@@ -35,7 +35,11 @@ return [
         ],
     ],
 
+    // Customer Google Sign-In. Used only until an admin saves Settings → Authentication → Google Sign-In (see
+    // GoogleSignInConfig). `redirect` always applies; leave it empty to derive it from the canonical host.
     'google' => [
+        'enabled' => (bool) env('GOOGLE_SIGN_IN_ENABLED', false),
+        'allow_registration' => (bool) env('GOOGLE_ALLOW_REGISTRATION', true),
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI'),

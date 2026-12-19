@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\CustomerWishlistController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\GoogleSignInController;
 use App\Http\Controllers\Admin\HomeBannerController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\InventoryReportController;
@@ -642,6 +643,18 @@ Route::prefix('admin')
             Route::post('/disable', 'disable')->name('razorpay.disable');
             Route::post('/mode', 'switchMode')->name('razorpay.mode');
             Route::post('/test', 'testConnection')->middleware('throttle:10,1')->name('razorpay.test');
+        });
+        // Settings → Authentication → Google Sign-In (customers only; credentials, on/off, registration, access, check).
+        Route::prefix('settings/authentication/google')->name('settings.authentication.')->controller(GoogleSignInController::class)->group(function () {
+            Route::get('/', 'show')->name('google');
+            Route::middleware('throttle:20,1')->group(function () {
+                Route::put('/', 'update')->name('google.update');
+                Route::post('/enable', 'enable')->name('google.enable');
+                Route::post('/disable', 'disable')->name('google.disable');
+                Route::post('/registration', 'registration')->name('google.registration');
+                Route::post('/access', 'access')->name('google.access');
+                Route::post('/verify', 'verify')->name('google.verify');
+            });
         });
         Route::prefix('profile')->name('profile.')->controller(AdminProfileController::class)->group(function () {
             Route::get('/', 'edit')->name('edit');

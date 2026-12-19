@@ -6,12 +6,15 @@ use App\Listeners\MergeGuestCartOnLogin;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Setting;
+use App\Services\Auth\Google\GoogleAccountService;
+use App\Services\Auth\Google\GoogleSignInConfig;
 use App\Services\Payment\RazorpayConfig;
 use App\Services\Storefront\CartService;
 use App\Services\Storefront\StorefrontSettings;
 use App\Services\Storefront\VoucherService;
 use App\Services\Storefront\WishlistService;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -37,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(StorefrontSettings::class);
         // One read of the Razorpay settings row per request (reset between requests and queue jobs).
         $this->app->scoped(RazorpayConfig::class);
+        $this->app->scoped(GoogleSignInConfig::class); // same, for the Google Sign-In settings row
     }
 
     /**
@@ -54,6 +58,12 @@ class AppServiceProvider extends ServiceProvider
                 ? Limit::perMinute(120)->by('search:'.$request->ip())
                 : Limit::none();
         });
+
+        // Google Sign-In start and callback. One sign-in uses one of each, so 30/min per IP leaves room for shared
+        // (carrier-NAT) addresses while stopping scripted floods.
+        RateLimiter::for('google-sign-in', fn (Request $request) => Limit::perMinute(30)
+            ->by('google:'.$request->route()?->getName().':'.$request->ip())
+            ->response(fn () => redirect()->route('sign-in')->with('error', 'Too many Google sign-in attempts. Please wait a minute and try again.')));
 
         // Shared once per request (not per include) across the storefront's
         // header/footer, which both render on every page — cached across
@@ -97,6 +107,11 @@ class AppServiceProvider extends ServiceProvider
         // so this single listener covers Phase G section 5 without any
         // change to Breeze's own controllers.
         Event::listen(Login::class, MergeGuestCartOnLogin::class);
+
+        // A reset by email is how the owner of an address takes back an account someone else registered with it. That
+        // person may have connected their own Google account, so the reset drops the link too; the owner can connect
+        // theirs again with the new password.
+        Event::listen(PasswordReset::class, fn (PasswordReset $event) => app(GoogleAccountService::class)->unlink($event->user));
 
         // Header wishlist count (Phase H) — 0 for guests, one COUNT query
         // for an authenticated customer, shared via the singleton above so

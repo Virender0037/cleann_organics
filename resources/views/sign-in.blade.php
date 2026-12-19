@@ -247,6 +247,12 @@
               Don't have account ? <a href="{{ route('create-account') }}">Register</a>
             </div>
           </form>
+          <x-frontend.google-button label="Sign in with Google" />
+          @if (app(\App\Services\Auth\Google\GoogleSignInConfig::class)->needsRecoveryHint())
+            <p class="font-body--md-400" style="color:#666666;text-align:center;margin-top:24px;">
+              Did you sign up with Google? That option is switched off at the moment. <a href="{{ route('password.request') }}">Set a password by email</a> to get into your account.
+            </p>
+          @endif
         </div>
       </div>
     </section>
