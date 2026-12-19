@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureUserIsSuperAdmin;
 use App\Http\Middleware\PreventAdminResponseCaching;
+use App\Http\Middleware\RedirectToCanonicalHost;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'superadmin' => EnsureUserIsSuperAdmin::class,
             'no-admin-cache' => PreventAdminResponseCaching::class,
         ]);
+
+        // www.<canonical host> → https://<canonical host> before anything else (no session is started for it).
+        $middleware->prepend(RedirectToCanonicalHost::class);
 
         // Admin routes redirect to the admin login, not the storefront's
         // sign-in page; everything else keeps the existing behavior.

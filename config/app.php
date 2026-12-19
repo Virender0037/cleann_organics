@@ -54,6 +54,10 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // The site's one public host (no "www."). When set, GET/HEAD requests for www.<host> are sent there with a 301
+    // (RedirectToCanonicalHost); POSTs such as the Razorpay webhook are never redirected. Empty = disabled (local dev).
+    'canonical_host' => env('APP_CANONICAL_HOST') ?: null,
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
