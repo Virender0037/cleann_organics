@@ -1,6 +1,7 @@
 <x-admin-layout title="Product Variants">
-<main class="pc-container-edit">
+<main id="ap-main" class="pc-container-edit">
 
+    <x-admin.breadcrumb :items="[['label' => 'Catalog'], ['label' => 'Variants']]" />
     <x-admin.page-header title="Product Variants" subtitle="Manage product variant pricing, stock and images">
         <x-slot:actions>
             <a href="{{ route('admin.catalog.variants.import') }}" class="btn btn-light-primary me-2">
@@ -20,7 +21,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Catalog'], ['label' => 'Variants']]" />
 
     @include('admin.partials.alerts')
 
@@ -28,7 +28,7 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.catalog.variants.index') }}">
                 <div class="col-md-4">
-                    <input type="text"
+                    <input aria-label="Search variant" type="text"
                            name="search"
                            class="form-control"
                            value="{{ request('search') }}"
@@ -37,7 +37,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <select name="product_id" class="form-select" onchange="this.form.submit()">
+                    <select name="product_id" class="form-select" onchange="this.form.submit()" aria-label="Filter by Product">
                         <option value="">Filter by Product</option>
                         @foreach ($products as $product)
                             <option value="{{ $product->id }}" @selected((int) request('product_id') === $product->id)>
@@ -48,7 +48,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <select name="stock_status" class="form-select" onchange="this.form.submit()">
+                    <select name="stock_status" class="form-select" onchange="this.form.submit()" aria-label="Filter by Stock">
                         <option value="">Filter by Stock</option>
                         <option value="in_stock" @selected(request('stock_status') === 'in_stock')>In Stock</option>
                         <option value="out_of_stock" @selected(request('stock_status') === 'out_of_stock')>Out of Stock</option>
@@ -75,7 +75,7 @@
                 <td>{{ $variant->id }}</td>
 
                 <td>
-                    <img src="{{ $variant->primaryImage ? \Illuminate\Support\Facades\Storage::url($variant->primaryImage->image) : 'https://placehold.co/50x50' }}"
+                    <img src="{{ $variant->primaryImage ? \Illuminate\Support\Facades\Storage::url($variant->primaryImage->image) : asset('images/placeholders/product.svg') }}"
                          width="50"
                          height="50"
                          class="rounded"
@@ -111,14 +111,14 @@
                 <td>
                     <a href="{{ route('admin.catalog.variants.edit', $variant) }}"
                        class="btn btn-sm btn-warning"
-                       title="Edit Variant">
+                       title="Edit Variant" aria-label="Edit Variant">
                         <i class="ph ph-pencil-simple"></i>
                     </a>
 
-                    <form action="{{ route('admin.catalog.variants.destroy', $variant) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this variant?');">
+                    <form action="{{ route('admin.catalog.variants.destroy', $variant) }}" method="POST" class="d-inline" data-confirm="Delete this variant?">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger" title="Delete Variant">
+                        <button type="submit" class="btn btn-sm btn-danger" title="Delete Variant" aria-label="Delete Variant">
                             <i class="ph ph-trash"></i>
                         </button>
                     </form>

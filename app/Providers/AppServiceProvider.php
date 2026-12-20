@@ -10,14 +10,20 @@ use App\Services\Auth\Google\GoogleAccountService;
 use App\Services\Auth\Google\GoogleSignInConfig;
 use App\Services\Payment\RazorpayConfig;
 use App\Services\Storefront\CartService;
+use App\Services\Storefront\ProductCatalogService;
 use App\Services\Storefront\StorefrontSettings;
 use App\Services\Storefront\VoucherService;
 use App\Services\Storefront\WishlistService;
+use App\Support\AdminAlerts;
+use App\Support\StoreTime;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
@@ -50,6 +56,18 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::defaultView('pagination::bootstrap-5');
 
+        // $order->created_at->inStoreTime()->format(...): stored times are UTC, people read them in the shop's timezone.
+        $inStoreTime = function () {
+            /** @var CarbonInterface $this */
+            return $this->copy()->setTimezone(StoreTime::zone());
+        };
+        Carbon::macro('inStoreTime', $inStoreTime);
+        CarbonImmutable::macro('inStoreTime', $inStoreTime);
+
+        View::composer('admin.partials.topbar', function ($view) {
+            $view->with('alerts', AdminAlerts::all());
+        });
+
         // Public product/blog search (`?search=` on /shop, /category/{slug}, /bloglist). Only requests that actually
         // carry a search term count, so browsing, filtering and pagination are never limited. 120/min per IP is far
         // above what a person types, while still capping scripted LIKE-query floods; shared (carrier-NAT) IPs fit.
@@ -58,6 +76,9 @@ class AppServiceProvider extends ServiceProvider
                 ? Limit::perMinute(120)->by('search:'.$request->ip())
                 : Limit::none();
         });
+
+        // Search-box suggestions: one request per pause in typing, so a fast typist stays far below this.
+        RateLimiter::for('search-suggest', fn (Request $request) => Limit::perMinute(90)->by('suggest:'.$request->ip()));
 
         // Google Sign-In start and callback. One sign-in uses one of each, so 30/min per IP leaves room for shared
         // (carrier-NAT) addresses while stopping scripted floods.
@@ -98,7 +119,8 @@ class AppServiceProvider extends ServiceProvider
                 $cart = app(CartService::class);
                 $view->with('cartLines', $cart->lines());
                 $view->with('cartSubtotal', $cart->subtotal());
-                $view->with('cartItemCount', $cart->itemCount());
+                $view->with('cartItemCount', $count = $cart->itemCount());
+                request()->attributes->set('storefront.cart-count', $count); // the phone tab bar in the footer shows the same number
             }
         );
 
@@ -120,6 +142,7 @@ class AppServiceProvider extends ServiceProvider
             'components.layouts.header',
             function ($view) {
                 $view->with('wishlistCount', app(WishlistService::class)->count());
+                $view->with('navCategories', app(ProductCatalogService::class)->navCategories(request()));
             }
         );
 

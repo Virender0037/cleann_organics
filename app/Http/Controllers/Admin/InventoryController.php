@@ -48,7 +48,7 @@ class InventoryController extends Controller
                 $variant->stock_quantity,
                 $variant->low_stock_quantity,
                 $statusLabel,
-                $variant->updated_at->format('d M Y'),
+                $variant->updated_at->inStoreTime()->format('d M Y'),
             ];
         });
 
@@ -124,7 +124,7 @@ class InventoryController extends Controller
             $variant->sku,
             $variant->stock_quantity,
             'Out of Stock',
-            $variant->updated_at->format('d M Y'),
+            $variant->updated_at->inStoreTime()->format('d M Y'),
         ]);
 
         return $exporter->stream('out-of-stock.csv', $headers, $rows);

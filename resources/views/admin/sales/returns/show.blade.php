@@ -1,7 +1,12 @@
 <x-admin-layout title="Return Details">
 
-    <main class="pc-container-edit admin-content-padded">
+    <main id="ap-main" class="pc-container-edit admin-content-padded">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'Sales'],
+            ['label' => 'Returns', 'url' => route('admin.sales.returns.index')],
+            ['label' => 'Return Details'],
+        ]" />
         <x-admin.page-header title="Return #{{ $return->return_number }}" subtitle="Review return request, refund details and activity">
             <x-slot:actions>
                 @if ($return->status === 'requested')
@@ -33,11 +38,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'Sales'],
-            ['label' => 'Returns', 'url' => route('admin.sales.returns.index')],
-            ['label' => 'Return Details'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -110,7 +110,7 @@
                                 <div>
                                     <span class="badge bg-success rounded-pill mb-2">✓</span>
                                     <p class="mb-0 fw-bold">Requested</p>
-                                    <small>{{ $return->created_at->format('d M Y') }}</small>
+                                    <small>{{ $return->created_at->inStoreTime()->format('d M Y') }}</small>
                                 </div>
 
                                 <div>
@@ -118,7 +118,7 @@
                                         {{ $return->approved_at ? '✓' : '○' }}
                                     </span>
                                     <p class="mb-0 fw-bold">Approved</p>
-                                    <small>{{ $return->approved_at ? $return->approved_at->format('d M Y') : 'Pending' }}</small>
+                                    <small>{{ $return->approved_at ? $return->approved_at->inStoreTime()->format('d M Y') : 'Pending' }}</small>
                                 </div>
 
                                 <div>
@@ -142,7 +142,7 @@
                                         {{ $return->refunded_at ? '✓' : '○' }}
                                     </span>
                                     <p class="mb-0 fw-bold">Refunded</p>
-                                    <small>{{ $return->refunded_at ? $return->refunded_at->format('d M Y') : 'Pending' }}</small>
+                                    <small>{{ $return->refunded_at ? $return->refunded_at->inStoreTime()->format('d M Y') : 'Pending' }}</small>
                                 </div>
                             </div>
                         @endif
@@ -179,7 +179,7 @@
                             <strong>Status:</strong>
                             <x-admin.status-badge :status="$return->status" />
                         </p>
-                        <p class="mb-2"><strong>Requested Date:</strong> {{ $return->created_at->format('d M Y') }}</p>
+                        <p class="mb-2"><strong>Requested Date:</strong> {{ $return->created_at->inStoreTime()->format('d M Y') }}</p>
                         <p class="mb-0"><strong>Refund Amount:</strong> ₹{{ number_format((float) $return->refund_amount, 2) }}</p>
                     </div>
                 </div>
@@ -205,7 +205,7 @@
                         <p class="mb-2"><strong>Refund Amount:</strong> ₹{{ number_format((float) $return->refund_amount, 2) }}</p>
                         <p class="mb-0">
                             <strong>Refunded At:</strong>
-                            {{ $return->refunded_at ? $return->refunded_at->format('d M Y, h:i A') : 'Not yet refunded' }}
+                            {{ $return->refunded_at ? $return->refunded_at->inStoreTime()->format('d M Y, h:i A') : 'Not yet refunded' }}
                         </p>
                     </div>
                 </div>

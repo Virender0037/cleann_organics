@@ -1,6 +1,7 @@
 <x-admin-layout title="Coupons">
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[['label' => 'Sales'], ['label' => 'Coupons']]" />
         <x-admin.page-header title="Coupons" subtitle="Manage discount coupons and promotional offers">
             <x-slot:actions>
                 <a href="{{ route('admin.sales.coupons.import') }}" class="btn btn-light-primary me-2">
@@ -18,7 +19,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[['label' => 'Sales'], ['label' => 'Coupons']]" />
 
         @include('admin.partials.alerts')
 
@@ -26,7 +26,7 @@
             <x-slot:toolbar>
                 <x-admin.filter-toolbar action="{{ route('admin.sales.coupons.index') }}">
                     <div class="col-md-4">
-                        <input type="text"
+                        <input aria-label="Search coupon code" type="text"
                                name="search"
                                class="form-control"
                                value="{{ request('search') }}"
@@ -35,7 +35,7 @@
                     </div>
 
                     <div class="col-md-3">
-                        <select name="type" class="form-select" onchange="this.form.submit()">
+                        <select name="type" class="form-select" onchange="this.form.submit()" aria-label="Filter by Types">
                             <option value="">All Types</option>
                             <option value="percentage" @selected(request('type') === 'percentage')>Percentage</option>
                             <option value="fixed" @selected(request('type') === 'fixed')>Fixed Amount</option>
@@ -43,7 +43,7 @@
                     </div>
 
                     <div class="col-md-3">
-                        <select name="status" class="form-select" onchange="this.form.submit()">
+                        <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Filter by Status">
                             <option value="">All Status</option>
                             <option value="active" @selected(request('status') === 'active')>Active</option>
                             <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
@@ -82,14 +82,14 @@
                         <x-admin.status-badge :status="$displayStatus" :map="['expired' => 'danger']" />
                     </td>
                     <td>
-                        <a href="{{ route('admin.sales.coupons.edit', $coupon) }}" class="btn btn-sm btn-warning" title="Edit Coupon">
+                        <a href="{{ route('admin.sales.coupons.edit', $coupon) }}" class="btn btn-sm btn-warning" title="Edit Coupon" aria-label="Edit Coupon">
                             <i class="ph ph-pencil-simple"></i>
                         </a>
 
-                        <form action="{{ route('admin.sales.coupons.destroy', $coupon) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this coupon?');">
+                        <form action="{{ route('admin.sales.coupons.destroy', $coupon) }}" method="POST" class="d-inline" data-confirm="Delete this coupon?">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-danger" title="Delete Coupon">
+                            <button type="submit" class="btn btn-sm btn-danger" title="Delete Coupon" aria-label="Delete Coupon">
                                 <i class="ph ph-trash"></i>
                             </button>
                         </form>

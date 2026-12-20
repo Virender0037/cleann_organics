@@ -1,7 +1,7 @@
 <x-admin-layout title="Add Reel">
-    <main class="pc-container-edit">
-        <x-admin.page-header title="Add Reel" subtitle="A homepage shoppable video linked to a product" />
+    <main id="ap-main" class="pc-container-edit">
         <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Reels', 'url' => route('admin.cms.reels.index')], ['label' => 'Add']]" />
+        <x-admin.page-header title="Add Reel" subtitle="A homepage shoppable video linked to a product" />
         @include('admin.partials.alerts')
 
         <form action="{{ route('admin.cms.reels.store') }}" method="POST" enctype="multipart/form-data">

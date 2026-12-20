@@ -138,7 +138,7 @@
 
         <table class="meta">
             <tr><td>Order number</td><td>{{ $order->order_number }}</td></tr>
-            <tr><td>Order date</td><td>{{ $order->created_at->format('d M Y, h:i A') }}</td></tr>
+            <tr><td>Order date</td><td>{{ $order->created_at->inStoreTime()->format('d M Y, h:i A') }}</td></tr>
             <tr><td>Order status</td><td>{{ ucfirst($order->order_status) }}</td></tr>
             <tr><td>Customer</td><td>{{ $order->user?->name ?? $order->shipping_name ?? '—' }}</td></tr>
             <tr><td>Email</td><td>{{ $order->user?->email ?? '—' }}</td></tr>
@@ -237,7 +237,7 @@
                 @if ($payment->upi_reference)<div>UPI reference (UTR): {{ $payment->upi_reference }}</div>@endif
                 @if ($payment->gateway_payment_id)<div>Gateway payment ID: {{ $payment->gateway_payment_id }}</div>@endif
                 @if ($payment->transaction_id)<div>Transaction ID: {{ $payment->transaction_id }}</div>@endif
-                @if ($payment->paid_at)<div>Paid on: {{ $payment->paid_at->format('d M Y, h:i A') }}</div>@endif
+                @if ($payment->paid_at)<div>Paid on: {{ $payment->paid_at->inStoreTime()->format('d M Y, h:i A') }}</div>@endif
             @endif
             @if ($order->payment_method === 'bank_transfer' && ! $paid)
                 <div>Awaiting manual bank-transfer verification.</div>

@@ -1,7 +1,8 @@
 <x-admin-layout title="Blogs">
 
-<main class="pc-container-edit">
+<main id="ap-main" class="pc-container-edit">
 
+    <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Blogs']]" />
     <x-admin.page-header title="Blogs" subtitle="Manage blog posts and articles">
         <x-slot:actions>
             <a href="{{ route('admin.cms.blogs.create') }}" class="btn btn-primary">
@@ -11,7 +12,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Blogs']]" />
 
     @include('admin.partials.alerts')
 
@@ -19,7 +19,7 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.cms.blogs.index') }}">
                 <div class="col-md-4">
-                    <input type="text"
+                    <input aria-label="Search blog title or slug" type="text"
                            name="search"
                            class="form-control"
                            value="{{ request('search') }}"
@@ -28,7 +28,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <select name="blog_category_id" class="form-select" onchange="this.form.submit()">
+                    <select name="blog_category_id" class="form-select" onchange="this.form.submit()" aria-label="Filter by Categories">
                         <option value="">All Categories</option>
                         @foreach ($categories as $category)
                             <option value="{{ $category->id }}" @selected((int) request('blog_category_id') === $category->id)>
@@ -39,7 +39,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <select name="status" class="form-select" onchange="this.form.submit()">
+                    <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Filter by Status">
                         <option value="">All Status</option>
                         <option value="published" @selected(request('status') === 'published')>Published</option>
                         <option value="draft" @selected(request('status') === 'draft')>Draft</option>
@@ -63,7 +63,7 @@
             <tr>
                 <td>{{ $blog->id }}</td>
                 <td>
-                    <img src="{{ $blog->featured_image ? \Illuminate\Support\Facades\Storage::url($blog->featured_image) : 'https://placehold.co/60x60' }}"
+                    <img src="{{ $blog->featured_image ? \Illuminate\Support\Facades\Storage::url($blog->featured_image) : asset('images/placeholders/product.svg') }}"
                          class="rounded border"
                          width="60"
                          height="60"
@@ -78,16 +78,16 @@
                 <td>
                     <x-admin.status-badge :status="$blog->status" :map="['published' => 'success', 'archived' => 'secondary']" />
                 </td>
-                <td>{{ $blog->published_at?->format('d M Y') ?? '—' }}</td>
+                <td>{{ $blog->published_at?->inStoreTime()->format('d M Y') ?? '—' }}</td>
                 <td>
-                    <a href="{{ route('admin.cms.blogs.edit', $blog) }}" class="btn btn-sm btn-warning" title="Edit Blog">
+                    <a href="{{ route('admin.cms.blogs.edit', $blog) }}" class="btn btn-sm btn-warning" title="Edit Blog" aria-label="Edit Blog">
                         <i class="ph ph-pencil-simple"></i>
                     </a>
 
-                    <form action="{{ route('admin.cms.blogs.destroy', $blog) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this blog?');">
+                    <form action="{{ route('admin.cms.blogs.destroy', $blog) }}" method="POST" class="d-inline" data-confirm="Delete this blog?">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger" title="Delete Blog">
+                        <button type="submit" class="btn btn-sm btn-danger" title="Delete Blog" aria-label="Delete Blog">
                             <i class="ph ph-trash"></i>
                         </button>
                     </form>

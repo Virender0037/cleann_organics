@@ -2,7 +2,7 @@
 
 <div {{ $attributes->merge(['class' => 'card']) }}>
     <div class="card-header">
-        <h5>{{ $title }}</h5>
+        <h2 class="h5">{{ $title }}</h2>
     </div>
 
     <div class="card-body">

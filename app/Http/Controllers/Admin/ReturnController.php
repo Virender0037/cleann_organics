@@ -57,7 +57,7 @@ class ReturnController extends Controller
             $return->reason,
             $return->refund_amount,
             $return->status,
-            $return->created_at->format('d M Y'),
+            $return->created_at->inStoreTime()->format('d M Y'),
         ]);
 
         return $exporter->stream('sales-returns.csv', $headers, $rows);

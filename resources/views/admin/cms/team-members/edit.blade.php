@@ -1,6 +1,11 @@
 <x-admin-layout title="Edit Team Member">
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'CMS'],
+            ['label' => 'Team Members', 'url' => route('admin.cms.team-members.index')],
+            ['label' => 'Edit Team Member'],
+        ]" />
         <x-admin.page-header title="Edit Team Member" subtitle="Update team member profile information">
             <x-slot:actions>
                 <a href="{{ route('admin.cms.team-members.index') }}" class="btn btn-light">
@@ -10,11 +15,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'CMS'],
-            ['label' => 'Team Members', 'url' => route('admin.cms.team-members.index')],
-            ['label' => 'Edit Team Member'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -31,32 +31,32 @@
                     <div class="row">
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Full Name <span class="text-danger">*</span></label>
-                            <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $teamMember->name) }}">
+                            <label for="fld-name" class="form-label">Full Name <span class="text-danger">*</span></label>
+                            <input id="fld-name" type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $teamMember->name) }}">
                             @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Designation <span class="text-danger">*</span></label>
-                            <input type="text" name="designation" class="form-control @error('designation') is-invalid @enderror" value="{{ old('designation', $teamMember->designation) }}">
+                            <label for="fld-designation" class="form-label">Designation <span class="text-danger">*</span></label>
+                            <input id="fld-designation" type="text" name="designation" class="form-control @error('designation') is-invalid @enderror" value="{{ old('designation', $teamMember->designation) }}">
                             @error('designation') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Email</label>
-                            <input type="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $teamMember->email) }}">
+                            <label for="fld-email" class="form-label">Email</label>
+                            <input id="fld-email" type="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $teamMember->email) }}">
                             @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Phone</label>
-                            <input type="text" name="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone', $teamMember->phone) }}">
+                            <label for="fld-phone" class="form-label">Phone</label>
+                            <input id="fld-phone" type="text" name="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone', $teamMember->phone) }}">
                             @error('phone') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Photo</label>
-                            <input type="file" name="image" class="form-control @error('image') is-invalid @enderror" accept="image/*">
+                            <label for="fld-image" class="form-label">Photo</label>
+                            <input id="fld-image" type="file" name="image" class="form-control @error('image') is-invalid @enderror" accept="image/*">
                             @error('image') <div class="invalid-feedback">{{ $message }}</div> @enderror
 
                             @if ($teamMember->image)
@@ -71,14 +71,14 @@
                         </div>
 
                         <div class="col-md-3 mb-3">
-                            <label class="form-label">Sort Order</label>
-                            <input type="number" name="sort_order" class="form-control @error('sort_order') is-invalid @enderror" value="{{ old('sort_order', $teamMember->sort_order) }}">
+                            <label for="fld-sort-order" class="form-label">Sort Order</label>
+                            <input id="fld-sort-order" type="number" name="sort_order" class="form-control @error('sort_order') is-invalid @enderror" value="{{ old('sort_order', $teamMember->sort_order) }}">
                             @error('sort_order') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-3 mb-3">
-                            <label class="form-label">Status</label>
-                            <select name="status" class="form-select @error('status') is-invalid @enderror">
+                            <label for="fld-status" class="form-label">Status</label>
+                            <select id="fld-status" name="status" class="form-select @error('status') is-invalid @enderror">
                                 <option value="active" @selected(old('status', $teamMember->status) === 'active')>Active</option>
                                 <option value="inactive" @selected(old('status', $teamMember->status) === 'inactive')>Inactive</option>
                             </select>
@@ -86,8 +86,8 @@
                         </div>
 
                         <div class="col-md-12 mb-3">
-                            <label class="form-label">Short Bio</label>
-                            <textarea name="short_bio" class="form-control @error('short_bio') is-invalid @enderror" rows="4">{{ old('short_bio', $teamMember->short_bio) }}</textarea>
+                            <label for="fld-short-bio" class="form-label">Short Bio</label>
+                            <textarea id="fld-short-bio" name="short_bio" class="form-control @error('short_bio') is-invalid @enderror" rows="4">{{ old('short_bio', $teamMember->short_bio) }}</textarea>
                             @error('short_bio') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
@@ -104,26 +104,26 @@
                     <div class="row">
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">LinkedIn URL</label>
-                            <input type="url" name="linkedin_url" class="form-control @error('linkedin_url') is-invalid @enderror" value="{{ old('linkedin_url', $teamMember->linkedin_url) }}">
+                            <label for="fld-linkedin-url" class="form-label">LinkedIn URL</label>
+                            <input id="fld-linkedin-url" type="url" name="linkedin_url" class="form-control @error('linkedin_url') is-invalid @enderror" value="{{ old('linkedin_url', $teamMember->linkedin_url) }}">
                             @error('linkedin_url') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Instagram URL</label>
-                            <input type="url" name="instagram_url" class="form-control @error('instagram_url') is-invalid @enderror" value="{{ old('instagram_url', $teamMember->instagram_url) }}">
+                            <label for="fld-instagram-url" class="form-label">Instagram URL</label>
+                            <input id="fld-instagram-url" type="url" name="instagram_url" class="form-control @error('instagram_url') is-invalid @enderror" value="{{ old('instagram_url', $teamMember->instagram_url) }}">
                             @error('instagram_url') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Facebook URL</label>
-                            <input type="url" name="facebook_url" class="form-control @error('facebook_url') is-invalid @enderror" value="{{ old('facebook_url', $teamMember->facebook_url) }}">
+                            <label for="fld-facebook-url" class="form-label">Facebook URL</label>
+                            <input id="fld-facebook-url" type="url" name="facebook_url" class="form-control @error('facebook_url') is-invalid @enderror" value="{{ old('facebook_url', $teamMember->facebook_url) }}">
                             @error('facebook_url') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Twitter / X URL</label>
-                            <input type="url" name="twitter_url" class="form-control @error('twitter_url') is-invalid @enderror" value="{{ old('twitter_url', $teamMember->twitter_url) }}">
+                            <label for="fld-twitter-url" class="form-label">Twitter / X URL</label>
+                            <input id="fld-twitter-url" type="url" name="twitter_url" class="form-control @error('twitter_url') is-invalid @enderror" value="{{ old('twitter_url', $teamMember->twitter_url) }}">
                             @error('twitter_url') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 

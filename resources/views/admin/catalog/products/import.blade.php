@@ -1,7 +1,12 @@
 <x-admin-layout title="Import Products">
 
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'Catalog'],
+            ['label' => 'Products', 'url' => route('admin.catalog.products.index')],
+            ['label' => 'Import Products'],
+        ]" />
         <x-admin.page-header title="Import Products" subtitle="Bulk create products from a CSV or XLSX file">
             <x-slot:actions>
                 <a href="{{ route('admin.catalog.products.index') }}" class="btn btn-light">
@@ -11,11 +16,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'Catalog'],
-            ['label' => 'Products', 'url' => route('admin.catalog.products.index')],
-            ['label' => 'Import Products'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -65,8 +65,8 @@
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Import File <span class="text-danger">*</span></label>
-                <input type="file" name="file" class="form-control" accept=".csv,.xlsx" required>
+                <label for="fld-file" class="form-label">Import File <span class="text-danger">*</span></label>
+                <input id="fld-file" type="file" name="file" class="form-control" accept=".csv,.xlsx" required>
                 <small class="text-muted">Accepted formats: CSV, XLSX. Required columns: name, status. category_slug is required per row. Optional: slug, tax_rate_name, brand, short_description, description, is_returnable, return_days, is_featured, is_latest, is_best_seller, sort_order, meta_title, meta_keywords, meta_description, tags (comma-separated existing tag names).</small>
             </div>
 

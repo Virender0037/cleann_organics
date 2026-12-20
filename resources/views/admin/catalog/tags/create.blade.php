@@ -1,7 +1,12 @@
 <x-admin-layout title="Add Tag">
 
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'Catalog'],
+            ['label' => 'Tags', 'url' => route('admin.catalog.tags.index')],
+            ['label' => 'Add Tag'],
+        ]" />
         <x-admin.page-header title="Add Tag" subtitle="Create a new tag for products">
             <x-slot:actions>
                 <a href="{{ route('admin.catalog.tags.index') }}" class="btn btn-light">
@@ -11,11 +16,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'Catalog'],
-            ['label' => 'Tags', 'url' => route('admin.catalog.tags.index')],
-            ['label' => 'Add Tag'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -23,20 +23,20 @@
             <div class="row">
 
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Tag Name <span class="text-danger">*</span></label>
-                    <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" placeholder="Organic">
+                    <label for="fld-name" class="form-label">Tag Name <span class="text-danger">*</span></label>
+                    <input id="fld-name" type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" placeholder="Organic">
                     @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Slug</label>
-                    <input type="text" name="slug" class="form-control @error('slug') is-invalid @enderror" value="{{ old('slug') }}" placeholder="organic">
+                    <label for="fld-slug" class="form-label">Slug</label>
+                    <input id="fld-slug" type="text" name="slug" class="form-control @error('slug') is-invalid @enderror" value="{{ old('slug') }}" placeholder="organic">
                     @error('slug') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Status</label>
-                    <select name="status" class="form-select @error('status') is-invalid @enderror">
+                    <label for="fld-status" class="form-label">Status</label>
+                    <select id="fld-status" name="status" class="form-select @error('status') is-invalid @enderror">
                         <option value="active" @selected(old('status', 'active') === 'active')>Active</option>
                         <option value="inactive" @selected(old('status') === 'inactive')>Inactive</option>
                     </select>

@@ -1,7 +1,11 @@
 <x-admin-layout title="Customer Addresses">
 
-    <main class="pc-container-edit admin-content-padded">
+    <main id="ap-main" class="pc-container-edit admin-content-padded">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'Customers', 'url' => route('admin.customers.index')],
+            ['label' => 'Addresses'],
+        ]" />
         <x-admin.page-header title="Customer Addresses" subtitle="Manage customer billing and shipping addresses">
             <x-slot:actions>
                 <a href="{{ route('admin.customers.show', $customer) }}" class="btn btn-light">
@@ -11,10 +15,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'Customers', 'url' => route('admin.customers.index')],
-            ['label' => 'Addresses'],
-        ]" />
 
         @if (session('success'))
             <div class="alert alert-success">{{ session('success') }}</div>
@@ -36,7 +36,7 @@
                         @if ($billingAddress)
                             <a href="{{ route('admin.customers.addresses.edit', [$customer, $billingAddress]) }}"
                              class="btn btn-sm btn-warning"
-                             title="Edit Address">
+                             title="Edit Address" aria-label="Edit Address">
                                 <i class="ph ph-pencil-simple"></i>
                             </a>
                         @endif
@@ -80,7 +80,7 @@
                         @if ($shippingAddress)
                             <a href="{{ route('admin.customers.addresses.edit', [$customer, $shippingAddress]) }}"
                             class="btn btn-sm btn-warning"
-                            title="Edit Address">
+                            title="Edit Address" aria-label="Edit Address">
                                 <i class="ph ph-pencil-simple"></i>
                             </a>
                         @endif
@@ -189,14 +189,14 @@
 
                                     <a href="{{ route('admin.customers.addresses.edit', [$customer, $address]) }}"
                                     class="btn btn-sm btn-warning"
-                                    title="Edit Address">
+                                    title="Edit Address" aria-label="Edit Address">
                                         <i class="ph ph-pencil-simple"></i>
                                     </a>
 
-                                    <form action="{{ route('admin.customers.addresses.destroy', [$customer, $address]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this address?');">
+                                    <form action="{{ route('admin.customers.addresses.destroy', [$customer, $address]) }}" method="POST" class="d-inline" data-confirm="Delete this address?">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-danger" title="Delete">
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Delete" aria-label="Delete">
                                             <i class="ph ph-trash"></i>
                                         </button>
                                     </form>

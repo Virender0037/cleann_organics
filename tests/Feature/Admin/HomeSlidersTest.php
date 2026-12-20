@@ -303,6 +303,17 @@ class HomeSlidersTest extends TestCase
         $this->assertStringContainsString('--hero-ratio-m: 1.7778;', $html);
     }
 
+    /** Each phone picture keeps its own shape; sharing the first slide's ratio cut the lettering off the others. */
+    public function test_each_hero_slide_has_its_own_phone_picture_ratio(): void
+    {
+        $this->hero(['title' => 'Wide', 'image' => UploadedFile::fake()->image('wide.png', 1120, 630)->store('home-banners', 'public')]);
+        $this->hero(['title' => 'Classic', 'image' => UploadedFile::fake()->image('classic.png', 800, 600)->store('home-banners', 'public'), 'sort_order' => 1]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('<div class="swiper-slide" style="--hero-ratio-m: 1.7778;">', false)
+            ->assertSee('<div class="swiper-slide" style="--hero-ratio-m: 1.3333;">', false);
+    }
+
     public function test_hero_ratio_is_clamped_and_falls_back_when_the_file_is_missing(): void
     {
         $this->hero(['title' => 'Missing File', 'image' => 'home-banners/does-not-exist.png']);

@@ -63,7 +63,7 @@ class ProductReviewController extends Controller
             $review->rating,
             $review->review,
             $review->status,
-            $review->created_at->format('d M Y'),
+            $review->created_at->inStoreTime()->format('d M Y'),
         ]);
 
         return $exporter->stream('product-reviews.csv', $headers, $rows);

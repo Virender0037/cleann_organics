@@ -53,7 +53,7 @@
                 </div>
                 <div class="col-sm-6 mb-3">
                     <label class="text-muted small d-block">Estimated delivery</label>
-                    {{ $live->estimated_delivery_at?->format('d M Y') ?? '—' }}
+                    {{ $live->estimated_delivery_at?->inStoreTime()->format('d M Y') ?? '—' }}
                 </div>
                 <div class="col-sm-6 mb-3">
                     <label class="text-muted small d-block">Tracking</label>
@@ -68,7 +68,7 @@
                 </div>
                 <div class="col-sm-6 mb-3">
                     <label class="text-muted small d-block">Booked / last synced</label>
-                    {{ $live->booked_at?->format('d M Y, h:i A') ?? '—' }} / {{ $live->last_synced_at?->format('d M Y, h:i A') ?? 'never' }}
+                    {{ $live->booked_at?->inStoreTime()->format('d M Y, h:i A') ?? '—' }} / {{ $live->last_synced_at?->inStoreTime()->format('d M Y, h:i A') ?? 'never' }}
                 </div>
                 @if ($live->ndr_reason)
                     <div class="col-12 mb-3">
@@ -99,7 +99,7 @@
                     <a href="{{ $live->label_url }}" class="btn btn-light-secondary" target="_blank" rel="noopener noreferrer"><i class="ph ph-printer me-1"></i>Shipping label</a>
                 @endif
                 @if ($live->isCancellable())
-                    <form action="{{ route('admin.sales.orders.shipments.cancel', [$order, $live]) }}" method="POST" data-once data-confirm-text="Cancel this shipment with NimbusPost?">
+                    <form action="{{ route('admin.sales.orders.shipments.cancel', [$order, $live]) }}" method="POST" data-once data-confirm="Cancel this shipment with NimbusPost?" data-confirm-button="Cancel shipment">
                         @csrf
                         <button type="submit" class="btn btn-outline-danger"><i class="ph ph-x-circle me-1"></i>Cancel shipment</button>
                     </form>
@@ -162,20 +162,20 @@
             <form action="{{ route('admin.sales.orders.shipments.store', $order) }}" method="POST" class="row g-2 align-items-end mt-1" data-once>
                 @csrf
                 <div class="col-sm-3">
-                    <label class="form-label small">Weight (g) *</label>
-                    <input type="number" name="package_weight_grams" min="1" max="{{ $pkg::MAX_WEIGHT_GRAMS }}" step="1" class="form-control" required value="{{ old('package_weight_grams', $reusePackage ? $reuse->package_weight_grams : $packageSuggestion['weight_grams']) }}">
+                    <label for="fld-package-weight-grams" class="form-label small">Weight (g) *</label>
+                    <input id="fld-package-weight-grams" type="number" name="package_weight_grams" min="1" max="{{ $pkg::MAX_WEIGHT_GRAMS }}" step="1" class="form-control" required value="{{ old('package_weight_grams', $reusePackage ? $reuse->package_weight_grams : $packageSuggestion['weight_grams']) }}">
                 </div>
                 <div class="col-sm-2">
-                    <label class="form-label small">Length (cm) *</label>
-                    <input type="number" name="package_length_cm" min="{{ $pkg::MIN_DIMENSION_CM }}" max="{{ $pkg::MAX_DIMENSION_CM }}" step="0.01" class="form-control" required value="{{ old('package_length_cm', $reusePackage ? (float) $reuse->package_length_cm : $packageSuggestion['length_cm']) }}">
+                    <label for="fld-package-length-cm" class="form-label small">Length (cm) *</label>
+                    <input id="fld-package-length-cm" type="number" name="package_length_cm" min="{{ $pkg::MIN_DIMENSION_CM }}" max="{{ $pkg::MAX_DIMENSION_CM }}" step="0.01" class="form-control" required value="{{ old('package_length_cm', $reusePackage ? (float) $reuse->package_length_cm : $packageSuggestion['length_cm']) }}">
                 </div>
                 <div class="col-sm-2">
-                    <label class="form-label small">Width (cm) *</label>
-                    <input type="number" name="package_width_cm" min="{{ $pkg::MIN_DIMENSION_CM }}" max="{{ $pkg::MAX_DIMENSION_CM }}" step="0.01" class="form-control" required value="{{ old('package_width_cm', $reusePackage ? (float) $reuse->package_width_cm : $packageSuggestion['width_cm']) }}">
+                    <label for="fld-package-width-cm" class="form-label small">Width (cm) *</label>
+                    <input id="fld-package-width-cm" type="number" name="package_width_cm" min="{{ $pkg::MIN_DIMENSION_CM }}" max="{{ $pkg::MAX_DIMENSION_CM }}" step="0.01" class="form-control" required value="{{ old('package_width_cm', $reusePackage ? (float) $reuse->package_width_cm : $packageSuggestion['width_cm']) }}">
                 </div>
                 <div class="col-sm-2">
-                    <label class="form-label small">Height (cm) *</label>
-                    <input type="number" name="package_height_cm" min="{{ $pkg::MIN_DIMENSION_CM }}" max="{{ $pkg::MAX_DIMENSION_CM }}" step="0.01" class="form-control" required value="{{ old('package_height_cm', $reusePackage ? (float) $reuse->package_height_cm : $packageSuggestion['height_cm']) }}">
+                    <label for="fld-package-height-cm" class="form-label small">Height (cm) *</label>
+                    <input id="fld-package-height-cm" type="number" name="package_height_cm" min="{{ $pkg::MIN_DIMENSION_CM }}" max="{{ $pkg::MAX_DIMENSION_CM }}" step="0.01" class="form-control" required value="{{ old('package_height_cm', $reusePackage ? (float) $reuse->package_height_cm : $packageSuggestion['height_cm']) }}">
                 </div>
                 <div class="col-sm-3 d-grid">
                     <button type="submit" class="btn btn-primary" @if ($shipmentBlockers !== []) disabled aria-disabled="true" title="{{ implode(' ', $shipmentBlockers) }}" @endif>
@@ -191,23 +191,10 @@
                 <summary class="small text-muted">Earlier attempts ({{ $history->count() }})</summary>
                 <ul class="small mb-0 mt-2">
                     @foreach ($history as $past)
-                        <li>{{ $past->created_at->format('d M Y, h:i A') }} — {{ $past->adminStatusLabel() }}{{ $past->awb_number ? ' · AWB '.$past->awb_number : '' }}{{ $past->failure_reason ? ' · '.$past->failure_reason : '' }}</li>
+                        <li>{{ $past->created_at->inStoreTime()->format('d M Y, h:i A') }} — {{ $past->adminStatusLabel() }}{{ $past->awb_number ? ' · AWB '.$past->awb_number : '' }}{{ $past->failure_reason ? ' · '.$past->failure_reason : '' }}</li>
                     @endforeach
                 </ul>
             </details>
         @endif
     </div>
 </div>
-
-<script>
-    // Every fulfilment button submits once: disabled immediately so a double click can't fire a second request
-    // (the server is duplicate-safe as well). Optional confirmation for destructive actions.
-    document.querySelectorAll('#fulfilment form[data-once]').forEach(function (form) {
-        form.addEventListener('submit', function (event) {
-            var text = form.getAttribute('data-confirm-text');
-            if (form.dataset.submitting === '1' || (text && !window.confirm(text))) { event.preventDefault(); return; }
-            form.dataset.submitting = '1';
-            form.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = true; });
-        });
-    });
-</script>

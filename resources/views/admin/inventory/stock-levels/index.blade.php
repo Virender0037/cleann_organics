@@ -1,6 +1,7 @@
 <x-admin-layout title="Stock Levels">
-  <main class="pc-container-edit">
+  <main id="ap-main" class="pc-container-edit">
 
+    <x-admin.breadcrumb :items="[['label' => 'Inventory'], ['label' => 'Stock Levels']]" />
     <x-admin.page-header title="Stock Levels" subtitle="Monitor product variant stock and inventory status">
         <x-slot:actions>
             <a href="{{ route('admin.inventory.stock-levels.export', request()->query()) }}" class="btn btn-light-secondary">
@@ -10,7 +11,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Inventory'], ['label' => 'Stock Levels']]" />
 
     @include('admin.partials.alerts')
 
@@ -18,7 +18,7 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.inventory.stock-levels.index') }}">
                 <div class="col-md-4">
-                    <input type="text"
+                    <input aria-label="Search product, variant or SKU" type="text"
                            name="search"
                            class="form-control"
                            value="{{ request('search') }}"
@@ -27,7 +27,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <select name="status" class="form-select" onchange="this.form.submit()">
+                    <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Filter by Stock Status">
                         <option value="">All Stock Status</option>
                         <option value="in_stock" @selected(request('status') === 'in_stock')>In Stock</option>
                         <option value="out_of_stock" @selected(request('status') === 'out_of_stock')>Out of Stock</option>
@@ -35,7 +35,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <select name="product_id" class="form-select" onchange="this.form.submit()">
+                    <select name="product_id" class="form-select" onchange="this.form.submit()" aria-label="Filter by Products">
                         <option value="">All Products</option>
                         @foreach ($products as $product)
                             <option value="{{ $product->id }}" @selected((int) request('product_id') === $product->id)>
@@ -72,7 +72,7 @@
                 <td>{{ $variant->id }}</td>
 
                 <td>
-                    <img src="{{ $variant->primaryImage ? \Illuminate\Support\Facades\Storage::url($variant->primaryImage->image) : 'https://placehold.co/50x50' }}"
+                    <img src="{{ $variant->primaryImage ? \Illuminate\Support\Facades\Storage::url($variant->primaryImage->image) : asset('images/placeholders/product.svg') }}"
                          width="50"
                          height="50"
                          class="rounded"
@@ -97,12 +97,12 @@
                     <x-admin.status-badge :status="$displayStatus" />
                 </td>
 
-                <td>{{ $variant->updated_at->format('d M Y') }}</td>
+                <td>{{ $variant->updated_at->inStoreTime()->format('d M Y') }}</td>
 
                 <td>
                     <a href="{{ route('admin.catalog.variants.edit', $variant) }}"
                        class="btn btn-sm btn-warning"
-                       title="Edit Variant">
+                       title="Edit Variant" aria-label="Edit Variant">
                         <i class="ph ph-pencil-simple"></i>
                     </a>
                 </td>

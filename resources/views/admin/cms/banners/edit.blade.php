@@ -1,8 +1,8 @@
 @php $label = \App\Models\HomeBanner::SECTION_LABELS[$section]; @endphp
 <x-admin-layout :title="'Edit — '.$label">
-    <main class="pc-container-edit">
-        <x-admin.page-header :title="'Edit — '.$label" subtitle="Changes appear on the homepage immediately" />
+    <main id="ap-main" class="pc-container-edit">
         <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => $label, 'url' => route('admin.cms.banners.index', ['section' => $section])], ['label' => 'Edit']]" />
+        <x-admin.page-header :title="'Edit — '.$label" subtitle="Changes appear on the homepage immediately" />
         @include('admin.partials.alerts')
 
         <form action="{{ route('admin.cms.banners.update', $banner) }}" method="POST" enctype="multipart/form-data">

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin\Concerns;
 
+use App\Support\StoreTime;
 use Illuminate\Contracts\Database\Query\Builder as QueryBuilderContract;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Http\Request;
@@ -34,8 +35,8 @@ trait HandlesReportFilters
     }
 
     /**
-     * The effective [from, to] range as Carbon instants (start-of-day /
-     * end-of-day, so the range is fully inclusive on a timestamp column).
+     * The effective [from, to] range as UTC instants (start / end of the
+     * shop's day, see StoreTime, so the range is fully inclusive on a timestamp column).
      * An explicit request bound always wins; otherwise, when
      * $defaultToCurrentMonth is true and neither bound is given, the range
      * defaults to the current calendar month.
@@ -44,12 +45,12 @@ trait HandlesReportFilters
      */
     protected function dateRange(Request $request, bool $defaultToCurrentMonth): array
     {
-        $from = $request->filled('from') ? $request->date('from')?->startOfDay() : null;
-        $to = $request->filled('to') ? $request->date('to')?->endOfDay() : null;
+        $from = $request->filled('from') ? StoreTime::startOf((string) $request->input('from')) : null;
+        $to = $request->filled('to') ? StoreTime::endOf((string) $request->input('to')) : null;
 
         if ($from === null && $to === null && $defaultToCurrentMonth) {
-            $from = Carbon::now()->startOfMonth();
-            $to = Carbon::now()->endOfMonth();
+            $from = StoreTime::now()->startOfMonth()->utc();
+            $to = StoreTime::now()->endOfMonth()->utc();
         }
 
         return [$from, $to];

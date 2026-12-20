@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use Illuminate\Http\UploadedFile;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
 use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use RuntimeException;
@@ -100,7 +101,7 @@ class SpreadsheetImportReader
 
         $sheet = $spreadsheet->getSheet(0);
         $highestRow = $sheet->getHighestDataRow();
-        $highestColumnIndex = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($sheet->getHighestDataColumn());
+        $highestColumnIndex = Coordinate::columnIndexFromString($sheet->getHighestDataColumn());
 
         $header = null;
         $rows = [];
@@ -153,7 +154,7 @@ class SpreadsheetImportReader
     {
         $data = array_combine($header, array_pad($line, count($header), null));
 
-        return array_map(fn ($value) => blank($value) ? null : trim((string) $value), $data);
+        return array_map(fn ($value) => blank($value) ? null : preg_replace("/^'(?=[=+\\-@])/", '', trim((string) $value)), $data);
     }
 
     /**

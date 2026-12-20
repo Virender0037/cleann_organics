@@ -1,7 +1,8 @@
 <x-admin-layout title="Returns">
 
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[['label' => 'Sales'], ['label' => 'Returns']]" />
         <x-admin.page-header title="Returns" subtitle="Manage customer return requests and refunds">
             <x-slot:actions>
                 <a href="{{ route('admin.sales.returns.export', request()->query()) }}" class="btn btn-light-secondary">
@@ -11,7 +12,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[['label' => 'Sales'], ['label' => 'Returns']]" />
 
         @include('admin.partials.alerts')
 
@@ -19,14 +19,14 @@
             <x-slot:toolbar>
                 <x-admin.filter-toolbar action="{{ route('admin.sales.returns.index') }}">
                     <div class="col-md-4">
-                        <input name="search"
+                        <input aria-label="Search Order / Return ID / Customer" name="search"
                                class="form-control"
                                value="{{ request('search') }}"
                                placeholder="Search Order / Return ID / Customer">
                     </div>
 
                     <div class="col-md-3">
-                        <select name="status" class="form-select">
+                        <select name="status" class="form-select" aria-label="Filter by Status">
                             <option value="">All Status</option>
                             @foreach (['requested' => 'Requested', 'approved' => 'Approved', 'rejected' => 'Rejected', 'picked_up' => 'Picked Up', 'received' => 'Received', 'refunded' => 'Refunded'] as $value => $label)
                                 <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
@@ -71,12 +71,12 @@
                         <x-admin.status-badge :status="$return->status" />
                     </td>
 
-                    <td>{{ $return->created_at->format('d M Y') }}</td>
+                    <td>{{ $return->created_at->inStoreTime()->format('d M Y') }}</td>
 
                     <td>
 
                         <a href="{{ route('admin.sales.returns.show', $return) }}"
-                           class="btn btn-sm btn-info" title="View Return">
+                           class="btn btn-sm btn-info" title="View Return" aria-label="View Return">
                             <i class="ph ph-eye"></i>
                         </a>
 

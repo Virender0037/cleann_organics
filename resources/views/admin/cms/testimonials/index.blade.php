@@ -1,6 +1,7 @@
 <x-admin-layout title="Testimonials">
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Testimonials']]" />
         <x-admin.page-header title="Testimonials" subtitle="Manage customer testimonials shown on website">
             <x-slot:actions>
                 <a href="{{ route('admin.cms.testimonials.create') }}" class="btn btn-primary">
@@ -10,7 +11,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Testimonials']]" />
 
         @include('admin.partials.alerts')
 
@@ -18,7 +18,7 @@
             <x-slot:toolbar>
                 <x-admin.filter-toolbar action="{{ route('admin.cms.testimonials.index') }}">
                     <div class="col-md-4">
-                        <input type="text"
+                        <input aria-label="Search customer name" type="text"
                                name="search"
                                class="form-control"
                                value="{{ request('search') }}"
@@ -27,7 +27,7 @@
                     </div>
 
                     <div class="col-md-3">
-                        <select name="status" class="form-select" onchange="this.form.submit()">
+                        <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Filter by Status">
                             <option value="">All Status</option>
                             <option value="active" @selected(request('status') === 'active')>Active</option>
                             <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
@@ -53,7 +53,7 @@
                     <td>{{ $testimonial->id }}</td>
 
                     <td>
-                        <img src="{{ $testimonial->image ? \Illuminate\Support\Facades\Storage::url($testimonial->image) : 'https://placehold.co/60x60' }}"
+                        <img src="{{ $testimonial->image ? \Illuminate\Support\Facades\Storage::url($testimonial->image) : asset('images/placeholders/product.svg') }}"
                              class="rounded-circle border"
                              width="60"
                              height="60"
@@ -91,14 +91,14 @@
                     <td>
                         <a href="{{ route('admin.cms.testimonials.edit', $testimonial) }}"
                            class="btn btn-sm btn-warning"
-                           title="Edit Testimonial">
+                           title="Edit Testimonial" aria-label="Edit Testimonial">
                             <i class="ph ph-pencil-simple"></i>
                         </a>
 
-                        <form action="{{ route('admin.cms.testimonials.destroy', $testimonial) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this testimonial?');">
+                        <form action="{{ route('admin.cms.testimonials.destroy', $testimonial) }}" method="POST" class="d-inline" data-confirm="Delete this testimonial?">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-danger" title="Delete Testimonial">
+                            <button type="submit" class="btn btn-sm btn-danger" title="Delete Testimonial" aria-label="Delete Testimonial">
                                 <i class="ph ph-trash"></i>
                             </button>
                         </form>

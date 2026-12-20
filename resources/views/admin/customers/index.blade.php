@@ -1,7 +1,8 @@
 <x-admin-layout title="Customers">
 
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[['label' => 'Customers']]" />
         <x-admin.page-header title="Customers" subtitle="Manage registered customers and their accounts">
             <x-slot:actions>
                 <a href="{{ route('admin.customers.export', request()->query()) }}" class="btn btn-light-secondary me-2">
@@ -11,7 +12,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[['label' => 'Customers']]" />
 
         @include('admin.partials.alerts')
 
@@ -19,7 +19,7 @@
             <x-slot:toolbar>
                 <x-admin.filter-toolbar action="{{ route('admin.customers.index') }}">
                     <div class="col-md-4">
-                        <input
+                        <input aria-label="Search customer"
                             type="text"
                             name="search"
                             class="form-control"
@@ -29,7 +29,7 @@
                     </div>
 
                     <div class="col-md-3">
-                        <select name="status" class="form-select" onchange="this.form.submit()">
+                        <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Filter by Status">
                             <option value="">All Status</option>
                             <option value="active" @selected(request('status') === 'active')>Active</option>
                             <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
@@ -86,7 +86,7 @@
 
                     <td>
 
-                        {{ $customer->last_order_at ? \Illuminate\Support\Carbon::parse($customer->last_order_at)->format('d M Y') : '—' }}
+                        {{ $customer->last_order_at ? \Illuminate\Support\Carbon::parse($customer->last_order_at)->inStoreTime()->format('d M Y') : '—' }}
 
                     </td>
 
@@ -97,19 +97,19 @@
                     <td>
 
                         <a href="{{ route('admin.customers.show', $customer) }}"
-                           class="btn btn-sm btn-info" title="View Customer">
+                           class="btn btn-sm btn-info" title="View Customer" aria-label="View Customer">
                             <i class="ph ph-eye"></i>
                         </a>
 
                         <a href="{{ route('admin.customers.edit', $customer) }}"
-                        class="btn btn-sm btn-warning" title="Edit Customer">
+                        class="btn btn-sm btn-warning" title="Edit Customer" aria-label="Edit Customer">
                             <i class="ph ph-pencil-simple"></i>
                         </a>
 
-                        <form action="{{ route('admin.customers.destroy', $customer) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this customer?');">
+                        <form action="{{ route('admin.customers.destroy', $customer) }}" method="POST" class="d-inline" data-confirm="Delete this customer?">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-danger" title="Delete Customer">
+                            <button type="submit" class="btn btn-sm btn-danger" title="Delete Customer" aria-label="Delete Customer">
                                 <i class="ph ph-trash"></i>
                             </button>
                         </form>

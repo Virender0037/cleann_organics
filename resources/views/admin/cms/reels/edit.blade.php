@@ -1,7 +1,7 @@
 <x-admin-layout title="Edit Reel">
-    <main class="pc-container-edit">
-        <x-admin.page-header title="Edit Reel" subtitle="Update this shoppable video" />
+    <main id="ap-main" class="pc-container-edit">
         <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Reels', 'url' => route('admin.cms.reels.index')], ['label' => 'Edit']]" />
+        <x-admin.page-header title="Edit Reel" subtitle="Update this shoppable video" />
         @include('admin.partials.alerts')
 
         <form action="{{ route('admin.cms.reels.update', $reel) }}" method="POST" enctype="multipart/form-data">

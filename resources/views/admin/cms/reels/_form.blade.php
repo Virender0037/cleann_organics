@@ -5,43 +5,43 @@
     <div class="card-body">
         <div class="row">
             <div class="col-md-6 mb-3">
-                <label class="form-label">Title</label>
-                <input type="text" name="title" class="form-control @error('title') is-invalid @enderror" value="{{ old('title', $r?->title) }}" maxlength="255">
+                <label for="fld-title" class="form-label">Title</label>
+                <input id="fld-title" type="text" name="title" class="form-control @error('title') is-invalid @enderror" value="{{ old('title', $r?->title) }}" maxlength="255">
                 @error('title') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
             <div class="col-md-3 mb-3">
-                <label class="form-label">Sort order</label>
-                <input type="number" min="0" name="sort_order" class="form-control" value="{{ old('sort_order', $r?->sort_order ?? 0) }}">
+                <label for="fld-sort-order" class="form-label">Sort order</label>
+                <input id="fld-sort-order" type="number" min="0" name="sort_order" class="form-control" value="{{ old('sort_order', $r?->sort_order ?? 0) }}">
             </div>
             <div class="col-md-3 mb-3">
-                <label class="form-label">Status *</label>
-                <select name="status" class="form-select">
+                <label for="fld-status" class="form-label">Status *</label>
+                <select id="fld-status" name="status" class="form-select">
                     <option value="active" @selected(old('status', $r?->status ?? 'active') === 'active')>Active</option>
                     <option value="inactive" @selected(old('status', $r?->status) === 'inactive')>Inactive</option>
                 </select>
             </div>
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">Thumbnail (poster image)</label>
-                <input type="file" name="thumbnail" accept="image/jpeg,image/png,image/webp" class="form-control @error('thumbnail') is-invalid @enderror">
+                <label for="fld-thumbnail" class="form-label">Thumbnail (poster image)</label>
+                <input id="fld-thumbnail" type="file" name="thumbnail" accept="image/jpeg,image/png,image/webp" class="form-control @error('thumbnail') is-invalid @enderror">
                 @error('thumbnail') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 <div class="form-text">Vertical (9:16) works best. Shown until the video is played.</div>
                 @if ($r?->thumbnail) <img src="{{ Storage::url($r->thumbnail) }}" alt="" class="mt-2 rounded border" style="height:80px"> @endif
             </div>
             <div class="col-md-6 mb-3">
-                <label class="form-label">Video file (MP4/WebM)</label>
-                <input type="file" name="video" accept="video/mp4,video/webm" class="form-control @error('video') is-invalid @enderror">
+                <label for="fld-video" class="form-label">Video file (MP4/WebM)</label>
+                <input id="fld-video" type="file" name="video" accept="video/mp4,video/webm" class="form-control @error('video') is-invalid @enderror">
                 @error('video') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 <div class="form-text">Max 30 MB — compress before uploading (H.264, ~720p, under 20 s works well). {{ $r?->video_path ? 'A file is already uploaded; choosing a new one replaces it.' : '' }}</div>
             </div>
             <div class="col-md-6 mb-3">
-                <label class="form-label">…or direct video URL</label>
-                <input type="url" name="video_url" class="form-control @error('video_url') is-invalid @enderror" value="{{ old('video_url', $r?->video_url) }}" placeholder="https://…/video.mp4">
+                <label for="fld-video-url" class="form-label">…or direct video URL</label>
+                <input id="fld-video-url" type="url" name="video_url" class="form-control @error('video_url') is-invalid @enderror" value="{{ old('video_url', $r?->video_url) }}" placeholder="https://…/video.mp4">
                 @error('video_url') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
             <div class="col-md-6 mb-3">
-                <label class="form-label">Instagram post/reel URL</label>
-                <input type="url" name="instagram_url" class="form-control @error('instagram_url') is-invalid @enderror" value="{{ old('instagram_url', $r?->instagram_url) }}" placeholder="https://www.instagram.com/reel/…">
+                <label for="fld-instagram-url" class="form-label">Instagram post/reel URL</label>
+                <input id="fld-instagram-url" type="url" name="instagram_url" class="form-control @error('instagram_url') is-invalid @enderror" value="{{ old('instagram_url', $r?->instagram_url) }}" placeholder="https://www.instagram.com/reel/…">
                 @error('instagram_url') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 <div class="form-text">Opens on Instagram from the card. Instagram videos cannot be embedded without their API.</div>
             </div>
@@ -54,8 +54,8 @@
     <div class="card-body">
         <div class="row">
             <div class="col-md-6 mb-3">
-                <label class="form-label">Product</label>
-                <select name="product_id" id="reel_product" class="form-select @error('product_id') is-invalid @enderror" required>
+                <label for="fld-product-id" class="form-label">Product</label>
+                <select id="fld-product-id" name="product_id" id="reel_product" class="form-select @error('product_id') is-invalid @enderror" required>
                     <option value="">— choose —</option>
                     @foreach ($products as $p)
                         <option value="{{ $p->id }}" @selected((int) old('product_id', $r?->product_id) === $p->id)>{{ $p->name }}</option>
@@ -64,8 +64,8 @@
                 @error('product_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
             <div class="col-md-6 mb-3">
-                <label class="form-label">Variant (optional)</label>
-                <select name="product_variant_id" id="reel_variant" class="form-select @error('product_variant_id') is-invalid @enderror">
+                <label for="fld-product-variant-id" class="form-label">Variant (optional)</label>
+                <select id="fld-product-variant-id" name="product_variant_id" id="reel_variant" class="form-select @error('product_variant_id') is-invalid @enderror">
                     <option value="">Default variant</option>
                     @foreach ($products as $p)
                         @foreach ($p->variants as $v)

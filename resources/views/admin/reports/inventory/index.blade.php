@@ -1,6 +1,7 @@
 <x-admin-layout title="Inventory Report">
-<main class="pc-container-edit admin-content-padded">
+<main id="ap-main" class="pc-container-edit admin-content-padded">
 
+    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Inventory Report']]" />
     <x-admin.page-header title="Inventory Report" subtitle="Current stock snapshot across product variants">
         <x-slot:actions>
             <a href="{{ route('admin.reports.inventory.export', request()->query()) }}" class="btn btn-light-secondary">
@@ -9,7 +10,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Inventory Report']]" />
 
     @include('admin.partials.alerts')
 
@@ -57,12 +57,12 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.reports.inventory.index') }}">
                 <div class="col-md-3">
-                    <input name="search" class="form-control" value="{{ request('search') }}"
+                    <input aria-label="SKU / Variant / Product" name="search" class="form-control" value="{{ request('search') }}"
                            placeholder="SKU / Variant / Product">
                 </div>
 
                 <div class="col-md-3">
-                    <select name="product_id" class="form-select">
+                    <select name="product_id" class="form-select" aria-label="Filter by Products">
                         <option value="">All Products</option>
                         @foreach ($products as $product)
                             <option value="{{ $product->id }}" @selected((string) request('product_id') === (string) $product->id)>
@@ -73,7 +73,7 @@
                 </div>
 
                 <div class="col-md-2">
-                    <select name="stock" class="form-select">
+                    <select name="stock" class="form-select" aria-label="Filter by Stock">
                         <option value="">All Stock</option>
                         @foreach ($stockFilters as $filter)
                             <option value="{{ $filter }}" @selected(request('stock') === $filter)>
@@ -84,7 +84,7 @@
                 </div>
 
                 <div class="col-md-2">
-                    <select name="variant_status" class="form-select">
+                    <select name="variant_status" class="form-select" aria-label="Filter by Variant Status">
                         <option value="">All Variant Status</option>
                         @foreach ($variantStatuses as $status)
                             <option value="{{ $status }}" @selected(request('variant_status') === $status)>

@@ -1,7 +1,11 @@
 <x-admin-layout title="Edit Customer">
 
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'Customers', 'url' => route('admin.customers.index')],
+            ['label' => 'Edit Customer'],
+        ]" />
         <x-admin.page-header title="Edit Customer" subtitle="Update customer account information">
             <x-slot:actions>
                 <a href="{{ route('admin.customers.index') }}" class="btn btn-light">
@@ -11,10 +15,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'Customers', 'url' => route('admin.customers.index')],
-            ['label' => 'Edit Customer'],
-        ]" />
 
         <form action="{{ route('admin.customers.update', $customer) }}" method="POST" enctype="multipart/form-data">
             @csrf
@@ -30,26 +30,26 @@
                     <div class="row">
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Customer Name</label>
-                            <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $customer->name) }}">
+                            <label for="fld-name" class="form-label">Customer Name</label>
+                            <input id="fld-name" type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $customer->name) }}">
                             @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Email</label>
-                            <input type="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $customer->email) }}">
+                            <label for="fld-email" class="form-label">Email</label>
+                            <input id="fld-email" type="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $customer->email) }}">
                             @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Phone</label>
-                            <input type="text" name="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone', $customer->phone) }}">
+                            <label for="fld-phone" class="form-label">Phone</label>
+                            <input id="fld-phone" type="text" name="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone', $customer->phone) }}">
                             @error('phone') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Status</label>
-                            <select name="status" class="form-select @error('status') is-invalid @enderror">
+                            <label for="fld-status" class="form-label">Status</label>
+                            <select id="fld-status" name="status" class="form-select @error('status') is-invalid @enderror">
                                 <option value="active" @selected(old('status', $customer->status) === 'active')>Active</option>
                                 <option value="inactive" @selected(old('status', $customer->status) === 'inactive')>Inactive</option>
                             </select>
@@ -57,12 +57,12 @@
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Profile Image</label>
-                            <input type="file" name="avatar" class="form-control @error('avatar') is-invalid @enderror">
+                            <label for="fld-avatar" class="form-label">Profile Image</label>
+                            <input id="fld-avatar" type="file" name="avatar" class="form-control @error('avatar') is-invalid @enderror">
                             @error('avatar') <div class="invalid-feedback">{{ $message }}</div> @enderror
 
                             <div class="mt-2">
-                                <img src="{{ $customer->avatar ? \Illuminate\Support\Facades\Storage::url($customer->avatar) : 'https://placehold.co/90x90' }}"
+                                <img src="{{ $customer->avatar ? \Illuminate\Support\Facades\Storage::url($customer->avatar) : asset('images/placeholders/product.svg') }}"
                                      class="rounded border"
                                      width="90"
                                      height="90"

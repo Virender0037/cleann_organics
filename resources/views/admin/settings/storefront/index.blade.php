@@ -1,10 +1,10 @@
 <x-admin-layout title="Storefront & Offers">
 
-<main class="pc-container-edit">
-
-    <x-admin.page-header title="Storefront & Offers" subtitle="Free-shipping rule, cart offers, earned vouchers and social links" />
+<main id="ap-main" class="pc-container-edit">
 
     <x-admin.breadcrumb :items="[['label' => 'Settings'], ['label' => 'Storefront & Offers']]" />
+    <x-admin.page-header title="Homepage & offers" subtitle="Free shipping, offers, vouchers, price and rating display, homepage sections" />
+
 
     @include('admin.partials.alerts')
 
@@ -17,14 +17,14 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Free shipping threshold (₹) *</label>
-                        <input type="number" step="0.01" min="0" name="free_shipping_threshold" class="form-control @error('free_shipping_threshold') is-invalid @enderror" value="{{ old('free_shipping_threshold', $settings['free_shipping_threshold'] ?? \App\Services\Storefront\StorefrontSettings::DEFAULT_FREE_SHIPPING_THRESHOLD) }}" required>
+                        <label for="fld-free-shipping-threshold" class="form-label">Free shipping threshold (₹) *</label>
+                        <input id="fld-free-shipping-threshold" type="number" step="0.01" min="0" name="free_shipping_threshold" class="form-control @error('free_shipping_threshold') is-invalid @enderror" value="{{ old('free_shipping_threshold', $settings['free_shipping_threshold'] ?? \App\Services\Storefront\StorefrontSettings::DEFAULT_FREE_SHIPPING_THRESHOLD) }}" required>
                         <div class="form-text">An order of exactly this amount ships free. Applies to merchandise value after coupon discount, before shipping. Prices already include tax. FAQ answers and CMS pages can show this amount with <code>{free_shipping_threshold}</code>.</div>
                         @error('free_shipping_threshold') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Flat shipping charge below threshold (₹)</label>
-                        <input type="number" step="0.01" min="0" name="flat_shipping_charge" class="form-control @error('flat_shipping_charge') is-invalid @enderror" value="{{ old('flat_shipping_charge', $settings['flat_shipping_charge'] ?? '') }}" placeholder="Not configured">
+                        <label for="fld-flat-shipping-charge" class="form-label">Flat shipping charge below threshold (₹)</label>
+                        <input id="fld-flat-shipping-charge" type="number" step="0.01" min="0" name="flat_shipping_charge" class="form-control @error('flat_shipping_charge') is-invalid @enderror" value="{{ old('flat_shipping_charge', $settings['flat_shipping_charge'] ?? '') }}" placeholder="Not configured">
                         <div class="form-text">Used when no Shipping Zone rate matches the delivery address. Leave empty and orders below the threshold ship at ₹0 — <strong>set this before go-live</strong>. Zone rates configured under Shipping still take precedence.</div>
                         @error('flat_shipping_charge') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
@@ -37,23 +37,23 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Gift + voucher threshold (₹) *</label>
-                        <input type="number" step="0.01" min="0" name="gift_voucher_threshold" class="form-control @error('gift_voucher_threshold') is-invalid @enderror" value="{{ old('gift_voucher_threshold', $settings['gift_voucher_threshold'] ?? '999') }}" required>
+                        <label for="fld-gift-voucher-threshold" class="form-label">Gift + voucher threshold (₹) *</label>
+                        <input id="fld-gift-voucher-threshold" type="number" step="0.01" min="0" name="gift_voucher_threshold" class="form-control @error('gift_voucher_threshold') is-invalid @enderror" value="{{ old('gift_voucher_threshold', $settings['gift_voucher_threshold'] ?? '999') }}" required>
                         @error('gift_voucher_threshold') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Voucher value (₹) *</label>
-                        <input type="number" step="0.01" min="1" name="voucher_value" class="form-control @error('voucher_value') is-invalid @enderror" value="{{ old('voucher_value', $settings['voucher_value'] ?? '150') }}" required>
+                        <label for="fld-voucher-value" class="form-label">Voucher value (₹) *</label>
+                        <input id="fld-voucher-value" type="number" step="0.01" min="1" name="voucher_value" class="form-control @error('voucher_value') is-invalid @enderror" value="{{ old('voucher_value', $settings['voucher_value'] ?? '150') }}" required>
                         @error('voucher_value') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Voucher minimum order (₹)</label>
-                        <input type="number" step="0.01" min="0" name="voucher_min_order" class="form-control @error('voucher_min_order') is-invalid @enderror" value="{{ old('voucher_min_order', $settings['voucher_min_order'] ?? '') }}" placeholder="0 (no minimum)">
+                        <label for="fld-voucher-min-order" class="form-label">Voucher minimum order (₹)</label>
+                        <input id="fld-voucher-min-order" type="number" step="0.01" min="0" name="voucher_min_order" class="form-control @error('voucher_min_order') is-invalid @enderror" value="{{ old('voucher_min_order', $settings['voucher_min_order'] ?? '') }}" placeholder="0 (no minimum)">
                         @error('voucher_min_order') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Voucher validity (days)</label>
-                        <input type="number" min="1" name="voucher_validity_days" class="form-control @error('voucher_validity_days') is-invalid @enderror" value="{{ old('voucher_validity_days', $settings['voucher_validity_days'] ?? '') }}" placeholder="365 (default)">
+                        <label for="fld-voucher-validity-days" class="form-label">Voucher validity (days)</label>
+                        <input id="fld-voucher-validity-days" type="number" min="1" name="voucher_validity_days" class="form-control @error('voucher_validity_days') is-invalid @enderror" value="{{ old('voucher_validity_days', $settings['voucher_validity_days'] ?? '') }}" placeholder="365 (default)">
                         @error('voucher_validity_days') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                 </div>
@@ -65,8 +65,8 @@
             <div class="card-header"><h5>Social</h5></div>
             <div class="card-body">
                 <div class="mb-3">
-                    <label class="form-label">Instagram profile URL</label>
-                    <input type="url" name="instagram_url" class="form-control @error('instagram_url') is-invalid @enderror" value="{{ old('instagram_url', $settings['instagram_url'] ?? '') }}" placeholder="https://www.instagram.com/your-handle/">
+                    <label for="fld-instagram-url" class="form-label">Instagram profile URL</label>
+                    <input id="fld-instagram-url" type="url" name="instagram_url" class="form-control @error('instagram_url') is-invalid @enderror" value="{{ old('instagram_url', $settings['instagram_url'] ?? '') }}" placeholder="https://www.instagram.com/your-handle/">
                     <div class="form-text">Shown on the homepage Instagram section. Leave empty to hide the "Follow us" button.</div>
                     @error('instagram_url') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
@@ -94,7 +94,26 @@
             </div>
         </div>
 
-        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <div class="card mb-4" id="home-sections">
+            <div class="card-header"><h5>Homepage sections</h5></div>
+            <div class="card-body">
+                <p class="form-text mt-0">Switch a section off to hide it from the homepage. A section with nothing to show stays hidden even when it is on. The hero and benefits strip are managed under Appearance.</p>
+                <div class="ap-switches">
+                    @foreach (\App\Services\Storefront\StorefrontSettings::HOME_SECTIONS as $section => $label)
+                        @php($key = 'home_show_'.$section)
+                        @php($on = (string) old($key, ($settings[$key] ?? '') === '' ? '1' : $settings[$key]) === '1')
+                        <div class="form-check form-switch">
+                            <input type="hidden" name="{{ $key }}" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="{{ $key }}" name="{{ $key }}" value="1" @checked($on)>
+                            <label class="form-check-label" for="{{ $key }}">{{ $label }}</label>
+                        </div>
+                    @endforeach
+                </div>
+                <p class="form-text mb-0">What each section shows: <a href="{{ route('admin.catalog.products.index') }}">Featured, Latest and Best Seller</a> are set on the product; collections follow the product's tags.</p>
+            </div>
+        </div>
+
+        <div class="ap-savebar"><button type="submit" class="btn btn-primary">Save Changes</button></div>
     </form>
 
 </main>

@@ -1,8 +1,8 @@
 @props(['icon' => null])
 
-<div class="admin-empty-state">
+<div {{ $attributes->class("admin-empty-state") }}>
     @if ($icon)
-        <i class="{{ $icon }}"></i>
+        <i class="{{ $icon }}" aria-hidden="true"></i>
     @endif
     {{ $slot }}
 </div>

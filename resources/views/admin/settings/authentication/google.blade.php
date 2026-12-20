@@ -1,10 +1,10 @@
 <x-admin-layout title="Google Sign-In">
 
-<main class="pc-container-edit">
-
-    <x-admin.page-header title="Authentication — Google Sign-In" subtitle="Lets customers sign in with their Google account. Never used for the admin panel." />
+<main id="ap-main" class="pc-container-edit">
 
     <x-admin.breadcrumb :items="[['label' => 'Settings'], ['label' => 'Authentication'], ['label' => 'Google Sign-In']]" />
+    <x-admin.page-header title="Authentication — Google Sign-In" subtitle="Lets customers sign in with their Google account. Never used for the admin panel." />
+
 
     @include('admin.partials.alerts')
 
@@ -21,7 +21,7 @@
     @php
         $revision = (int) ($settings?->revision ?? 0);
         $verification = $settings?->verification_status;
-        $date = fn ($value) => $value?->timezone(config('app.timezone'))->format('d M Y, h:i A') ?? '—';
+        $date = fn ($value) => $value?->inStoreTime()->format('d M Y, h:i A') ?? '—';
     @endphp
 
     {{-- Status --}}
@@ -115,7 +115,7 @@
                             @if ($googleOnlyCustomers > 0) <strong>{{ $googleOnlyCustomers }}</strong> {{ Str::plural('customer', $googleOnlyCustomers) }} registered with Google and {{ $googleOnlyCustomers === 1 ? 'has' : 'have' }} no password: they would need the "Forget Password" email to sign in. To stop only new Google accounts, use "Disable new registration" instead. @endif
                             @if ($googleOnlyCustomers > 0 && $mailProblem) <strong class="d-block text-danger mt-1">That email does not work on this server now: {{ $mailProblem }} They would be locked out.</strong> @endif
                         </p>
-                        <form method="POST" action="{{ route('admin.settings.authentication.google.disable') }}" onsubmit="return confirm('Switch Google Sign-In OFF?');">
+                        <form method="POST" action="{{ route('admin.settings.authentication.google.disable') }}" data-confirm="Switch Google Sign-In OFF?">
                             @csrf
                             <input type="hidden" name="revision" value="{{ $revision }}">
                             @if ($googleOnlyCustomers > 0)

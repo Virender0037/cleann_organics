@@ -1,10 +1,10 @@
 <x-admin-layout title="Razorpay Payment Gateway">
 
-<main class="pc-container-edit">
-
-    <x-admin.page-header title="Payment Gateway — Razorpay" subtitle="Credentials, Test / Live Mode and connection status" />
+<main id="ap-main" class="pc-container-edit">
 
     <x-admin.breadcrumb :items="[['label' => 'Settings'], ['label' => 'Payment Gateway'], ['label' => 'Razorpay']]" />
+    <x-admin.page-header title="Payment Gateway — Razorpay" subtitle="Credentials, Test / Live Mode and connection status" />
+
 
     @include('admin.partials.alerts')
 
@@ -70,7 +70,7 @@
                 </div>
                 <div class="col-sm-6 col-lg-3 mb-3">
                     <span class="text-muted d-block">Last connection check</span>
-                    {{ $settings?->last_checked_at?->timezone(config('app.timezone'))->format('d M Y, h:i A') ?? '—' }}
+                    {{ $settings?->last_checked_at?->inStoreTime()->format('d M Y, h:i A') ?? '—' }}
                 </div>
                 <div class="col-sm-6 col-lg-3 mb-3">
                     <span class="text-muted d-block">Last updated by</span>
@@ -78,7 +78,7 @@
                 </div>
                 <div class="col-sm-6 col-lg-3 mb-3">
                     <span class="text-muted d-block">Last updated at</span>
-                    {{ $settings?->updated_at?->timezone(config('app.timezone'))->format('d M Y, h:i A') ?? '—' }}
+                    {{ $settings?->updated_at?->inStoreTime()->format('d M Y, h:i A') ?? '—' }}
                 </div>
                 <div class="col-lg-6 mb-3">
                     <span class="text-muted d-block">Settings source</span>
@@ -101,7 +101,7 @@
             <div class="row g-3">
                 <div class="col-lg-6">
                     @if ($enabled)
-                        <form method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.disable') }}" onsubmit="return confirm('Switch Razorpay OFF? Customers will no longer be able to pay online.');">
+                        <form method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.disable') }}" data-confirm="Switch Razorpay OFF? Customers will no longer be able to pay online.">
                             @csrf
                             <input type="hidden" name="revision" value="{{ $revision }}">
                             <button type="submit" class="btn btn-outline-danger"><i class="ph ph-power" aria-hidden="true"></i> Disable Razorpay</button>
@@ -247,7 +247,7 @@
                     <tbody>
                         @forelse ($audits as $audit)
                             <tr>
-                                <td class="text-nowrap">{{ $audit->created_at?->timezone(config('app.timezone'))->format('d M Y, h:i A') }}</td>
+                                <td class="text-nowrap">{{ $audit->created_at?->inStoreTime()->format('d M Y, h:i A') }}</td>
                                 <td>{{ $audit->user?->name ?? '—' }}</td>
                                 <td>{{ str_replace('_', ' ', $audit->action) }}</td>
                                 <td><small>

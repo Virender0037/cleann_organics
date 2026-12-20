@@ -1,7 +1,12 @@
 <x-admin-layout title="Edit Blog">
 
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'CMS'],
+            ['label' => 'Blogs', 'url' => route('admin.cms.blogs.index')],
+            ['label' => 'Edit Blog'],
+        ]" />
         <x-admin.page-header title="Edit Blog" subtitle="Update blog article details">
             <x-slot:actions>
                 <a href="{{ route('admin.cms.blogs.index') }}" class="btn btn-light">
@@ -11,11 +16,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'CMS'],
-            ['label' => 'Blogs', 'url' => route('admin.cms.blogs.index')],
-            ['label' => 'Edit Blog'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -32,20 +32,20 @@
                     <div class="row">
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Blog Title <span class="text-danger">*</span></label>
-                            <input type="text" name="title" class="form-control @error('title') is-invalid @enderror" value="{{ old('title', $blog->title) }}">
+                            <label for="fld-title" class="form-label">Blog Title <span class="text-danger">*</span></label>
+                            <input id="fld-title" type="text" name="title" class="form-control @error('title') is-invalid @enderror" value="{{ old('title', $blog->title) }}">
                             @error('title') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Slug</label>
-                            <input type="text" name="slug" class="form-control @error('slug') is-invalid @enderror" value="{{ old('slug', $blog->slug) }}">
+                            <label for="fld-slug" class="form-label">Slug</label>
+                            <input id="fld-slug" type="text" name="slug" class="form-control @error('slug') is-invalid @enderror" value="{{ old('slug', $blog->slug) }}">
                             @error('slug') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Category <span class="text-danger">*</span></label>
-                            <select name="blog_category_id" class="form-select @error('blog_category_id') is-invalid @enderror">
+                            <label for="fld-blog-category-id" class="form-label">Category <span class="text-danger">*</span></label>
+                            <select id="fld-blog-category-id" name="blog_category_id" class="form-select @error('blog_category_id') is-invalid @enderror">
                                 <option value="">Select Category</option>
                                 @foreach ($categories as $category)
                                     <option value="{{ $category->id }}" @selected((int) old('blog_category_id', $blog->blog_category_id) === $category->id)>
@@ -57,8 +57,8 @@
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Status</label>
-                            <select name="status" class="form-select @error('status') is-invalid @enderror">
+                            <label for="fld-status" class="form-label">Status</label>
+                            <select id="fld-status" name="status" class="form-select @error('status') is-invalid @enderror">
                                 <option value="published" @selected(old('status', $blog->status) === 'published')>Published</option>
                                 <option value="draft" @selected(old('status', $blog->status) === 'draft')>Draft</option>
                                 <option value="archived" @selected(old('status', $blog->status) === 'archived')>Archived</option>
@@ -67,8 +67,8 @@
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Featured Image</label>
-                            <input type="file" name="featured_image" class="form-control @error('featured_image') is-invalid @enderror" accept="image/*">
+                            <label for="fld-featured-image" class="form-label">Featured Image</label>
+                            <input id="fld-featured-image" type="file" name="featured_image" class="form-control @error('featured_image') is-invalid @enderror" accept="image/*">
                             @error('featured_image') <div class="invalid-feedback">{{ $message }}</div> @enderror
 
                             @if ($blog->featured_image)
@@ -83,8 +83,8 @@
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Published Date</label>
-                            <input type="date" name="published_at" class="form-control @error('published_at') is-invalid @enderror" value="{{ old('published_at', $blog->published_at?->format('Y-m-d')) }}">
+                            <label for="fld-published-at" class="form-label">Published Date</label>
+                            <input id="fld-published-at" type="date" name="published_at" class="form-control @error('published_at') is-invalid @enderror" value="{{ old('published_at', $blog->published_at?->inStoreTime()->format('Y-m-d')) }}">
                             @error('published_at') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
@@ -109,14 +109,14 @@
                         </div>
 
                         <div class="col-md-12 mb-3">
-                            <label class="form-label">Short Description</label>
-                            <textarea name="short_description" class="form-control @error('short_description') is-invalid @enderror" rows="3">{{ old('short_description', $blog->short_description) }}</textarea>
+                            <label for="fld-short-description" class="form-label">Short Description</label>
+                            <textarea id="fld-short-description" name="short_description" class="form-control @error('short_description') is-invalid @enderror" rows="3">{{ old('short_description', $blog->short_description) }}</textarea>
                             @error('short_description') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-12 mb-3">
-                            <label class="form-label">Content <span class="text-danger">*</span></label>
-                            <textarea name="content" class="form-control @error('content') is-invalid @enderror" rows="8">{{ old('content', $blog->content) }}</textarea>
+                            <label for="fld-content" class="form-label">Content <span class="text-danger">*</span></label>
+                            <textarea id="fld-content" name="content" class="form-control @error('content') is-invalid @enderror" rows="8">{{ old('content', $blog->content) }}</textarea>
                             @error('content') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
@@ -137,20 +137,20 @@
                     <div class="row">
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Meta Title</label>
-                            <input type="text" name="meta_title" class="form-control @error('meta_title') is-invalid @enderror" value="{{ old('meta_title', $blog->meta_title) }}">
+                            <label for="fld-meta-title" class="form-label">Meta Title</label>
+                            <input id="fld-meta-title" type="text" name="meta_title" class="form-control @error('meta_title') is-invalid @enderror" value="{{ old('meta_title', $blog->meta_title) }}">
                             @error('meta_title') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Canonical URL</label>
-                            <input type="text" name="canonical_url" class="form-control @error('canonical_url') is-invalid @enderror" value="{{ old('canonical_url', $blog->canonical_url) }}">
+                            <label for="fld-canonical-url" class="form-label">Canonical URL</label>
+                            <input id="fld-canonical-url" type="text" name="canonical_url" class="form-control @error('canonical_url') is-invalid @enderror" value="{{ old('canonical_url', $blog->canonical_url) }}">
                             @error('canonical_url') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-12 mb-3">
-                            <label class="form-label">Meta Description</label>
-                            <textarea name="meta_description" class="form-control @error('meta_description') is-invalid @enderror" rows="3">{{ old('meta_description', $blog->meta_description) }}</textarea>
+                            <label for="fld-meta-description" class="form-label">Meta Description</label>
+                            <textarea id="fld-meta-description" name="meta_description" class="form-control @error('meta_description') is-invalid @enderror" rows="3">{{ old('meta_description', $blog->meta_description) }}</textarea>
                             @error('meta_description') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 

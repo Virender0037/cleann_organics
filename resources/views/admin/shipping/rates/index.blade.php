@@ -1,7 +1,8 @@
 <x-admin-layout title="Shipping Rates">
 
-<main class="pc-container-edit">
+<main id="ap-main" class="pc-container-edit">
 
+    <x-admin.breadcrumb :items="[['label' => 'Shipping'], ['label' => 'Rates']]" />
     <x-admin.page-header title="Shipping Rates" subtitle="Manage shipping charges based on zone and weight range">
         <x-slot:actions>
             <a href="{{ route('admin.shipping.rates.create') }}" class="btn btn-primary">
@@ -11,7 +12,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Shipping'], ['label' => 'Rates']]" />
 
     @include('admin.partials.alerts')
 
@@ -19,7 +19,7 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.shipping.rates.index') }}">
                 <div class="col-md-4">
-                    <input type="text"
+                    <input aria-label="Search zone" type="text"
                            name="search"
                            class="form-control"
                            value="{{ request('search') }}"
@@ -28,7 +28,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <select name="zone_id" class="form-select" onchange="this.form.submit()">
+                    <select name="zone_id" class="form-select" onchange="this.form.submit()" aria-label="Filter by Zones">
                         <option value="">All Zones</option>
                         @foreach ($zones as $zoneOption)
                             <option value="{{ $zoneOption->id }}" @selected((int) request('zone_id') === $zoneOption->id)>
@@ -39,7 +39,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <select name="status" class="form-select" onchange="this.form.submit()">
+                    <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Filter by Status">
                         <option value="">All Status</option>
                         <option value="active" @selected(request('status') === 'active')>Active</option>
                         <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
@@ -69,14 +69,14 @@
                     <x-admin.status-badge :status="$rate->status" />
                 </td>
                 <td>
-                    <a href="{{ route('admin.shipping.rates.edit', $rate) }}" class="btn btn-sm btn-warning" title="Edit Rate">
+                    <a href="{{ route('admin.shipping.rates.edit', $rate) }}" class="btn btn-sm btn-warning" title="Edit Rate" aria-label="Edit Rate">
                         <i class="ph ph-pencil-simple"></i>
                     </a>
 
-                    <form action="{{ route('admin.shipping.rates.destroy', $rate) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this rate?');">
+                    <form action="{{ route('admin.shipping.rates.destroy', $rate) }}" method="POST" class="d-inline" data-confirm="Delete this rate?">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger" title="Delete Rate">
+                        <button type="submit" class="btn btn-sm btn-danger" title="Delete Rate" aria-label="Delete Rate">
                             <i class="ph ph-trash"></i>
                         </button>
                     </form>

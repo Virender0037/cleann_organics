@@ -1,6 +1,7 @@
 <x-admin-layout title="Payments Report">
-<main class="pc-container-edit admin-content-padded">
+<main id="ap-main" class="pc-container-edit admin-content-padded">
 
+    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Payments Report']]" />
     <x-admin.page-header title="Payments Report" subtitle="Payment transactions and collection totals for the selected period">
         <x-slot:actions>
             <a href="{{ route('admin.reports.payments.export', request()->query()) }}" class="btn btn-light-secondary">
@@ -9,7 +10,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Payments Report']]" />
 
     @include('admin.partials.alerts')
 
@@ -53,20 +53,20 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.reports.payments.index') }}">
                 <div class="col-md-3">
-                    <input name="search" class="form-control" value="{{ request('search') }}"
+                    <input aria-label="Txn ID / Order # / Customer" name="search" class="form-control" value="{{ request('search') }}"
                            placeholder="Txn ID / Order # / Customer">
                 </div>
 
                 <div class="col-md-2">
-                    <input type="date" name="from" class="form-control" value="{{ request('from') }}">
+                    <input aria-label="From date" type="date" name="from" class="form-control" value="{{ request('from') }}">
                 </div>
 
                 <div class="col-md-2">
-                    <input type="date" name="to" class="form-control" value="{{ request('to') }}">
+                    <input aria-label="To date" type="date" name="to" class="form-control" value="{{ request('to') }}">
                 </div>
 
                 <div class="col-md-2">
-                    <select name="status" class="form-select">
+                    <select name="status" class="form-select" aria-label="Filter by Status">
                         <option value="">All Status</option>
                         @foreach ($statuses as $status)
                             <option value="{{ $status }}" @selected(request('status') === $status)>
@@ -77,7 +77,7 @@
                 </div>
 
                 <div class="col-md-2">
-                    <select name="payment_method" class="form-select">
+                    <select name="payment_method" class="form-select" aria-label="Filter by Methods">
                         <option value="">All Methods</option>
                         @foreach ($paymentMethods as $method)
                             <option value="{{ $method }}" @selected(request('payment_method') === $method)>
@@ -115,8 +115,8 @@
                 <td>{{ ucwords(str_replace('_', ' ', (string) $payment->payment_method)) }}</td>
                 <td class="text-end">₹{{ number_format((float) $payment->amount, 2) }}</td>
                 <td><x-admin.status-badge :status="$payment->status" /> <x-admin.test-payment-badge :payment="$payment" /></td>
-                <td>{{ $payment->paid_at?->format('d M Y H:i') ?? '—' }}</td>
-                <td>{{ $payment->created_at->format('d M Y') }}</td>
+                <td>{{ $payment->paid_at?->inStoreTime()->format('d M Y H:i') ?? '—' }}</td>
+                <td>{{ $payment->created_at->inStoreTime()->format('d M Y') }}</td>
             </tr>
         @empty
             <tr>

@@ -1,6 +1,7 @@
 <x-admin-layout title="Customers Report">
-<main class="pc-container-edit admin-content-padded">
+<main id="ap-main" class="pc-container-edit admin-content-padded">
 
+    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Customers Report']]" />
     <x-admin.page-header title="Customers Report" subtitle="Customer registrations and purchase statistics">
         <x-slot:actions>
             <a href="{{ route('admin.reports.customers.export', request()->query()) }}" class="btn btn-light-secondary">
@@ -9,7 +10,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Customers Report']]" />
 
     @include('admin.partials.alerts')
 
@@ -49,14 +49,14 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.reports.customers.index') }}">
                 <div class="col-md-4">
-                    <input name="search"
+                    <input aria-label="Search name or email" name="search"
                            class="form-control"
                            value="{{ request('search') }}"
                            placeholder="Search name or email">
                 </div>
 
                 <div class="col-md-3">
-                    <select name="status" class="form-select">
+                    <select name="status" class="form-select" aria-label="Filter by Status">
                         <option value="">All Status</option>
                         <option value="active" @selected(request('status') === 'active')>Active</option>
                         <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
@@ -85,7 +85,7 @@
                 <td>{{ $customer->email }}</td>
                 <td>{{ $customer->orders_count }}</td>
                 <td>₹{{ number_format((float) $customer->total_spent, 2) }}</td>
-                <td>{{ $customer->created_at->format('d M Y') }}</td>
+                <td>{{ $customer->created_at->inStoreTime()->format('d M Y') }}</td>
             </tr>
         @empty
             <tr>

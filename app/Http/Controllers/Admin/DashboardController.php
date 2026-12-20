@@ -4,34 +4,54 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Models\Product;
-use App\Models\ProductVariant;
-use App\Models\User;
+use App\Services\Admin\DashboardMetrics;
+use App\Services\Admin\DashboardPeriod;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $stats = [
-            'total_revenue' => Order::revenue()->sum('grand_total'),
-            'total_orders' => Order::count(),
-            'pending_orders' => Order::where('order_status', 'pending')->count(),
-            'total_customers' => User::where('role', 'customer')->count(),
-            'total_products' => Product::count(),
-            'low_stock_count' => ProductVariant::where('stock_quantity', '>', 0)
-                ->whereColumn('stock_quantity', '<=', 'low_stock_quantity')
-                ->where('stock_status', '!=', 'out_of_stock')
-                ->count(),
-            'out_of_stock_count' => ProductVariant::where(fn ($query) => $query->where('stock_quantity', 0)->orWhere('stock_status', 'out_of_stock'))
-                ->count(),
-        ];
+        // A bad date falls back to the default period with a message, instead of redirecting the dashboard to itself.
+        $validator = Validator::make($request->query(), [
+            'from' => ['nullable', 'date_format:Y-m-d', 'after:2000-01-01'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from', 'before:2100-01-01'],
+        ]);
+        $periodError = $validator->fails() ? $validator->errors()->first() : null;
 
-        $recentOrders = Order::with('user')
-            ->latest()
-            ->limit(8)
-            ->get();
+        $period = $periodError ? DashboardPeriod::fromRequest(new Request) : DashboardPeriod::fromRequest($request);
 
-        return view('admin.dashboard', compact('stats', 'recentOrders'));
+        if ($period->days() > DashboardPeriod::MAX_DAYS) {
+            $periodError = 'Choose a range of two years or less.';
+            $period = DashboardPeriod::fromRequest(new Request);
+        }
+
+        $metrics = new DashboardMetrics($period);
+        $previous = $period->previous();
+
+        return view('admin.dashboard', [
+            'period' => $period,
+            'periodError' => $periodError,
+            'sales' => $metrics->sales(),
+            'salesBefore' => $metrics->sales($previous),
+            'customers' => $metrics->customers(),
+            'customersBefore' => $metrics->customers($previous),
+            'unitsSold' => $metrics->unitsSold(),
+            'unitsBefore' => $metrics->unitsSold($previous),
+            'returnsRequested' => $metrics->returnsRequested(),
+            'testOrders' => $metrics->testOrders(),
+            'timeline' => $metrics->timeline(),
+            'paymentMethods' => $metrics->byPaymentMethod(),
+            'orderStatuses' => $metrics->byOrderStatus(),
+            'shipmentStatuses' => $metrics->byShipmentStatus(),
+            'topProducts' => $metrics->topProducts(),
+            'categories' => $metrics->byCategory(),
+            'work' => $metrics->openWork(),
+            'stockAlerts' => DashboardMetrics::outOfStock()->with('product:id,name')->whereHas('product')->orderBy('id')->limit(4)->get()
+                ->concat(DashboardMetrics::lowStock()->with('product:id,name')->whereHas('product')->orderBy('stock_quantity')->limit(4)->get()),
+            'recentOrders' => Order::with(['user', 'payment'])->latest()->limit(8)->get(),
+        ]);
     }
 }

@@ -1,11 +1,11 @@
 <x-admin-layout title="Activity Logs">
-<main class="pc-container-edit">
+<main id="ap-main" class="pc-container-edit">
 
 <x-admin.not-implemented what="Activity Logs" />
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h4 class="mb-1">Activity Logs</h4>
+        <h1 class="admin-page-title mb-1">Activity Logs</h1>
         <p class="text-muted mb-0">Track admin user actions across the system</p>
     </div>
 

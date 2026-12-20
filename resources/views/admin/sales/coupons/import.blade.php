@@ -1,7 +1,12 @@
 <x-admin-layout title="Import Coupons">
 
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'Sales'],
+            ['label' => 'Coupons', 'url' => route('admin.sales.coupons.index')],
+            ['label' => 'Import Coupons'],
+        ]" />
         <x-admin.page-header title="Import Coupons" subtitle="Bulk create coupons from a CSV or XLSX file">
             <x-slot:actions>
                 <a href="{{ route('admin.sales.coupons.index') }}" class="btn btn-light">
@@ -11,11 +16,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'Sales'],
-            ['label' => 'Coupons', 'url' => route('admin.sales.coupons.index')],
-            ['label' => 'Import Coupons'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -65,8 +65,8 @@
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Import File <span class="text-danger">*</span></label>
-                <input type="file" name="file" class="form-control" accept=".csv,.xlsx" required>
+                <label for="fld-file" class="form-label">Import File <span class="text-danger">*</span></label>
+                <input id="fld-file" type="file" name="file" class="form-control" accept=".csv,.xlsx" required>
                 <small class="text-muted">Accepted formats: CSV, XLSX. Required columns: code, type, value, start_date, end_date, status. Optional: minimum_order_amount, maximum_discount_amount, usage_limit. Dates must be in YYYY-MM-DD format. type must be fixed or percentage (value capped at 100 for percentage). used_count cannot be imported &mdash; every imported coupon starts with 0 uses.</small>
             </div>
 

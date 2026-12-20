@@ -1,6 +1,11 @@
 <x-admin-layout title="Edit Testimonial">
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'CMS'],
+            ['label' => 'Testimonials', 'url' => route('admin.cms.testimonials.index')],
+            ['label' => 'Edit Testimonial'],
+        ]" />
         <x-admin.page-header title="Edit Testimonial" subtitle="Update customer testimonial">
             <x-slot:actions>
                 <a href="{{ route('admin.cms.testimonials.index') }}" class="btn btn-light">
@@ -10,11 +15,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'CMS'],
-            ['label' => 'Testimonials', 'url' => route('admin.cms.testimonials.index')],
-            ['label' => 'Edit Testimonial'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -22,14 +22,14 @@
             <div class="row">
 
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Customer Name <span class="text-danger">*</span></label>
-                    <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $testimonial->name) }}">
+                    <label for="fld-name" class="form-label">Customer Name <span class="text-danger">*</span></label>
+                    <input id="fld-name" type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $testimonial->name) }}">
                     @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Rating <span class="text-danger">*</span></label>
-                    <select name="rating" class="form-select @error('rating') is-invalid @enderror">
+                    <label for="fld-rating" class="form-label">Rating <span class="text-danger">*</span></label>
+                    <select id="fld-rating" name="rating" class="form-select @error('rating') is-invalid @enderror">
                         <option value="5" @selected(old('rating', $testimonial->rating) == 5)>5 Stars</option>
                         <option value="4" @selected(old('rating', $testimonial->rating) == 4)>4 Stars</option>
                         <option value="3" @selected(old('rating', $testimonial->rating) == 3)>3 Stars</option>
@@ -40,26 +40,26 @@
                 </div>
 
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Designation</label>
-                    <input type="text" name="designation" class="form-control @error('designation') is-invalid @enderror" value="{{ old('designation', $testimonial->designation) }}">
+                    <label for="fld-designation" class="form-label">Designation</label>
+                    <input id="fld-designation" type="text" name="designation" class="form-control @error('designation') is-invalid @enderror" value="{{ old('designation', $testimonial->designation) }}">
                     @error('designation') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">City</label>
-                    <input type="text" name="city" class="form-control @error('city') is-invalid @enderror" value="{{ old('city', $testimonial->city) }}">
+                    <label for="fld-city" class="form-label">City</label>
+                    <input id="fld-city" type="text" name="city" class="form-control @error('city') is-invalid @enderror" value="{{ old('city', $testimonial->city) }}">
                     @error('city') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Company</label>
-                    <input type="text" name="company" class="form-control @error('company') is-invalid @enderror" value="{{ old('company', $testimonial->company) }}">
+                    <label for="fld-company" class="form-label">Company</label>
+                    <input id="fld-company" type="text" name="company" class="form-control @error('company') is-invalid @enderror" value="{{ old('company', $testimonial->company) }}">
                     @error('company') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Customer Photo</label>
-                    <input type="file" name="image" class="form-control @error('image') is-invalid @enderror" accept="image/*">
+                    <label for="fld-image" class="form-label">Customer Photo</label>
+                    <input id="fld-image" type="file" name="image" class="form-control @error('image') is-invalid @enderror" accept="image/*">
                     @error('image') <div class="invalid-feedback">{{ $message }}</div> @enderror
 
                     @if ($testimonial->image)
@@ -74,14 +74,14 @@
                 </div>
 
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Sort Order</label>
-                    <input type="number" name="sort_order" class="form-control @error('sort_order') is-invalid @enderror" value="{{ old('sort_order', $testimonial->sort_order) }}">
+                    <label for="fld-sort-order" class="form-label">Sort Order</label>
+                    <input id="fld-sort-order" type="number" name="sort_order" class="form-control @error('sort_order') is-invalid @enderror" value="{{ old('sort_order', $testimonial->sort_order) }}">
                     @error('sort_order') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Status</label>
-                    <select name="status" class="form-select @error('status') is-invalid @enderror">
+                    <label for="fld-status" class="form-label">Status</label>
+                    <select id="fld-status" name="status" class="form-select @error('status') is-invalid @enderror">
                         <option value="active" @selected(old('status', $testimonial->status) === 'active')>Active</option>
                         <option value="inactive" @selected(old('status', $testimonial->status) === 'inactive')>Inactive</option>
                     </select>
@@ -96,8 +96,8 @@
                 </div>
 
                 <div class="col-md-12 mb-3">
-                    <label class="form-label">Message <span class="text-danger">*</span></label>
-                    <textarea name="message" class="form-control @error('message') is-invalid @enderror" rows="5">{{ old('message', $testimonial->message) }}</textarea>
+                    <label for="fld-message" class="form-label">Message <span class="text-danger">*</span></label>
+                    <textarea id="fld-message" name="message" class="form-control @error('message') is-invalid @enderror" rows="5">{{ old('message', $testimonial->message) }}</textarea>
                     @error('message') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 

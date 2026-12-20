@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateCustomerRequest;
 use App\Models\Order;
+use App\Models\Payment;
+use App\Models\SocialIdentity;
 use App\Models\User;
 use App\Services\CsvExporter;
 use App\Services\Customers\AccountDeletionService;
@@ -74,7 +76,7 @@ class CustomerController extends Controller
             $customer->phone,
             $customer->orders_count,
             $customer->total_spent,
-            $customer->last_order_at ? Carbon::parse($customer->last_order_at)->format('d M Y') : null,
+            $customer->last_order_at ? Carbon::parse($customer->last_order_at)->inStoreTime()->format('d M Y') : null,
             $customer->status,
         ]);
 
@@ -117,7 +119,7 @@ class CustomerController extends Controller
             $customer->email,
             $customer->orders_count,
             $customer->total_spent,
-            $customer->created_at->format('d M Y'),
+            $customer->created_at->inStoreTime()->format('d M Y'),
         ]);
 
         return $exporter->stream('customers-report.csv', $headers, $rows);
@@ -140,17 +142,35 @@ class CustomerController extends Controller
 
     public function show(User $customer): View
     {
+        abort_if($customer->role !== 'customer', 404);
+
         $customer->loadCount('orders');
         $customer->loadSum(['orders as total_spent' => fn ($query) => $query->revenue()], 'grand_total');
         $customer->load([
-            'orders' => fn ($query) => $query->latest(),
+            'addresses' => fn ($query) => $query->orderByDesc('is_default')->orderBy('id'),
+            'wishlists' => fn ($query) => $query->latest()->limit(20),
             'wishlists.product.category',
+            'reviews' => fn ($query) => $query->latest()->limit(20),
             'reviews.product',
+            'returns' => fn ($query) => $query->latest()->limit(20),
         ]);
 
-        $defaultAddress = $customer->addresses()->where('is_default', true)->first();
+        // Real money only: Razorpay Test Mode orders are listed (with a badge) but never counted.
+        $paidOrders = $customer->orders()->revenue()->count();
 
-        return view('admin.customers.show', compact('customer', 'defaultAddress'));
+        return view('admin.customers.show', [
+            'customer' => $customer,
+            'orders' => $customer->orders()->with('payment')->latest()->paginate(10, ['*'], 'orders')->withQueryString(),
+            'payments' => Payment::with('order:id,order_number')->whereIn('order_id', $customer->orders()->select('id'))->latest()->limit(10)->get(),
+            'defaultAddress' => $customer->addresses->firstWhere('is_default', true),
+            'paidOrders' => $paidOrders,
+            'averageOrder' => $paidOrders > 0 ? (float) $customer->total_spent / $paidOrders : 0.0,
+            'lastOrderAt' => $customer->orders()->max('created_at'),
+            'signIn' => array_values(array_filter([
+                $customer->hasPassword() ? 'Email and password' : null,
+                SocialIdentity::where('user_id', $customer->id)->where('provider', 'google')->exists() ? 'Google' : null,
+            ])),
+        ]);
     }
 
     public function edit(User $customer): View

@@ -1,6 +1,11 @@
 <x-admin-layout title="Contact Message Details">
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'CMS'],
+            ['label' => 'Contact Messages', 'url' => route('admin.cms.contact-messages.index')],
+            ['label' => 'Message Details'],
+        ]" />
         <x-admin.page-header title="Contact Message Details" subtitle="Review customer enquiry and update status">
             <x-slot:actions>
                 <a href="{{ route('admin.cms.contact-messages.index') }}" class="btn btn-light">
@@ -10,11 +15,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'CMS'],
-            ['label' => 'Contact Messages', 'url' => route('admin.cms.contact-messages.index')],
-            ['label' => 'Message Details'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -49,7 +49,7 @@
                         <p class="mb-2"><strong>Name:</strong> {{ $message->name }}</p>
                         <p class="mb-2"><strong>Email:</strong> {{ $message->email }}</p>
                         <p class="mb-2"><strong>Phone:</strong> {{ $message->phone ?? '—' }}</p>
-                        <p class="mb-0"><strong>Received:</strong> {{ $message->created_at->format('d M Y, h:i A') }}</p>
+                        <p class="mb-0"><strong>Received:</strong> {{ $message->created_at->inStoreTime()->format('d M Y, h:i A') }}</p>
                     </div>
                 </div>
 
@@ -85,7 +85,7 @@
                     <div class="card-body d-grid gap-2">
                         <form action="{{ route('admin.cms.contact-messages.destroy', $message) }}"
                               method="POST"
-                              onsubmit="return confirm('Delete this message?');">
+                              data-confirm="Delete this message?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-light-danger w-100">

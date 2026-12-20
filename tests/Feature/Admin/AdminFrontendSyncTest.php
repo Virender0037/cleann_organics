@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Category;
 use App\Models\Faq;
 use App\Models\HomeBanner;
 use App\Models\Order;
 use App\Models\Page;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\TeamMember;
@@ -184,7 +186,7 @@ class AdminFrontendSyncTest extends TestCase
         $paid(['order_number' => 'D-3', 'grand_total' => 999, 'payment_status' => 'pending', 'payment_method' => 'cod', 'order_status' => 'pending']);
         $paid(['order_number' => 'D-4', 'grand_total' => 50, 'payment_status' => 'failed', 'order_status' => 'cancelled']);
 
-        $p = Product::create(['category_id' => \App\Models\Category::create(['name' => 'C', 'slug' => 'c', 'status' => 'active'])->id, 'name' => 'P1', 'slug' => 'p1', 'status' => 'active', 'is_returnable' => false, 'return_days' => 7]);
+        $p = Product::create(['category_id' => Category::create(['name' => 'C', 'slug' => 'c', 'status' => 'active'])->id, 'name' => 'P1', 'slug' => 'p1', 'status' => 'active', 'is_returnable' => false, 'return_days' => 7]);
         $variant = fn (array $o) => ProductVariant::create($o + ['product_id' => $p->id, 'variant_name' => 'V', 'enable_tiered_pricing' => false, 'single_quantity' => 1, 'single_price' => 10, 'status' => 'active', 'sort_order' => 0, 'is_default' => false]);
         $variant(['sku' => 'A', 'stock_quantity' => 50, 'low_stock_quantity' => 5, 'stock_status' => 'in_stock']);
         $variant(['sku' => 'B', 'stock_quantity' => 3, 'low_stock_quantity' => 5, 'stock_status' => 'in_stock']);
@@ -194,18 +196,21 @@ class AdminFrontendSyncTest extends TestCase
         $html = $this->actingAs($admin)->get('/admin/dashboard')->assertOk()->getContent();
         $text = trim(preg_replace('~\s+~', ' ', strip_tags($html)));
 
-        $this->assertMatchesRegularExpression('~Total Revenue ₹300\.50~', $text, 'Revenue = only PAID orders (100 + 200.50).');
-        $this->assertMatchesRegularExpression('~Total Orders 4~', $text);
-        $this->assertMatchesRegularExpression('~Pending Orders 1~', $text);
-        $this->assertMatchesRegularExpression('~Total Customers 2~', $text, 'Customers = role customer only (admin excluded).');
-        $this->assertMatchesRegularExpression('~Total Products 1~', $text);
-        $this->assertMatchesRegularExpression('~Low Stock Variants 1~', $text);
-        $this->assertMatchesRegularExpression('~Out of Stock Variants 1~', $text);
+        $this->assertMatchesRegularExpression('~Net revenue ₹300\.50~', $text, 'Revenue = only PAID orders (100 + 200.50).');
+        $this->assertMatchesRegularExpression('~Orders 4 ~', $text);
+        $this->assertMatchesRegularExpression('~Average paid order ₹150\.25~', $text);
+        $this->assertMatchesRegularExpression('~Paid orders 2~', $text);
+        $this->assertMatchesRegularExpression('~Orders to confirm 1~', $text);
+        $this->assertMatchesRegularExpression('~Cash on Delivery orders 1 ₹999\.00 still to collect~', $text);
+        $this->assertMatchesRegularExpression('~Cancelled orders 1~', $text);
+        $this->assertMatchesRegularExpression('~New customers 2~', $text, 'Customers = role customer only (admin excluded).');
+        $this->assertMatchesRegularExpression('~Low stock variants 1~', $text);
+        $this->assertMatchesRegularExpression('~Out of stock variants 1~', $text);
 
-        preg_match_all('~<a href="([^"]+)" class="card text-decoration-none text-reset admin-stat-link">~', $html, $links);
-        $this->assertCount(7, $links[1], 'Every stat card links to its list.');
-        foreach ($links[1] as $url) {
-            $this->actingAs($admin)->get($url)->assertOk();
+        preg_match_all('~<a\s+href="([^"]+)"\s+class="ap-kpi[^"]*"~', $html, $links);
+        $this->assertGreaterThanOrEqual(13, count($links[1]), 'The figures link to the lists behind them.');
+        foreach (array_unique($links[1]) as $url) {
+            $this->actingAs($admin)->get(html_entity_decode($url))->assertOk();
         }
     }
 
@@ -217,7 +222,7 @@ class AdminFrontendSyncTest extends TestCase
     {
         $customer = User::factory()->create();
         $order = Order::create(['user_id' => $customer->id, 'order_number' => 'BTN-1', 'subtotal' => 10, 'grand_total' => 10, 'payment_method' => 'razorpay', 'payment_status' => 'paid', 'order_status' => 'confirmed']);
-        $payment = \App\Models\Payment::create(['order_id' => $order->id, 'payment_method' => 'razorpay', 'amount' => 10, 'status' => 'paid', 'gateway_order_id' => 'order_x', 'gateway_payment_id' => 'pay_x']);
+        $payment = Payment::create(['order_id' => $order->id, 'payment_method' => 'razorpay', 'amount' => 10, 'status' => 'paid', 'gateway_order_id' => 'order_x', 'gateway_payment_id' => 'pay_x']);
         $admin = $this->admin();
 
         foreach (["/admin/sales/orders/{$order->id}", "/admin/sales/payments/{$payment->id}", '/admin/sales/payments'] as $url) {

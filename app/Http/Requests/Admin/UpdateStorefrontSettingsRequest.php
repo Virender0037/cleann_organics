@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Services\Storefront\StorefrontSettings;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateStorefrontSettingsRequest extends FormRequest
@@ -20,6 +21,7 @@ class UpdateStorefrontSettingsRequest extends FormRequest
             'show_comparison_price' => ['sometimes', 'in:0,1'],
             'show_rating' => ['sometimes', 'in:0,1'],
             'show_rating_count' => ['sometimes', 'in:0,1'],
+            ...collect(StorefrontSettings::HOME_SECTIONS)->mapWithKeys(fn ($label, $section) => ['home_show_'.$section => ['sometimes', 'boolean']])->all(),
         ];
     }
 

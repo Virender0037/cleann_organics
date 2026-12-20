@@ -1,6 +1,7 @@
 <x-admin-layout title="Sales Report">
-<main class="pc-container-edit admin-content-padded">
+<main id="ap-main" class="pc-container-edit admin-content-padded">
 
+    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Sales Report']]" />
     <x-admin.page-header title="Sales Report" subtitle="Paid revenue, order value and refunds for the selected period">
         <x-slot:actions>
             <a href="{{ route('admin.reports.sales.export', request()->query()) }}" class="btn btn-light-secondary">
@@ -9,7 +10,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Sales Report']]" />
 
     @include('admin.partials.alerts')
 
@@ -25,18 +25,18 @@
 
     <x-admin.filter-toolbar action="{{ route('admin.reports.sales.index') }}">
         <div class="col-md-3">
-            <label class="form-label">From</label>
-            <input type="date" name="from" class="form-control" value="{{ request('from') }}">
+            <label for="fld-from" class="form-label">From</label>
+            <input id="fld-from" aria-label="From date" type="date" name="from" class="form-control" value="{{ request('from') }}">
         </div>
 
         <div class="col-md-3">
-            <label class="form-label">To</label>
-            <input type="date" name="to" class="form-control" value="{{ request('to') }}">
+            <label for="fld-to" class="form-label">To</label>
+            <input id="fld-to" aria-label="To date" type="date" name="to" class="form-control" value="{{ request('to') }}">
         </div>
 
         <div class="col-md-3">
-            <label class="form-label">Payment Method</label>
-            <select name="payment_method" class="form-select">
+            <label for="fld-payment-method" class="form-label">Payment Method</label>
+            <select id="fld-payment-method" name="payment_method" class="form-select" aria-label="Filter by Methods">
                 <option value="">All Methods</option>
                 @foreach ($paymentMethods as $method)
                     <option value="{{ $method }}" @selected(request('payment_method') === $method)>

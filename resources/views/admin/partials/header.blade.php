@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <title>Cleann Organics</title>
+    <title>{{ filled($title ?? null) ? $title.' · ' : '' }}Cleann Organics admin</title>
     <!-- [Meta] -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -22,4 +22,5 @@
     <link rel="stylesheet" href="{{ admin_asset('assets/css/style-preset.css') }}" />
     <!-- Cleann Organics Admin Design System -->
     <link rel="stylesheet" href="{{ admin_asset('assets/css/admin-custom.css') }}" />
+    <link rel="stylesheet" href="{{ admin_asset('assets/css/admin-panel.css') }}" />
 </head>

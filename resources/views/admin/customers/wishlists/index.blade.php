@@ -1,7 +1,11 @@
 <x-admin-layout title="Customer Wishlist">
 
-    <main class="pc-container-edit admin-content-padded">
+    <main id="ap-main" class="pc-container-edit admin-content-padded">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'Customers', 'url' => route('admin.customers.index')],
+            ['label' => 'Wishlist'],
+        ]" />
         <x-admin.page-header title="Customer Wishlist" subtitle="Products saved by the customer for future purchase">
             <x-slot:actions>
                 <a href="{{ route('admin.customers.show', $customer) }}" class="btn btn-light">
@@ -11,10 +15,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'Customers', 'url' => route('admin.customers.index')],
-            ['label' => 'Wishlist'],
-        ]" />
 
         @if (session('success'))
             <div class="alert alert-success">{{ session('success') }}</div>
@@ -142,7 +142,7 @@
                                     <td>{{ $wishlist->id }}</td>
 
                                     <td>
-                                        <img src="{{ $variant?->primaryImage ? \Illuminate\Support\Facades\Storage::url($variant->primaryImage->image) : 'https://placehold.co/60x60' }}"
+                                        <img src="{{ $variant?->primaryImage ? \Illuminate\Support\Facades\Storage::url($variant->primaryImage->image) : asset('images/placeholders/product.svg') }}"
                                              class="rounded border"
                                              width="60"
                                              height="60"
@@ -171,21 +171,21 @@
                                         @endif
                                     </td>
 
-                                    <td>{{ $wishlist->created_at->format('d M Y') }}</td>
+                                    <td>{{ $wishlist->created_at->inStoreTime()->format('d M Y') }}</td>
 
                                     <td>
                                         @if ($wishlist->product)
                                             <a href="{{ route('admin.catalog.products.edit', $wishlist->product) }}"
                                                class="btn btn-sm btn-info"
-                                               title="View Product">
+                                               title="View Product" aria-label="View Product">
                                                 <i class="ph ph-eye"></i>
                                             </a>
                                         @endif
 
-                                        <form action="{{ route('admin.customers.wishlists.destroy', [$customer, $wishlist]) }}" method="POST" class="d-inline" onsubmit="return confirm('Remove from wishlist?');">
+                                        <form action="{{ route('admin.customers.wishlists.destroy', [$customer, $wishlist]) }}" method="POST" class="d-inline" data-confirm="Remove from wishlist?">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger" title="Remove from Wishlist">
+                                            <button type="submit" class="btn btn-sm btn-danger" title="Remove from Wishlist" aria-label="Remove from Wishlist">
                                                 <i class="ph ph-trash"></i>
                                             </button>
                                         </form>

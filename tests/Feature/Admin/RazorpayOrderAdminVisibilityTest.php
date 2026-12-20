@@ -99,7 +99,7 @@ class RazorpayOrderAdminVisibilityTest extends TestCase
         }
 
         $this->actingAs($this->admin())->get('/admin/sales/orders')
-            ->assertOk()->assertSeeInOrder([$order->order_number, 'RAZORPAY'])
+            ->assertOk()->assertSeeInOrder([$order->order_number, 'Razorpay (online)'])
             ->assertSee('Razor Customer')->assertSee('razor@example.test')->assertSee('₹1,208.00')->assertSee('Paid')->assertSee('Confirmed');
     }
 

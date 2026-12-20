@@ -1,10 +1,10 @@
 <x-admin-layout title="Users">
-<main class="pc-container-edit">
+<main id="ap-main" class="pc-container-edit">
 
+    <x-admin.breadcrumb :items="[['label' => 'Administration'], ['label' => 'Users']]" />
     <x-admin.page-header title="Users" subtitle="Admin panel users">
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Administration'], ['label' => 'Users']]" />
 
     @include('admin.partials.alerts')
 
@@ -12,7 +12,7 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.administration.users.index') }}">
                 <div class="col-md-4">
-                    <input type="text"
+                    <input aria-label="Search name or email" type="text"
                            name="search"
                            class="form-control"
                            value="{{ request('search') }}"

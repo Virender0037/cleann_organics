@@ -1,5 +1,9 @@
+@props(['title' => null])
 
-    @include('admin.partials.header')
-    @include('admin.partials.sidebar')
-        {{ $slot }}
-    @include('admin.partials.footer')
+@include('admin.partials.header', ['title' => $title])
+@include('admin.partials.sidebar')
+@include('admin.partials.topbar')
+
+{{ $slot }}
+
+@include('admin.partials.footer')

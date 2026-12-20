@@ -1,6 +1,7 @@
 <x-admin-layout title="Contact Messages">
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Contact Messages']]" />
         <x-admin.page-header title="Contact Messages" subtitle="View customer enquiries submitted from the website">
             <x-slot:actions>
                 <button class="btn btn-light-secondary">
@@ -10,7 +11,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Contact Messages']]" />
 
         @include('admin.partials.alerts')
 
@@ -18,7 +18,7 @@
             <x-slot:toolbar>
                 <x-admin.filter-toolbar action="{{ route('admin.cms.contact-messages.index') }}">
                     <div class="col-md-4">
-                        <input type="text"
+                        <input aria-label="Search name, email or subject" type="text"
                                name="search"
                                class="form-control"
                                value="{{ request('search') }}"
@@ -26,7 +26,7 @@
                     </div>
 
                     <div class="col-md-3">
-                        <select name="status" class="form-select">
+                        <select name="status" class="form-select" aria-label="Filter by Status">
                             <option value="">All Status</option>
                             @foreach (['unread' => 'Unread', 'read' => 'Read', 'replied' => 'Replied'] as $value => $label)
                                 <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
@@ -65,9 +65,9 @@
                     <td>{{ $message->subject ?? '—' }}</td>
 
                     <td>
-                        {{ $message->created_at->format('d M Y') }}
+                        {{ $message->created_at->inStoreTime()->format('d M Y') }}
                         <br>
-                        <small class="text-muted">{{ $message->created_at->format('h:i A') }}</small>
+                        <small class="text-muted">{{ $message->created_at->inStoreTime()->format('h:i A') }}</small>
                     </td>
 
                     <td>
@@ -77,17 +77,17 @@
                     <td>
                         <a href="{{ route('admin.cms.contact-messages.show', $message) }}"
                            class="btn btn-sm btn-info"
-                           title="View Message">
+                           title="View Message" aria-label="View Message">
                             <i class="ph ph-eye"></i>
                         </a>
 
                         <form action="{{ route('admin.cms.contact-messages.destroy', $message) }}"
                               method="POST"
                               class="d-inline"
-                              onsubmit="return confirm('Delete this message?');">
+                              data-confirm="Delete this message?">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-danger" title="Delete Message">
+                            <button type="submit" class="btn btn-sm btn-danger" title="Delete Message" aria-label="Delete Message">
                                 <i class="ph ph-trash"></i>
                             </button>
                         </form>

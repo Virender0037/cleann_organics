@@ -1,6 +1,7 @@
 <x-admin-layout title="Products Report">
-<main class="pc-container-edit admin-content-padded">
+<main id="ap-main" class="pc-container-edit admin-content-padded">
 
+    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Products Report']]" />
     <x-admin.page-header title="Products Report" subtitle="Units sold, orders and revenue per product from paid orders">
         <x-slot:actions>
             <a href="{{ route('admin.reports.products.export', request()->query()) }}" class="btn btn-light-secondary">
@@ -9,7 +10,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Products Report']]" />
 
     @include('admin.partials.alerts')
 
@@ -51,20 +51,20 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.reports.products.index') }}">
                 <div class="col-md-3">
-                    <input name="search" class="form-control" value="{{ request('search') }}"
+                    <input aria-label="Search product name" name="search" class="form-control" value="{{ request('search') }}"
                            placeholder="Search product name">
                 </div>
 
                 <div class="col-md-2">
-                    <input type="date" name="from" class="form-control" value="{{ request('from') }}">
+                    <input aria-label="From date" type="date" name="from" class="form-control" value="{{ request('from') }}">
                 </div>
 
                 <div class="col-md-2">
-                    <input type="date" name="to" class="form-control" value="{{ request('to') }}">
+                    <input aria-label="To date" type="date" name="to" class="form-control" value="{{ request('to') }}">
                 </div>
 
                 <div class="col-md-3">
-                    <select name="category_id" class="form-select">
+                    <select name="category_id" class="form-select" aria-label="Filter by Categories">
                         <option value="">All Categories</option>
                         @foreach ($categories as $category)
                             <option value="{{ $category->id }}" @selected((string) request('category_id') === (string) $category->id)>

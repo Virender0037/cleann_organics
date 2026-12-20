@@ -1,10 +1,10 @@
 <x-admin-layout title="General Settings">
 
-<main class="pc-container-edit">
-
-    <x-admin.page-header title="General Settings" subtitle="Manage basic website and company information" />
+<main id="ap-main" class="pc-container-edit">
 
     <x-admin.breadcrumb :items="[['label' => 'Settings'], ['label' => 'General']]" />
+    <x-admin.page-header title="General Settings" subtitle="Manage basic website and company information" />
+
 
     @include('admin.partials.alerts')
 
@@ -18,44 +18,44 @@
 
         <div class="row">
             <div class="col-md-6 mb-3">
-                <label class="form-label">Site Name <span class="text-danger">*</span></label>
-                <input type="text" name="site_name" class="form-control @error('site_name') is-invalid @enderror" value="{{ old('site_name', $settings['site_name'] ?? '') }}">
+                <label for="fld-site-name" class="form-label">Site Name <span class="text-danger">*</span></label>
+                <input id="fld-site-name" type="text" name="site_name" class="form-control @error('site_name') is-invalid @enderror" value="{{ old('site_name', $settings['site_name'] ?? '') }}">
                 @error('site_name') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">Company Name</label>
-                <input type="text" name="company_name" class="form-control @error('company_name') is-invalid @enderror" value="{{ old('company_name', $settings['company_name'] ?? '') }}">
+                <label for="fld-company-name" class="form-label">Company Name</label>
+                <input id="fld-company-name" type="text" name="company_name" class="form-control @error('company_name') is-invalid @enderror" value="{{ old('company_name', $settings['company_name'] ?? '') }}">
                 @error('company_name') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">Company Email</label>
-                <input type="email" name="company_email" class="form-control @error('company_email') is-invalid @enderror" value="{{ old('company_email', $settings['company_email'] ?? '') }}">
+                <label for="fld-company-email" class="form-label">Company Email</label>
+                <input id="fld-company-email" type="email" name="company_email" class="form-control @error('company_email') is-invalid @enderror" value="{{ old('company_email', $settings['company_email'] ?? '') }}">
                 @error('company_email') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">Company Phone</label>
-                <input type="text" name="company_phone" class="form-control @error('company_phone') is-invalid @enderror" value="{{ old('company_phone', $settings['company_phone'] ?? '') }}">
+                <label for="fld-company-phone" class="form-label">Company Phone</label>
+                <input id="fld-company-phone" type="text" name="company_phone" class="form-control @error('company_phone') is-invalid @enderror" value="{{ old('company_phone', $settings['company_phone'] ?? '') }}">
                 @error('company_phone') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">GST Number</label>
-                <input type="text" name="gst_number" class="form-control @error('gst_number') is-invalid @enderror" value="{{ old('gst_number', $settings['gst_number'] ?? '') }}" placeholder="Enter GST number">
+                <label for="fld-gst-number" class="form-label">GST Number</label>
+                <input id="fld-gst-number" type="text" name="gst_number" class="form-control @error('gst_number') is-invalid @enderror" value="{{ old('gst_number', $settings['gst_number'] ?? '') }}" placeholder="Enter GST number">
                 @error('gst_number') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
             <div class="col-md-12 mb-3">
-                <label class="form-label">Company Address</label>
-                <textarea name="company_address" class="form-control @error('company_address') is-invalid @enderror" rows="3">{{ old('company_address', $settings['company_address'] ?? '') }}</textarea>
+                <label for="fld-company-address" class="form-label">Company Address</label>
+                <textarea id="fld-company-address" name="company_address" class="form-control @error('company_address') is-invalid @enderror" rows="3">{{ old('company_address', $settings['company_address'] ?? '') }}</textarea>
                 @error('company_address') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
             <div class="col-md-4 mb-3">
-                <label class="form-label">Timezone</label>
-                <select name="timezone" class="form-select @error('timezone') is-invalid @enderror">
+                <label for="fld-timezone" class="form-label">Timezone</label>
+                <select id="fld-timezone" name="timezone" class="form-select @error('timezone') is-invalid @enderror">
                     <option value="Asia/Kolkata" @selected(old('timezone', $settings['timezone'] ?? 'Asia/Kolkata') === 'Asia/Kolkata')>Asia/Kolkata</option>
                     <option value="UTC" @selected(old('timezone', $settings['timezone'] ?? '') === 'UTC')>UTC</option>
                 </select>
@@ -63,8 +63,8 @@
             </div>
 
             <div class="col-md-4 mb-3">
-                <label class="form-label">Currency</label>
-                <select name="currency" class="form-select @error('currency') is-invalid @enderror">
+                <label for="fld-currency" class="form-label">Currency</label>
+                <select id="fld-currency" name="currency" class="form-select @error('currency') is-invalid @enderror">
                     <option value="INR" @selected(old('currency', $settings['currency'] ?? 'INR') === 'INR')>INR ₹</option>
                     <option value="USD" @selected(old('currency', $settings['currency'] ?? '') === 'USD')>USD $</option>
                 </select>
@@ -72,8 +72,8 @@
             </div>
 
             <div class="col-md-4 mb-3">
-                <label class="form-label">Language</label>
-                <select name="language" class="form-select @error('language') is-invalid @enderror">
+                <label for="fld-language" class="form-label">Language</label>
+                <select id="fld-language" name="language" class="form-select @error('language') is-invalid @enderror">
                     <option value="en" @selected(old('language', $settings['language'] ?? 'en') === 'en')>English</option>
                     <option value="hi" @selected(old('language', $settings['language'] ?? '') === 'hi')>Hindi</option>
                 </select>

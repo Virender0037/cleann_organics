@@ -1,5 +1,6 @@
 <x-admin-layout title="Product Reviews">
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
+    <x-admin.breadcrumb :items="[['label' => 'Catalog'], ['label' => 'Reviews']]" />
     <x-admin.page-header title="Product Reviews" subtitle="Manage customer product reviews and ratings">
         <x-slot:actions>
             <a href="{{ route('admin.catalog.reviews.export', request()->query()) }}" class="btn btn-light-secondary">
@@ -9,7 +10,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Catalog'], ['label' => 'Reviews']]" />
 
     @include('admin.partials.alerts')
 
@@ -17,7 +17,7 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.catalog.reviews.index') }}">
                 <div class="col-md-4">
-                    <input type="text"
+                    <input aria-label="Search Product or Customer" type="text"
                            name="search"
                            class="form-control"
                            value="{{ request('search') }}"
@@ -26,7 +26,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <select name="rating" class="form-select" onchange="this.form.submit()">
+                    <select name="rating" class="form-select" onchange="this.form.submit()" aria-label="Filter by Ratings">
                         <option value="">All Ratings</option>
                         <option value="5" @selected(request('rating') == 5)>★★★★★ (5)</option>
                         <option value="4" @selected(request('rating') == 4)>★★★★☆ (4)</option>
@@ -37,7 +37,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <select name="status" class="form-select" onchange="this.form.submit()">
+                    <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Filter by Status">
                         <option value="">All Status</option>
                         <option value="pending" @selected(request('status') === 'pending')>Pending</option>
                         <option value="approved" @selected(request('status') === 'approved')>Approved</option>
@@ -88,7 +88,7 @@
                 </td>
 
                 <td>
-                    {{ $review->created_at->format('d M Y') }}
+                    {{ $review->created_at->inStoreTime()->format('d M Y') }}
                 </td>
 
                 <td>
@@ -98,7 +98,7 @@
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="status" value="approved">
-                            <button type="submit" class="btn btn-sm btn-success" title="Approve">
+                            <button type="submit" class="btn btn-sm btn-success" title="Approve" aria-label="Approve">
                                 <i class="ph ph-check"></i>
                             </button>
                         </form>
@@ -109,7 +109,7 @@
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="status" value="rejected">
-                            <button type="submit" class="btn btn-sm btn-warning" title="Reject">
+                            <button type="submit" class="btn btn-sm btn-warning" title="Reject" aria-label="Reject">
                                 <i class="ph ph-x"></i>
                             </button>
                         </form>
@@ -117,16 +117,16 @@
 
                     <button type="button"
                             class="btn btn-sm btn-info"
-                            title="View"
+                            title="View" aria-label="View"
                             data-bs-toggle="modal"
                             data-bs-target="#reviewModal{{ $review->id }}">
                         <i class="ph ph-eye"></i>
                     </button>
 
-                    <form action="{{ route('admin.catalog.reviews.destroy', $review) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this review?');">
+                    <form action="{{ route('admin.catalog.reviews.destroy', $review) }}" method="POST" class="d-inline" data-confirm="Delete this review?">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger" title="Delete">
+                        <button type="submit" class="btn btn-sm btn-danger" title="Delete" aria-label="Delete">
                             <i class="ph ph-trash"></i>
                         </button>
                     </form>
@@ -167,7 +167,7 @@
                             <strong>Status:</strong>
                             <x-admin.status-badge :status="$review->status" />
                         </p>
-                        <p class="mb-0"><strong>Date:</strong> {{ $review->created_at->format('d M Y') }}</p>
+                        <p class="mb-0"><strong>Date:</strong> {{ $review->created_at->inStoreTime()->format('d M Y') }}</p>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>

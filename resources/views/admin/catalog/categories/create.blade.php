@@ -1,5 +1,10 @@
 <x-admin-layout title="Add Category">
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
+    <x-admin.breadcrumb :items="[
+        ['label' => 'Catalog'],
+        ['label' => 'Categories', 'url' => route('admin.catalog.categories.index')],
+        ['label' => 'Add Category'],
+    ]" />
     <x-admin.page-header title="Add Category" subtitle="Create a new product category">
         <x-slot:actions>
             <a href="{{ route('admin.catalog.categories.index') }}" class="btn btn-light">
@@ -9,11 +14,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[
-        ['label' => 'Catalog'],
-        ['label' => 'Categories', 'url' => route('admin.catalog.categories.index')],
-        ['label' => 'Add Category'],
-    ]" />
 
     @include('admin.partials.alerts')
 
@@ -21,27 +21,27 @@
         <div class="row">
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">
+                <label for="fld-name" class="form-label">
                     Category Name <span class="text-danger">*</span>
                 </label>
 
-                <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" placeholder="Enter category name">
+                <input id="fld-name" type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" placeholder="Enter category name">
                 @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">
+                <label for="fld-slug" class="form-label">
                     Slug
                 </label>
 
-                <input type="text" name="slug" class="form-control @error('slug') is-invalid @enderror" value="{{ old('slug') }}" placeholder="Leave blank to auto-generate from name">
+                <input id="fld-slug" type="text" name="slug" class="form-control @error('slug') is-invalid @enderror" value="{{ old('slug') }}" placeholder="Leave blank to auto-generate from name">
                 @error('slug') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">Parent Category</label>
+                <label for="fld-parent-id" class="form-label">Parent Category</label>
 
-                <select name="parent_id" class="form-select @error('parent_id') is-invalid @enderror">
+                <select id="fld-parent-id" name="parent_id" class="form-select @error('parent_id') is-invalid @enderror">
                     <option value="">Select Parent Category</option>
                     @foreach ($parentCategories as $parentCategory)
                         <option value="{{ $parentCategory->id }}" @selected((int) old('parent_id') === $parentCategory->id)>
@@ -53,9 +53,9 @@
             </div>
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">Status</label>
+                <label for="fld-status" class="form-label">Status</label>
 
-                <select name="status" class="form-select @error('status') is-invalid @enderror">
+                <select id="fld-status" name="status" class="form-select @error('status') is-invalid @enderror">
                     <option value="active" @selected(old('status', 'active') === 'active')>Active</option>
                     <option value="inactive" @selected(old('status') === 'inactive')>Inactive</option>
                 </select>
@@ -63,9 +63,9 @@
             </div>
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">Sort Order</label>
+                <label for="fld-sort-order" class="form-label">Sort Order</label>
 
-                <input
+                <input id="fld-sort-order"
                     type="number"
                     name="sort_order"
                     class="form-control @error('sort_order') is-invalid @enderror"
@@ -74,9 +74,9 @@
             </div>
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">Category Image</label>
+                <label for="fld-image" class="form-label">Category Image</label>
 
-                <input
+                <input id="fld-image"
                     type="file"
                     name="image"
                     class="form-control @error('image') is-invalid @enderror">
@@ -84,9 +84,9 @@
             </div>
 
             <div class="col-md-12 mb-3">
-                <label class="form-label">Description</label>
+                <label for="fld-description" class="form-label">Description</label>
 
-                <textarea
+                <textarea id="fld-description"
                     name="description"
                     class="form-control @error('description') is-invalid @enderror"
                     rows="4"
@@ -103,9 +103,9 @@
         <div class="row">
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">Meta Title</label>
+                <label for="fld-meta-title" class="form-label">Meta Title</label>
 
-                <input
+                <input id="fld-meta-title"
                     type="text"
                     name="meta_title"
                     class="form-control @error('meta_title') is-invalid @enderror"
@@ -115,9 +115,9 @@
             </div>
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">Meta Keywords</label>
+                <label for="fld-meta-keywords" class="form-label">Meta Keywords</label>
 
-                <input
+                <input id="fld-meta-keywords"
                     type="text"
                     name="meta_keywords"
                     class="form-control @error('meta_keywords') is-invalid @enderror"
@@ -127,9 +127,9 @@
             </div>
 
             <div class="col-md-12 mb-3">
-                <label class="form-label">Meta Description</label>
+                <label for="fld-meta-description" class="form-label">Meta Description</label>
 
-                <textarea
+                <textarea id="fld-meta-description"
                     name="meta_description"
                     class="form-control @error('meta_description') is-invalid @enderror"
                     rows="3"

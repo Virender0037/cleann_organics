@@ -1,7 +1,12 @@
 <x-admin-layout title="Order Details">
-    <main class="pc-container-edit admin-content-padded">
+    <main id="ap-main" class="pc-container-edit admin-content-padded">
 
-        <x-admin.page-header title="Order #{{ $order->order_number }}" subtitle="Complete order details and activity">
+        <x-admin.breadcrumb :items="[
+            ['label' => 'Sales'],
+            ['label' => 'Orders', 'url' => route('admin.sales.orders.index')],
+            ['label' => 'Order Details'],
+        ]" />
+        <x-admin.page-header title="Order #{{ $order->order_number }}" :subtitle="'Placed '.$order->created_at->inStoreTime()->format('d M Y, g:i A').' · '.$order->paymentMethodLabel()">
             <x-slot:actions>
                 <a href="{{ route('admin.sales.orders.print', $order) }}" target="_blank" rel="noopener" class="btn btn-light-secondary me-2" title="Opens the printable invoice — choose &quot;Save as PDF&quot; in the print dialog">
                     <i class="ph ph-download-simple me-1"></i>
@@ -22,11 +27,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'Sales'],
-            ['label' => 'Orders', 'url' => route('admin.sales.orders.index')],
-            ['label' => 'Order Details'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -79,7 +79,7 @@
                             <p class="text-danger mb-0">
                                 <strong>Order Cancelled</strong>
                                 @if ($order->cancelled_at)
-                                    — {{ $order->cancelled_at->format('d M Y, h:i A') }}
+                                    — {{ $order->cancelled_at->inStoreTime()->format('d M Y, h:i A') }}
                                 @endif
                             </p>
                             @if ($order->cancellation_reason)
@@ -143,55 +143,61 @@
                     @endforelse
                 </x-admin.table-card>
 
-                <div class="row">
-
-                    <div class="col-md-6">
-                        <div class="card mb-4">
-                            <div class="card-header">
-                                <h5>Payment Details</h5>
-                            </div>
-
-                            <div class="card-body">
-                                @if ($order->payment)
-                                    <p><strong>Payment Method:</strong> {{ strtoupper($order->payment->payment_method) }}</p>
-                                    <p><strong>Transaction ID:</strong> {{ $order->payment->transaction_id ?? '—' }}</p>
-                                    <p><strong>Amount:</strong> ₹{{ number_format((float) $order->payment->amount, 2) }}</p>
-                                    <p><strong>Status:</strong> <x-admin.status-badge :status="$order->payment->status" /> <x-admin.test-payment-badge :payment="$order->payment" /></p>
-                                    <p class="mb-0"><strong>Paid At:</strong> {{ $order->payment->paid_at ? $order->payment->paid_at->format('d M Y, h:i A') : '—' }}</p>
-                                @else
-                                    <p class="text-muted mb-0">No payment record found.</p>
-                                @endif
-                            </div>
-                        </div>
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5>Payment</h5>
+                        @if ($order->payment)<a href="{{ route('admin.sales.payments.show', $order->payment) }}">Payment details</a>@endif
                     </div>
-
+                    <div class="card-body">
+                        @if ($order->payment)
+                            <dl class="ap-facts">
+                                <div><dt>Status</dt><dd><x-admin.status-badge :status="$order->payment->status" /> <x-admin.test-payment-badge :payment="$order->payment" /></dd></div>
+                                <div><dt>Method</dt><dd>{{ $order->paymentMethodLabel() }}</dd></div>
+                                <div><dt>Amount</dt><dd>₹{{ number_format((float) $order->payment->amount, 2) }}</dd></div>
+                                <div><dt>Paid at</dt><dd>{{ $order->payment->paid_at ? $order->payment->paid_at->inStoreTime()->format('d M Y, h:i A') : '—' }}</dd></div>
+                                <div><dt>Transaction ID</dt><dd>{{ $order->payment->transaction_id ?? '—' }}</dd></div>
+                            </dl>
+                            @if ($order->payment_method === 'cod' && $order->payment_status === 'pending')
+                                <p class="ap-note">{!! $order->order_status === 'delivered' ? 'Cash received? <a href="'.e(route('admin.sales.payments.show', $order->payment)).'#cash">Record it on the payment page</a> so it counts as revenue.' : 'Cash can be recorded once the order is delivered.' !!}</p>
+                            @endif
+                        @else
+                            <p class="text-muted mb-0">No payment record found.</p>
+                        @endif
+                    </div>
                 </div>
 
                 @include('admin.sales.orders._fulfilment')
 
                 <div class="card mb-4">
-                    <div class="card-header">
-                        <h5>Internal Notes</h5>
-                    </div>
-
+                    <div class="card-header"><h5>History</h5></div>
                     <div class="card-body">
-                        @if ($order->notes)
-                            <p class="mb-0">{{ $order->notes }}</p>
-                        @else
-                            <p class="text-muted mb-0">No notes on this order.</p>
-                        @endif
+                        <ol class="ap-history">
+                            @foreach ($order->history() as $event)
+                                <li>
+                                    <time datetime="{{ $event['at']->toIso8601String() }}">{{ $event['at']->inStoreTime()->format('d M Y, g:i A') }}</time>
+                                    <span><strong>{{ $event['text'] }}</strong>@if (filled($event['detail']))<small>{{ $event['detail'] }}</small>@endif</span>
+                                </li>
+                            @endforeach
+                        </ol>
+                        <p class="ap-note">Built from dates saved on the order, payment and shipments. Who made each change is not recorded.</p>
                     </div>
                 </div>
 
                 <div class="card mb-4">
-                    <div class="card-header">
-                        <h5>Customer Communication</h5>
-                    </div>
-
+                    <div class="card-header"><h5>Internal note</h5></div>
                     <div class="card-body">
-                        <p class="text-muted mb-0">Not available — no communication log is recorded for orders in this system yet.</p>
+                        <form action="{{ route('admin.sales.orders.note.update', $order) }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+                            <label class="form-label" for="order-notes">Only staff can see this</label>
+                            <textarea id="order-notes" name="notes" rows="3" maxlength="2000" class="form-control mb-2 @error('notes') is-invalid @enderror">{{ old('notes', $order->notes) }}</textarea>
+                            @error('notes')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
+                            <button type="submit" class="btn btn-light-secondary">Save note</button>
+                        </form>
                     </div>
                 </div>
+
+
 
             </div>
 
@@ -238,7 +244,7 @@
                     </div>
 
                     <div class="card-body">
-                        <p class="mb-1"><strong>{{ $order->user->name ?? '—' }}</strong></p>
+                        <p class="mb-1"><strong>@if ($order->user && $order->user->role === 'customer')<a href="{{ route('admin.customers.show', $order->user) }}">{{ $order->user->name }}</a>@else{{ $order->user->name ?? '—' }}@endif</strong></p>
                         <p class="mb-1">{{ $order->user->email ?? '—' }}</p>
                         <p class="mb-0">{{ $order->user->phone ?? '—' }}</p>
                     </div>
@@ -344,15 +350,7 @@
                     </div>
                 </div>
 
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <h5>Activity Log</h5>
-                    </div>
 
-                    <div class="card-body">
-                        <p class="text-muted mb-0">Not available — no activity log is recorded for orders in this system yet.</p>
-                    </div>
-                </div>
 
             </div>
 

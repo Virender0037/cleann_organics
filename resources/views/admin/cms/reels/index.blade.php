@@ -1,6 +1,7 @@
 <x-admin-layout title="Reels">
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Reels']]" />
         <x-admin.page-header title="Reels" subtitle="Shoppable videos shown on the homepage">
             <x-slot:actions>
                 <a href="{{ route('admin.cms.reels.create') }}" class="btn btn-primary">
@@ -9,7 +10,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Reels']]" />
 
         @include('admin.partials.alerts')
 
@@ -43,11 +43,11 @@
                     <td>{{ $reel->sort_order }}</td>
                     <td><x-admin.status-badge :status="$reel->status" /></td>
                     <td>
-                        <a href="{{ route('admin.cms.reels.edit', $reel) }}" class="btn btn-sm btn-warning" title="Edit"><i class="ph ph-pencil-simple"></i></a>
-                        <form action="{{ route('admin.cms.reels.destroy', $reel) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this reel?');">
+                        <a href="{{ route('admin.cms.reels.edit', $reel) }}" class="btn btn-sm btn-warning" title="Edit" aria-label="Edit"><i class="ph ph-pencil-simple"></i></a>
+                        <form action="{{ route('admin.cms.reels.destroy', $reel) }}" method="POST" class="d-inline" data-confirm="Delete this reel?">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-danger" title="Delete"><i class="ph ph-trash"></i></button>
+                            <button type="submit" class="btn btn-sm btn-danger" title="Delete" aria-label="Delete"><i class="ph ph-trash"></i></button>
                         </form>
                     </td>
                 </tr>

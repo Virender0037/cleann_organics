@@ -1,14 +1,15 @@
 @props(['title', 'subtitle' => null])
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="ap-page-head">
     <div>
-        <h4 class="admin-page-title">{{ $title }}</h4>
+        <h1 class="admin-page-title">{{ $title }}</h1>
+
         @if ($subtitle)
             <p class="admin-page-subtitle">{{ $subtitle }}</p>
         @endif
     </div>
 
     @isset($actions)
-        <div>{{ $actions }}</div>
+        <div class="ap-page-head__actions">{{ $actions }}</div>
     @endisset
 </div>

@@ -1,3 +1,6 @@
+    <script src="{{ asset('assets/js/plugins/popper.min.js') }}"></script>
+    <script src="{{ asset('assets/js/plugins/bootstrap.min.js') }}"></script>
+    <script src="{{ admin_asset('assets/js/admin-panel.js') }}"></script>
     <script>
       // Admin lists reference media files that may be missing on this server (e.g. storage not synced): show a
       // neutral placeholder instead of the browser's broken-image icon + alt text. Runs once per image.

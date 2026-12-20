@@ -1,10 +1,10 @@
 <x-admin-layout title="Payment Settings">
 
-<main class="pc-container-edit">
-
-    <x-admin.page-header title="Payment Settings" subtitle="Online payments, bank transfer details and legacy Manual UPI" />
+<main id="ap-main" class="pc-container-edit">
 
     <x-admin.breadcrumb :items="[['label' => 'Settings'], ['label' => 'Payment']]" />
+    <x-admin.page-header title="Payment Settings" subtitle="Online payments, bank transfer details and legacy Manual UPI" />
+
 
     @include('admin.partials.alerts')
 

@@ -1,7 +1,12 @@
 <x-admin-layout title="Import Shipping Zones">
 
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'Shipping'],
+            ['label' => 'Zones', 'url' => route('admin.shipping.zones.index')],
+            ['label' => 'Import Zones'],
+        ]" />
         <x-admin.page-header title="Import Shipping Zones" subtitle="Bulk create shipping zones from a CSV or XLSX file">
             <x-slot:actions>
                 <a href="{{ route('admin.shipping.zones.index') }}" class="btn btn-light">
@@ -11,11 +16,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'Shipping'],
-            ['label' => 'Zones', 'url' => route('admin.shipping.zones.index')],
-            ['label' => 'Import Zones'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -65,8 +65,8 @@
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Import File <span class="text-danger">*</span></label>
-                <input type="file" name="file" class="form-control" accept=".csv,.xlsx" required>
+                <label for="fld-file" class="form-label">Import File <span class="text-danger">*</span></label>
+                <input id="fld-file" type="file" name="file" class="form-control" accept=".csv,.xlsx" required>
                 <small class="text-muted">Accepted formats: CSV, XLSX. Required columns: name, zone_type, status. Optional: state, city, pincode. zone_type is free text (e.g. Local, Regional). A row is skipped as a duplicate if a zone with the same name, state, city and pincode already exists, regardless of zone_type (this importer only creates zone records &mdash; shipping rates and methods are managed separately).</small>
             </div>
 

@@ -1,6 +1,7 @@
 <x-admin-layout title="Returns Report">
-<main class="pc-container-edit admin-content-padded">
+<main id="ap-main" class="pc-container-edit admin-content-padded">
 
+    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Returns Report']]" />
     <x-admin.page-header title="Returns Report" subtitle="Track returned orders and refund requests">
         <x-slot:actions>
             <a href="{{ route('admin.reports.returns.export', request()->query()) }}" class="btn btn-light-secondary">
@@ -9,7 +10,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Returns Report']]" />
 
     @include('admin.partials.alerts')
 
@@ -41,14 +41,14 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.reports.returns.index') }}">
                 <div class="col-md-4">
-                    <input name="search"
+                    <input aria-label="Search Return ID / Order / Customer / Email" name="search"
                            class="form-control"
                            value="{{ request('search') }}"
                            placeholder="Search Return ID / Order / Customer / Email">
                 </div>
 
                 <div class="col-md-3">
-                    <select name="status" class="form-select">
+                    <select name="status" class="form-select" aria-label="Filter by Status">
                         <option value="">All Status</option>
                         @foreach (['requested' => 'Requested', 'approved' => 'Approved', 'rejected' => 'Rejected', 'picked_up' => 'Picked Up', 'received' => 'Received', 'refunded' => 'Refunded'] as $value => $label)
                             <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>

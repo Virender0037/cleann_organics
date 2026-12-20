@@ -1,5 +1,5 @@
 <x-admin-layout title="Edit Role">
-<main class="pc-container-edit">
+<main id="ap-main" class="pc-container-edit">
 
 <x-admin.not-implemented what="Editing a role" />
 
@@ -28,21 +28,21 @@
         <div class="row">
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">Role Name</label>
-                <input type="text" name="name" class="form-control" value="Store Manager">
+                <label for="fld-name" class="form-label">Role Name</label>
+                <input id="fld-name" type="text" name="name" class="form-control" value="Store Manager">
             </div>
 
             <div class="col-md-6 mb-3">
-                <label class="form-label">Status</label>
-                <select name="status" class="form-select">
+                <label for="fld-status" class="form-label">Status</label>
+                <select id="fld-status" name="status" class="form-select">
                     <option selected>Active</option>
                     <option>Inactive</option>
                 </select>
             </div>
 
             <div class="col-md-12 mb-3">
-                <label class="form-label">Description</label>
-                <textarea name="description" class="form-control" rows="3">Can manage catalog, orders and customers.</textarea>
+                <label for="fld-description" class="form-label">Description</label>
+                <textarea id="fld-description" name="description" class="form-control" rows="3">Can manage catalog, orders and customers.</textarea>
             </div>
 
         </div>

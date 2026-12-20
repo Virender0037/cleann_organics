@@ -1,6 +1,7 @@
 <x-admin-layout title="FAQs">
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'FAQs']]" />
         <x-admin.page-header title="FAQs" subtitle="Manage frequently asked questions">
             <x-slot:actions>
                 <a href="{{ route('admin.cms.faqs.create') }}" class="btn btn-primary">
@@ -10,7 +11,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'FAQs']]" />
 
         @include('admin.partials.alerts')
 
@@ -18,7 +18,7 @@
             <x-slot:toolbar>
                 <x-admin.filter-toolbar action="{{ route('admin.cms.faqs.index') }}">
                     <div class="col-md-4">
-                        <input type="text"
+                        <input aria-label="Search question" type="text"
                                name="search"
                                class="form-control"
                                value="{{ request('search') }}"
@@ -27,7 +27,7 @@
                     </div>
 
                     <div class="col-md-3">
-                        <select name="status" class="form-select" onchange="this.form.submit()">
+                        <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Filter by Status">
                             <option value="">All Status</option>
                             <option value="active" @selected(request('status') === 'active')>Active</option>
                             <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
@@ -35,7 +35,7 @@
                     </div>
 
                     <div class="col-md-3">
-                        <select name="topic" class="form-select" onchange="this.form.submit()">
+                        <select name="topic" class="form-select" onchange="this.form.submit()" aria-label="Filter by Topics">
                             <option value="">All Topics</option>
                             @foreach (\App\Models\Faq::TOPICS as $topic)
                                 <option value="{{ $topic }}" @selected(request('topic') === $topic)>{{ $topic }}</option>
@@ -64,14 +64,14 @@
                         <x-admin.status-badge :status="$faq->status" />
                     </td>
                     <td>
-                        <a href="{{ route('admin.cms.faqs.edit', $faq) }}" class="btn btn-sm btn-warning" title="Edit FAQ">
+                        <a href="{{ route('admin.cms.faqs.edit', $faq) }}" class="btn btn-sm btn-warning" title="Edit FAQ" aria-label="Edit FAQ">
                             <i class="ph ph-pencil-simple"></i>
                         </a>
 
-                        <form action="{{ route('admin.cms.faqs.destroy', $faq) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this FAQ?');">
+                        <form action="{{ route('admin.cms.faqs.destroy', $faq) }}" method="POST" class="d-inline" data-confirm="Delete this FAQ?">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-danger" title="Delete FAQ">
+                            <button type="submit" class="btn btn-sm btn-danger" title="Delete FAQ" aria-label="Delete FAQ">
                                 <i class="ph ph-trash"></i>
                             </button>
                         </form>

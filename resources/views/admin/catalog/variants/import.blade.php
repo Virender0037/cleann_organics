@@ -1,7 +1,12 @@
 <x-admin-layout title="Import Product Variants">
 
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'Catalog'],
+            ['label' => 'Variants', 'url' => route('admin.catalog.variants.index')],
+            ['label' => 'Import Product Variants'],
+        ]" />
         <x-admin.page-header title="Import Product Variants" subtitle="Bulk create product variants from a CSV or XLSX file">
             <x-slot:actions>
                 <a href="{{ route('admin.catalog.variants.index') }}" class="btn btn-light">
@@ -11,11 +16,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'Catalog'],
-            ['label' => 'Variants', 'url' => route('admin.catalog.variants.index')],
-            ['label' => 'Import Product Variants'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -65,8 +65,8 @@
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Import File <span class="text-danger">*</span></label>
-                <input type="file" name="file" class="form-control" accept=".csv,.xlsx" required>
+                <label for="fld-file" class="form-label">Import File <span class="text-danger">*</span></label>
+                <input id="fld-file" type="file" name="file" class="form-control" accept=".csv,.xlsx" required>
                 <small class="text-muted">Accepted formats: CSV, XLSX. Required columns: sku, product_slug, status. sku is mandatory for every row and is the unique import key. stock_status, enable_tiered_pricing, and is_default are also required. When enable_tiered_pricing is set, standard/discount quantity and price become required too.</small>
             </div>
 

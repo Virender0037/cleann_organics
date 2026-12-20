@@ -1,6 +1,7 @@
 <x-admin-layout title="Categories">
-<main class="pc-container-edit">
+<main id="ap-main" class="pc-container-edit">
 
+    <x-admin.breadcrumb :items="[['label' => 'Catalog'], ['label' => 'Categories']]" />
     <x-admin.page-header title="Categories" subtitle="Manage product categories">
         <x-slot:actions>
             <a href="{{ route('admin.catalog.categories.import') }}" class="btn btn-light-primary me-2">
@@ -19,7 +20,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Catalog'], ['label' => 'Categories']]" />
 
     @include('admin.partials.alerts')
 
@@ -27,7 +27,7 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.catalog.categories.index') }}">
                 <div class="col-md-4">
-                    <input type="text"
+                    <input aria-label="Search Category" type="text"
                            name="search"
                            class="form-control"
                            value="{{ request('search') }}"
@@ -74,14 +74,14 @@
                 <td>{{ $category->products_count }}</td>
 
                 <td>
-                    <a href="{{ route('admin.catalog.categories.edit', $category) }}" class="btn btn-sm btn-warning" title="Edit Category">
+                    <a href="{{ route('admin.catalog.categories.edit', $category) }}" class="btn btn-sm btn-warning" title="Edit Category" aria-label="Edit Category">
                         <i class="ph ph-pencil-simple"></i>
                     </a>
 
-                    <form action="{{ route('admin.catalog.categories.destroy', $category) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this category?');">
+                    <form action="{{ route('admin.catalog.categories.destroy', $category) }}" method="POST" class="d-inline" data-confirm="Delete this category?">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger" title="Delete Category">
+                        <button type="submit" class="btn btn-sm btn-danger" title="Delete Category" aria-label="Delete Category">
                             <i class="ph ph-trash"></i>
                         </button>
                     </form>

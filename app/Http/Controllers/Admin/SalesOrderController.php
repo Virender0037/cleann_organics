@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateOrderStatusRequest;
 use App\Models\Order;
 use App\Models\Setting;
+use App\Models\Shipment;
 use App\Services\CsvExporter;
 use App\Services\Shipping\FulfilmentService;
 use App\Services\Shipping\NimbusPostService;
+use App\Support\StoreTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,11 +27,12 @@ class SalesOrderController extends Controller
      */
     private function filtered(Request $request): Builder
     {
-        return Order::with(['user', 'payment'])
+        return Order::with(['user', 'payment', 'latestShipment'])
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim((string) $request->input('search'));
                 $query->where(function ($query) use ($search) {
                     $query->where('order_number', 'like', "%{$search}%")
+                        ->orWhereIn('id', Shipment::where('awb_number', 'like', "%{$search}%")->select('order_id'))
                         ->orWhereHas('user', function ($query) use ($search) {
                             $query->where('name', 'like', "%{$search}%")
                                 ->orWhere('email', 'like', "%{$search}%");
@@ -39,8 +42,23 @@ class SalesOrderController extends Controller
             ->when($request->filled('order_status'), fn ($query) => $query->where('order_status', (string) $request->input('order_status')))
             ->when($request->filled('payment_status'), fn ($query) => $query->where('payment_status', (string) $request->input('payment_status')))
             ->when($request->filled('payment_method'), fn ($query) => $query->where('payment_method', (string) $request->input('payment_method')))
-            ->when($request->filled('from'), fn ($query) => $query->whereDate('created_at', '>=', $request->date('from')))
-            ->when($request->filled('to'), fn ($query) => $query->whereDate('created_at', '<=', $request->date('to')));
+            ->when($request->filled('shipping_status'), function ($query) use ($request) {
+                $status = (string) $request->input('shipping_status');
+                // "none" = nothing booked: no shipment at all, or only failed/cancelled attempts.
+                $status === 'none'
+                    ? $query->whereDoesntHave('shipments', fn ($shipment) => $shipment->whereNotIn('status', Shipment::RELEASED))
+                    : $query->whereHas('latestShipment', fn ($shipment) => $shipment->where('status', $status));
+            })
+            ->when($this->day($request, 'from'), fn ($query, $day) => $query->where('created_at', '>=', StoreTime::startOf($day)))
+            ->when($this->day($request, 'to'), fn ($query, $day) => $query->where('created_at', '<=', StoreTime::endOf($day)));
+    }
+
+    /** A valid Y-m-d filter value, or null: a malformed date filters nothing instead of causing an error. */
+    private function day(Request $request, string $key): ?string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) && strtotime($value) !== false ? $value : null;
     }
 
     public function index(Request $request): View
@@ -60,7 +78,7 @@ class SalesOrderController extends Controller
             ->latest()
             ->lazy(200);
 
-        $headers = ['id', 'order_number', 'customer_name', 'customer_email', 'total', 'payment_status', 'payment_method', 'order_status', 'date'];
+        $headers = ['id', 'order_number', 'customer_name', 'customer_email', 'total', 'payment_status', 'payment_method', 'order_status', 'date', 'shipping_status', 'courier', 'awb_number'];
 
         $rows = $orders->map(fn (Order $order) => [
             $order->id,
@@ -71,7 +89,10 @@ class SalesOrderController extends Controller
             $order->payment_status,
             $order->payment_method,
             $order->order_status,
-            $order->created_at->format('d M Y'),
+            $order->created_at->inStoreTime()->format('d M Y'),
+            $order->latestShipment ? $order->latestShipment->adminStatusLabel() : null,
+            $order->latestShipment?->courier_name,
+            $order->latestShipment?->awb_number,
         ]);
 
         return $exporter->stream('sales-orders.csv', $headers, $rows);
@@ -141,5 +162,15 @@ class SalesOrderController extends Controller
         ]);
 
         return back()->with('success', 'Order marked as '.$target.'.');
+    }
+
+    /** A private note for staff. Never shown to the customer or sent to a courier. */
+    public function updateNote(Request $request, Order $order): RedirectResponse
+    {
+        $validated = $request->validate(['notes' => ['nullable', 'string', 'max:2000']]);
+
+        $order->update(['notes' => $validated['notes'] ?? null]);
+
+        return back()->with('success', 'Note saved.');
     }
 }

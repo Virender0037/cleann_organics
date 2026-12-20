@@ -39,13 +39,59 @@ class ProductController extends Controller
             ->withSum('variants', 'stock_quantity')
             ->withMin('variants', 'single_price')
             ->withMax('variants', 'single_price')
-            ->when($request->filled('search'), fn ($query) => $query->where('name', 'like', '%'.$request->string('search').'%'))
+            ->tap(fn ($query) => $this->applyFilters($query, $request))
             ->orderBy('sort_order')
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.catalog.products.index', compact('products'));
+        $categories = Category::orderBy('name')->get(['id', 'name']);
+
+        return view('admin.catalog.products.index', compact('products', 'categories'));
+    }
+
+    /** One definition for the list and its CSV export, so the file always matches the screen. */
+    private function applyFilters($query, Request $request): void
+    {
+        $value = fn (string $key): string => is_string($request->query($key)) ? trim($request->query($key)) : '';
+
+        $query
+            ->when($value('search') !== '', function ($query) use ($value) {
+                $like = '%'.$value('search').'%';
+                $query->where(fn ($query) => $query->where('name', 'like', $like)
+                    ->orWhereHas('variants', fn ($variant) => $variant->where('sku', 'like', $like)));
+            })
+            ->when($value('category') !== '', fn ($query) => $query->where('category_id', (int) $value('category')))
+            ->when($value('status') !== '', fn ($query) => $query->where('status', $value('status')))
+            ->when($value('stock') === 'in', fn ($query) => $query->whereHas('variants', fn ($variant) => $variant->where('status', 'active')->where('stock_quantity', '>', 0)->where('stock_status', 'in_stock')))
+            ->when($value('stock') === 'low', fn ($query) => $query->whereHas('variants', fn ($variant) => $variant->where('stock_quantity', '>', 0)->whereColumn('stock_quantity', '<=', 'low_stock_quantity')))
+            ->when($value('stock') === 'out', fn ($query) => $query->whereHas('variants', fn ($variant) => $variant->where('stock_quantity', 0)->orWhere('stock_status', 'out_of_stock')))
+            ->when($value('stock') === 'none', fn ($query) => $query->whereDoesntHave('variants'));
+    }
+
+    /** Reversible changes only: a bulk delete is deliberately not offered. */
+    private const BULK_ACTIONS = [
+        'activate' => [['status' => 'active'], 'set to Active'],
+        'deactivate' => [['status' => 'inactive'], 'set to Inactive'],
+        'feature' => [['is_featured' => true], 'marked as featured'],
+        'unfeature' => [['is_featured' => false], 'removed from featured'],
+    ];
+
+    public function bulk(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'in:'.implode(',', array_keys(self::BULK_ACTIONS))],
+            'products' => ['required', 'array', 'max:100'],
+            'products.*' => ['integer', 'distinct'],
+        ], ['products.required' => 'Select at least one product first.', 'action.required' => 'Choose what to do with the selected products.']);
+
+        [$changes, $done] = self::BULK_ACTIONS[$validated['action']];
+
+        // Saved one by one so model events still run.
+        $products = Product::whereKey($validated['products'])->get();
+        DB::transaction(fn () => $products->each->update($changes));
+
+        return back()->with('success', $products->count().' '.Str::plural('product', $products->count()).' '.$done.'.');
     }
 
     public function export(Request $request, CsvExporter $exporter): StreamedResponse
@@ -55,7 +101,7 @@ class ProductController extends Controller
             ->withSum('variants', 'stock_quantity')
             ->withMin('variants', 'single_price')
             ->withMax('variants', 'single_price')
-            ->when($request->filled('search'), fn ($query) => $query->where('name', 'like', '%'.$request->string('search').'%'))
+            ->tap(fn ($query) => $this->applyFilters($query, $request))
             ->orderBy('sort_order')
             ->orderBy('name')
             ->lazy(200);
@@ -357,7 +403,7 @@ class ProductController extends Controller
         $product->load([
             'specifications' => fn ($query) => $query->orderBy('sort_order'),
             'tags',
-            'variants' => fn ($query) => $query->orderByDesc('is_default')->orderBy('sort_order'),
+            'variants' => fn ($query) => $query->orderByDesc('is_default')->orderBy('sort_order')->with('images'),
             'marketplacePrices' => fn ($query) => $query->with('variant:id,variant_name,size,weight,unit,color,pack_quantity,sku,deleted_at')->withCount('clicks'),
         ]);
         $categories = Category::ordered()->get();

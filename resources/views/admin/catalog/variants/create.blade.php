@@ -1,5 +1,10 @@
 <x-admin-layout title="Add Variant">
-    <main class="pc-container-edit">  
+    <main id="ap-main" class="pc-container-edit">  
+    <x-admin.breadcrumb :items="[
+        ['label' => 'Catalog'],
+        ['label' => 'Variants', 'url' => route('admin.catalog.variants.index')],
+        ['label' => 'Add Variant'],
+    ]" />
     <x-admin.page-header title="Add Variant" subtitle="Create product variant with price, stock and images">
         <x-slot:actions>
             <a href="{{ route('admin.catalog.variants.index') }}" class="btn btn-light">
@@ -9,11 +14,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[
-        ['label' => 'Catalog'],
-        ['label' => 'Variants', 'url' => route('admin.catalog.variants.index')],
-        ['label' => 'Add Variant'],
-    ]" />
 
     @include('admin.partials.alerts')
 
@@ -29,11 +29,11 @@
                 <div class="row">
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Product <span class="text-danger">*</span></label>
-                        <select name="product_id" class="form-select @error('product_id') is-invalid @enderror">
+                        <label for="fld-product-id" class="form-label">Product <span class="text-danger">*</span></label>
+                        <select id="fld-product-id" name="product_id" class="form-select @error('product_id') is-invalid @enderror">
                             <option value="">Select Product</option>
                             @foreach ($products as $product)
-                                <option value="{{ $product->id }}" @selected((int) old('product_id') === $product->id)>
+                                <option value="{{ $product->id }}" @selected((int) old('product_id', request()->integer('product_id')) === $product->id)>
                                     {{ $product->name }}
                                 </option>
                             @endforeach
@@ -42,26 +42,26 @@
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Variant Name</label>
-                        <input type="text" name="variant_name" class="form-control @error('variant_name') is-invalid @enderror" value="{{ old('variant_name') }}" placeholder="500g / 1kg / Red XL">
+                        <label for="fld-variant-name" class="form-label">Variant Name</label>
+                        <input id="fld-variant-name" type="text" name="variant_name" class="form-control @error('variant_name') is-invalid @enderror" value="{{ old('variant_name') }}" placeholder="500g / 1kg / Red XL">
                         @error('variant_name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">SKU</label>
-                        <input type="text" name="sku" class="form-control @error('sku') is-invalid @enderror" value="{{ old('sku') }}" placeholder="HON-500">
+                        <label for="fld-sku" class="form-label">SKU</label>
+                        <input id="fld-sku" type="text" name="sku" class="form-control @error('sku') is-invalid @enderror" value="{{ old('sku') }}" placeholder="HON-500">
                         @error('sku') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Barcode</label>
-                        <input type="text" name="barcode" class="form-control @error('barcode') is-invalid @enderror" value="{{ old('barcode') }}" placeholder="Optional barcode">
+                        <label for="fld-barcode" class="form-label">Barcode</label>
+                        <input id="fld-barcode" type="text" name="barcode" class="form-control @error('barcode') is-invalid @enderror" value="{{ old('barcode') }}" placeholder="Optional barcode">
                         @error('barcode') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Unit</label>
-                        <select name="unit" class="form-select @error('unit') is-invalid @enderror">
+                        <label for="fld-unit" class="form-label">Unit</label>
+                        <select id="fld-unit" name="unit" class="form-select @error('unit') is-invalid @enderror">
                             <option value="">Select Unit</option>
                             <option value="kg" @selected(old('unit') === 'kg')>Kg</option>
                             <option value="gram" @selected(old('unit') === 'gram')>Gram</option>
@@ -73,50 +73,50 @@
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Size</label>
-                        <input type="text" name="size" class="form-control @error('size') is-invalid @enderror" value="{{ old('size') }}" placeholder="500g / 1L / XL">
+                        <label for="fld-size" class="form-label">Size</label>
+                        <input id="fld-size" type="text" name="size" class="form-control @error('size') is-invalid @enderror" value="{{ old('size') }}" placeholder="500g / 1L / XL">
                         @error('size') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Weight (kg)</label>
-                        <input type="number" step="0.01" name="weight" class="form-control @error('weight') is-invalid @enderror" value="{{ old('weight') }}" placeholder="0.50">
+                        <label for="fld-weight" class="form-label">Weight (kg)</label>
+                        <input id="fld-weight" type="number" step="0.01" name="weight" class="form-control @error('weight') is-invalid @enderror" value="{{ old('weight') }}" placeholder="0.50">
                         @error('weight') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Length (cm)</label>
-                        <input type="number" step="0.1" min="0.1" name="length_cm" class="form-control @error('length_cm') is-invalid @enderror" value="{{ old('length_cm') }}" placeholder="Packed size">
+                        <label for="fld-length-cm" class="form-label">Length (cm)</label>
+                        <input id="fld-length-cm" type="number" step="0.1" min="0.1" name="length_cm" class="form-control @error('length_cm') is-invalid @enderror" value="{{ old('length_cm') }}" placeholder="Packed size">
                         @error('length_cm') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Width (cm)</label>
-                        <input type="number" step="0.1" min="0.1" name="width_cm" class="form-control @error('width_cm') is-invalid @enderror" value="{{ old('width_cm') }}" placeholder="Packed size">
+                        <label for="fld-width-cm" class="form-label">Width (cm)</label>
+                        <input id="fld-width-cm" type="number" step="0.1" min="0.1" name="width_cm" class="form-control @error('width_cm') is-invalid @enderror" value="{{ old('width_cm') }}" placeholder="Packed size">
                         @error('width_cm') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Height (cm)</label>
-                        <input type="number" step="0.1" min="0.1" name="height_cm" class="form-control @error('height_cm') is-invalid @enderror" value="{{ old('height_cm') }}" placeholder="Packed size">
+                        <label for="fld-height-cm" class="form-label">Height (cm)</label>
+                        <input id="fld-height-cm" type="number" step="0.1" min="0.1" name="height_cm" class="form-control @error('height_cm') is-invalid @enderror" value="{{ old('height_cm') }}" placeholder="Packed size">
                         @error('height_cm') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Color</label>
-                        <input type="text" name="color" class="form-control @error('color') is-invalid @enderror" value="{{ old('color') }}" placeholder="Optional">
+                        <label for="fld-color" class="form-label">Color</label>
+                        <input id="fld-color" type="text" name="color" class="form-control @error('color') is-invalid @enderror" value="{{ old('color') }}" placeholder="Optional">
                         @error('color') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Pack Quantity</label>
-                        <input type="text" name="pack_quantity" class="form-control @error('pack_quantity') is-invalid @enderror" value="{{ old('pack_quantity') }}" placeholder="Pack of 2">
+                        <label for="fld-pack-quantity" class="form-label">Pack Quantity</label>
+                        <input id="fld-pack-quantity" type="text" name="pack_quantity" class="form-control @error('pack_quantity') is-invalid @enderror" value="{{ old('pack_quantity') }}" placeholder="Pack of 2">
                         @error('pack_quantity') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Sort Order</label>
-                        <input type="number" name="sort_order" class="form-control @error('sort_order') is-invalid @enderror" value="{{ old('sort_order', 0) }}">
+                        <label for="fld-sort-order" class="form-label">Sort Order</label>
+                        <input id="fld-sort-order" type="number" name="sort_order" class="form-control @error('sort_order') is-invalid @enderror" value="{{ old('sort_order', 0) }}">
                         @error('sort_order') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
@@ -141,38 +141,38 @@
                 <div class="row">
 
                     <div class="col-md-2 mb-3">
-                        <label class="form-label">Single Qty</label>
-                        <input type="number" name="single_quantity" class="form-control @error('single_quantity') is-invalid @enderror" value="{{ old('single_quantity') }}" placeholder="1">
+                        <label for="fld-single-quantity" class="form-label">Single Qty</label>
+                        <input id="fld-single-quantity" type="number" name="single_quantity" class="form-control @error('single_quantity') is-invalid @enderror" value="{{ old('single_quantity') }}" placeholder="1">
                         @error('single_quantity') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-2 mb-3">
-                        <label class="form-label">Single Price</label>
-                        <input type="number" step="0.01" name="single_price" class="form-control @error('single_price') is-invalid @enderror" value="{{ old('single_price') }}" placeholder="299">
+                        <label for="fld-single-price" class="form-label">Single Price</label>
+                        <input id="fld-single-price" type="number" step="0.01" name="single_price" class="form-control @error('single_price') is-invalid @enderror" value="{{ old('single_price') }}" placeholder="299">
                         @error('single_price') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-2 mb-3">
-                        <label class="form-label">Standard Qty</label>
-                        <input type="number" name="standard_quantity" class="form-control @error('standard_quantity') is-invalid @enderror" value="{{ old('standard_quantity') }}" placeholder="10">
+                        <label for="fld-standard-quantity" class="form-label">Standard Qty</label>
+                        <input id="fld-standard-quantity" type="number" name="standard_quantity" class="form-control @error('standard_quantity') is-invalid @enderror" value="{{ old('standard_quantity') }}" placeholder="10">
                         @error('standard_quantity') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-2 mb-3">
-                        <label class="form-label">Standard Price</label>
-                        <input type="number" step="0.01" name="standard_price" class="form-control @error('standard_price') is-invalid @enderror" value="{{ old('standard_price') }}" placeholder="279">
+                        <label for="fld-standard-price" class="form-label">Standard Price</label>
+                        <input id="fld-standard-price" type="number" step="0.01" name="standard_price" class="form-control @error('standard_price') is-invalid @enderror" value="{{ old('standard_price') }}" placeholder="279">
                         @error('standard_price') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-2 mb-3">
-                        <label class="form-label">Discount Qty</label>
-                        <input type="number" name="discount_quantity" class="form-control @error('discount_quantity') is-invalid @enderror" value="{{ old('discount_quantity') }}" placeholder="30">
+                        <label for="fld-discount-quantity" class="form-label">Discount Qty</label>
+                        <input id="fld-discount-quantity" type="number" name="discount_quantity" class="form-control @error('discount_quantity') is-invalid @enderror" value="{{ old('discount_quantity') }}" placeholder="30">
                         @error('discount_quantity') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-2 mb-3">
-                        <label class="form-label">Discount Price</label>
-                        <input type="number" step="0.01" name="discount_price" class="form-control @error('discount_price') is-invalid @enderror" value="{{ old('discount_price') }}" placeholder="249">
+                        <label for="fld-discount-price" class="form-label">Discount Price</label>
+                        <input id="fld-discount-price" type="number" step="0.01" name="discount_price" class="form-control @error('discount_price') is-invalid @enderror" value="{{ old('discount_price') }}" placeholder="249">
                         @error('discount_price') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
@@ -191,20 +191,20 @@
                 <div class="row">
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Stock Quantity</label>
-                        <input type="number" name="stock_quantity" class="form-control @error('stock_quantity') is-invalid @enderror" value="{{ old('stock_quantity', 0) }}">
+                        <label for="fld-stock-quantity" class="form-label">Stock Quantity</label>
+                        <input id="fld-stock-quantity" type="number" name="stock_quantity" class="form-control @error('stock_quantity') is-invalid @enderror" value="{{ old('stock_quantity', 0) }}">
                         @error('stock_quantity') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Low Stock Quantity</label>
-                        <input type="number" name="low_stock_quantity" class="form-control @error('low_stock_quantity') is-invalid @enderror" value="{{ old('low_stock_quantity', 5) }}">
+                        <label for="fld-low-stock-quantity" class="form-label">Low Stock Quantity</label>
+                        <input id="fld-low-stock-quantity" type="number" name="low_stock_quantity" class="form-control @error('low_stock_quantity') is-invalid @enderror" value="{{ old('low_stock_quantity', 5) }}">
                         @error('low_stock_quantity') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Stock Status</label>
-                        <select name="stock_status" class="form-select @error('stock_status') is-invalid @enderror">
+                        <label for="fld-stock-status" class="form-label">Stock Status</label>
+                        <select id="fld-stock-status" name="stock_status" class="form-select @error('stock_status') is-invalid @enderror">
                             <option value="in_stock" @selected(old('stock_status', 'in_stock') === 'in_stock')>In Stock</option>
                             <option value="out_of_stock" @selected(old('stock_status') === 'out_of_stock')>Out of Stock</option>
                         </select>
@@ -212,8 +212,8 @@
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Default Variant</label>
-                        <select name="is_default" class="form-select @error('is_default') is-invalid @enderror">
+                        <label for="fld-is-default" class="form-label">Default Variant</label>
+                        <select id="fld-is-default" name="is_default" class="form-select @error('is_default') is-invalid @enderror">
                             <option value="0" @selected(old('is_default', '0') === '0')>No</option>
                             <option value="1" @selected(old('is_default') === '1')>Yes</option>
                         </select>
@@ -221,8 +221,8 @@
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Status</label>
-                        <select name="status" class="form-select @error('status') is-invalid @enderror">
+                        <label for="fld-status" class="form-label">Status</label>
+                        <select id="fld-status" name="status" class="form-select @error('status') is-invalid @enderror">
                             <option value="active" @selected(old('status', 'active') === 'active')>Active</option>
                             <option value="inactive" @selected(old('status') === 'inactive')>Inactive</option>
                         </select>

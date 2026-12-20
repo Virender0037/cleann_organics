@@ -1,6 +1,7 @@
 <x-admin-layout title="Coupons Report">
-<main class="pc-container-edit admin-content-padded">
+<main id="ap-main" class="pc-container-edit admin-content-padded">
 
+    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Coupons Report']]" />
     <x-admin.page-header title="Coupons Report" subtitle="Coupon usage, discount given and revenue from paid orders">
         <x-slot:actions>
             <a href="{{ route('admin.reports.coupons.export', request()->query()) }}" class="btn btn-light-secondary">
@@ -9,7 +10,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Coupons Report']]" />
 
     @include('admin.partials.alerts')
 
@@ -50,12 +50,12 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.reports.coupons.index') }}">
                 <div class="col-md-4">
-                    <input name="search" class="form-control" value="{{ request('search') }}"
+                    <input aria-label="Search coupon code" name="search" class="form-control" value="{{ request('search') }}"
                            placeholder="Search coupon code">
                 </div>
 
                 <div class="col-md-3">
-                    <select name="type" class="form-select">
+                    <select name="type" class="form-select" aria-label="Filter by Types">
                         <option value="">All Types</option>
                         @foreach ($types as $type)
                             <option value="{{ $type }}" @selected(request('type') === $type)>{{ ucfirst($type) }}</option>
@@ -64,7 +64,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <select name="state" class="form-select">
+                    <select name="state" class="form-select" aria-label="Filter by States">
                         <option value="">All States</option>
                         @foreach ($states as $state)
                             <option value="{{ $state }}" @selected(request('state') === $state)>{{ ucfirst($state) }}</option>

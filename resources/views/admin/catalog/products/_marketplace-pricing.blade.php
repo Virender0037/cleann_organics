@@ -42,7 +42,7 @@
                     'affiliate_url' => $mp->affiliate_url,
                     'is_active' => $mp->is_active,
                     'display_order' => $mp->sort_order,
-                    'last_checked_at' => $mp->last_checked_at?->format('Y-m-d'),
+                    'last_checked_at' => $mp->last_checked_at?->inStoreTime()->format('Y-m-d'),
                 ];
             @endphp
             <div class="marketplace-row {{ $mp->is_active ? '' : 'is-inactive' }}">
@@ -59,7 +59,7 @@
                         {!! $mp->sellingPriceExceedsMrp() ? '<span class="badge bg-light-warning text-warning" title="The selling price is above the MRP, so no discount is shown to customers">Price above MRP</span>' : '' !!}
                     </div>
                     <div class="marketplace-row__meta text-muted">
-                        <span>Checked {{ $mp->last_checked_at ? $mp->last_checked_at->format('d M Y') : 'never' }}</span>
+                        <span>Checked {{ $mp->last_checked_at ? $mp->last_checked_at->inStoreTime()->format('d M Y') : 'never' }}</span>
                         {!! $stale ? '<span class="text-warning" title="Not checked for over '.\App\Support\Marketplaces::staleAfterDays().' days"><i class="ph ph-warning me-1"></i>Price may be outdated</span>' : '' !!}
                         <span>{{ $mp->clicks_count }} {{ $mp->clicks_count === 1 ? 'click' : 'clicks' }}</span>
                         <span>Order {{ $mp->sort_order }}</span>
@@ -77,7 +77,7 @@
                             <i class="ph {{ $mp->is_active ? 'ph-eye-slash' : 'ph-eye' }}"></i>
                         </button>
                     </form>
-                    <form action="{{ route('admin.catalog.products.marketplace-prices.destroy', [$product, $mp]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete the {{ $mp->label() }} listing?');">
+                    <form action="{{ route('admin.catalog.products.marketplace-prices.destroy', [$product, $mp]) }}" method="POST" class="d-inline" data-confirm="Delete the {{ $mp->label() }} listing?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger" title="Delete {{ $mp->label() }} listing" aria-label="Delete {{ $mp->label() }} listing">

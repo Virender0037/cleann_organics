@@ -1,6 +1,7 @@
 <x-admin-layout title="Orders Report">
-<main class="pc-container-edit admin-content-padded">
+<main id="ap-main" class="pc-container-edit admin-content-padded">
 
+    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Orders Report']]" />
     <x-admin.page-header title="Orders Report" subtitle="Order volume, fulfilment progress and status breakdown">
         <x-slot:actions>
             <a href="{{ route('admin.reports.orders.export', request()->query()) }}" class="btn btn-light-secondary">
@@ -9,7 +10,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Orders Report']]" />
 
     @include('admin.partials.alerts')
 
@@ -50,20 +50,20 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.reports.orders.index') }}">
                 <div class="col-md-3">
-                    <input name="search" class="form-control" value="{{ request('search') }}"
+                    <input aria-label="Order # / Customer / Email" name="search" class="form-control" value="{{ request('search') }}"
                            placeholder="Order # / Customer / Email">
                 </div>
 
                 <div class="col-md-2">
-                    <input type="date" name="from" class="form-control" value="{{ request('from') }}">
+                    <input aria-label="From date" type="date" name="from" class="form-control" value="{{ request('from') }}">
                 </div>
 
                 <div class="col-md-2">
-                    <input type="date" name="to" class="form-control" value="{{ request('to') }}">
+                    <input aria-label="To date" type="date" name="to" class="form-control" value="{{ request('to') }}">
                 </div>
 
                 <div class="col-md-2">
-                    <select name="order_status" class="form-select">
+                    <select name="order_status" class="form-select" aria-label="Filter by Order Status">
                         <option value="">All Order Status</option>
                         @foreach ($orderStatuses as $status)
                             <option value="{{ $status }}" @selected(request('order_status') === $status)>
@@ -74,7 +74,7 @@
                 </div>
 
                 <div class="col-md-2">
-                    <select name="payment_status" class="form-select">
+                    <select name="payment_status" class="form-select" aria-label="Filter by Payment Status">
                         <option value="">All Payment Status</option>
                         @foreach ($paymentStatuses as $status)
                             <option value="{{ $status }}" @selected(request('payment_status') === $status)>
@@ -85,7 +85,7 @@
                 </div>
 
                 <div class="col-md-2">
-                    <select name="payment_method" class="form-select">
+                    <select name="payment_method" class="form-select" aria-label="Filter by Methods">
                         <option value="">All Methods</option>
                         @foreach ($paymentMethods as $method)
                             <option value="{{ $method }}" @selected(request('payment_method') === $method)>
@@ -119,7 +119,7 @@
                     {{ $order->user->name ?? '—' }}
                     <div class="text-muted small">{{ $order->user->email ?? '' }}</div>
                 </td>
-                <td>{{ $order->created_at->format('d M Y') }}</td>
+                <td>{{ $order->created_at->inStoreTime()->format('d M Y') }}</td>
                 <td>{{ ucwords(str_replace('_', ' ', (string) $order->payment_method)) }}</td>
                 <td><x-admin.status-badge :status="$order->payment_status" /></td>
                 <td><x-admin.status-badge :status="$order->order_status" /></td>

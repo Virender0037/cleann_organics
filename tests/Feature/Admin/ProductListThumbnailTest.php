@@ -64,7 +64,9 @@ class ProductListThumbnailTest extends TestCase
         $product = $this->product($category, 'Has Primary');
 
         $variant = $this->variant($product, ['is_default' => true]);
+        Storage::disk('public')->put('variants/not-primary.jpg', 'x');
         $variant->images()->create(['image' => 'variants/not-primary.jpg', 'media_type' => 'image', 'is_primary' => false, 'sort_order' => 2]);
+        Storage::disk('public')->put('variants/primary.jpg', 'x');
         $variant->images()->create(['image' => 'variants/primary.jpg', 'media_type' => 'image', 'is_primary' => true, 'sort_order' => 1]);
 
         $response = $this->actingAs($admin)->get('/admin/catalog/products');
@@ -82,7 +84,9 @@ class ProductListThumbnailTest extends TestCase
         $product = $this->product($category, 'No Primary');
 
         $variant = $this->variant($product, ['is_default' => true]);
+        Storage::disk('public')->put('variants/second.jpg', 'x');
         $variant->images()->create(['image' => 'variants/second.jpg', 'media_type' => 'image', 'is_primary' => false, 'sort_order' => 2]);
+        Storage::disk('public')->put('variants/first.jpg', 'x');
         $variant->images()->create(['image' => 'variants/first.jpg', 'media_type' => 'image', 'is_primary' => false, 'sort_order' => 1]);
 
         $response = $this->actingAs($admin)->get('/admin/catalog/products');
@@ -100,6 +104,7 @@ class ProductListThumbnailTest extends TestCase
 
         $this->variant($product, ['variant_name' => 'Default, no image', 'is_default' => true, 'sort_order' => 0]);
         $fallback = $this->variant($product, ['variant_name' => 'Has the image', 'is_default' => false, 'sort_order' => 1]);
+        Storage::disk('public')->put('variants/fallback.jpg', 'x');
         $fallback->images()->create(['image' => 'variants/fallback.jpg', 'media_type' => 'image', 'is_primary' => true, 'sort_order' => 1]);
 
         $response = $this->actingAs($admin)->get('/admin/catalog/products');
@@ -121,7 +126,7 @@ class ProductListThumbnailTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/catalog/products');
 
         $response->assertOk();
-        $response->assertSee('https://placehold.co/50x50', false);
+        $response->assertSee('images/placeholders/product.svg', false);
         $response->assertDontSee(Storage::url('variants/clip.mp4'), false);
     }
 
@@ -137,7 +142,7 @@ class ProductListThumbnailTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/catalog/products');
 
         $response->assertOk();
-        $response->assertSee('https://placehold.co/50x50', false);
+        $response->assertSee('images/placeholders/product.svg', false);
     }
 
     public function test_thumbnail_resolution_does_not_introduce_n_plus_one_queries(): void

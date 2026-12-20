@@ -75,8 +75,8 @@ class PaymentsReportController extends Controller
                 number_format((float) $payment->amount, 2, '.', ''),
                 $payment->status,
                 $payment->isTestMode() ? 'yes' : 'no',
-                $payment->paid_at?->format('Y-m-d H:i'),
-                $payment->created_at->format('Y-m-d'),
+                $payment->paid_at?->inStoreTime()->format('Y-m-d H:i'),
+                $payment->created_at->inStoreTime()->format('Y-m-d'),
             ]);
 
         return $exporter->stream(

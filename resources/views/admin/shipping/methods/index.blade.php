@@ -1,7 +1,8 @@
 <x-admin-layout title="Shipping Methods">
 
-<main class="pc-container-edit">
+<main id="ap-main" class="pc-container-edit">
 
+    <x-admin.breadcrumb :items="[['label' => 'Shipping'], ['label' => 'Methods']]" />
     <x-admin.page-header title="Shipping Methods" subtitle="Manage available delivery methods">
         <x-slot:actions>
             <a href="{{ route('admin.shipping.methods.create') }}" class="btn btn-primary">
@@ -11,7 +12,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'Shipping'], ['label' => 'Methods']]" />
 
     @include('admin.partials.alerts')
 
@@ -19,7 +19,7 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.shipping.methods.index') }}">
                 <div class="col-md-4">
-                    <input type="text"
+                    <input aria-label="Search method" type="text"
                            name="search"
                            class="form-control"
                            value="{{ request('search') }}"
@@ -28,7 +28,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <select name="status" class="form-select" onchange="this.form.submit()">
+                    <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Filter by Status">
                         <option value="">All Status</option>
                         <option value="active" @selected(request('status') === 'active')>Active</option>
                         <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
@@ -58,14 +58,14 @@
                     <x-admin.status-badge :status="$method->status" />
                 </td>
                 <td>
-                    <a href="{{ route('admin.shipping.methods.edit', $method) }}" class="btn btn-sm btn-warning" title="Edit Method">
+                    <a href="{{ route('admin.shipping.methods.edit', $method) }}" class="btn btn-sm btn-warning" title="Edit Method" aria-label="Edit Method">
                         <i class="ph ph-pencil-simple"></i>
                     </a>
 
-                    <form action="{{ route('admin.shipping.methods.destroy', $method) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this method?');">
+                    <form action="{{ route('admin.shipping.methods.destroy', $method) }}" method="POST" class="d-inline" data-confirm="Delete this method?">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger" title="Delete Method">
+                        <button type="submit" class="btn btn-sm btn-danger" title="Delete Method" aria-label="Delete Method">
                             <i class="ph ph-trash"></i>
                         </button>
                     </form>

@@ -1,7 +1,12 @@
 <x-admin-layout title="Import Categories">
 
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'Catalog'],
+            ['label' => 'Categories', 'url' => route('admin.catalog.categories.index')],
+            ['label' => 'Import Categories'],
+        ]" />
         <x-admin.page-header title="Import Categories" subtitle="Bulk create categories from a CSV or XLSX file">
             <x-slot:actions>
                 <a href="{{ route('admin.catalog.categories.index') }}" class="btn btn-light">
@@ -11,11 +16,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'Catalog'],
-            ['label' => 'Categories', 'url' => route('admin.catalog.categories.index')],
-            ['label' => 'Import Categories'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -65,8 +65,8 @@
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Import File <span class="text-danger">*</span></label>
-                <input type="file" name="file" class="form-control" accept=".csv,.xlsx" required>
+                <label for="fld-file" class="form-label">Import File <span class="text-danger">*</span></label>
+                <input id="fld-file" type="file" name="file" class="form-control" accept=".csv,.xlsx" required>
                 <small class="text-muted">Accepted formats: CSV, XLSX. Required columns: name, status. Optional: slug, parent_slug, description, sort_order, meta_title, meta_keywords, meta_description.</small>
             </div>
 

@@ -1,7 +1,12 @@
 <x-admin-layout title="Import Tags">
 
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'Catalog'],
+            ['label' => 'Tags', 'url' => route('admin.catalog.tags.index')],
+            ['label' => 'Import Tags'],
+        ]" />
         <x-admin.page-header title="Import Tags" subtitle="Bulk create product tags from a CSV or XLSX file">
             <x-slot:actions>
                 <a href="{{ route('admin.catalog.tags.index') }}" class="btn btn-light">
@@ -11,11 +16,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'Catalog'],
-            ['label' => 'Tags', 'url' => route('admin.catalog.tags.index')],
-            ['label' => 'Import Tags'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -65,8 +65,8 @@
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Import File <span class="text-danger">*</span></label>
-                <input type="file" name="file" class="form-control" accept=".csv,.xlsx" required>
+                <label for="fld-file" class="form-label">Import File <span class="text-danger">*</span></label>
+                <input id="fld-file" type="file" name="file" class="form-control" accept=".csv,.xlsx" required>
                 <small class="text-muted">Accepted formats: CSV, XLSX. Required columns: name, status. Optional: slug (auto-generated from name if left blank).</small>
             </div>
 

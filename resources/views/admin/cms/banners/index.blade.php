@@ -4,8 +4,9 @@
     $formattedThreshold = $threshold->formatMoney($threshold->freeShippingThreshold());
 @endphp
 <x-admin-layout :title="$label">
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => $label]]" />
         <x-admin.page-header
             :title="$label"
             :subtitle="match ($section) {
@@ -20,7 +21,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => $label]]" />
 
         @include('admin.partials.alerts')
 
@@ -66,20 +66,20 @@
                     </td>
                     <td>{{ $banner->sort_order }}</td>
                     <td><x-admin.status-badge :status="$banner->status" /></td>
-                    <td class="text-nowrap">{{ $banner->updated_at?->format('d M Y') }}</td>
+                    <td class="text-nowrap">{{ $banner->updated_at?->inStoreTime()->format('d M Y') }}</td>
                     <td class="text-nowrap">
                         <form action="{{ route('admin.cms.banners.toggle', $banner) }}" method="POST" class="d-inline">
                             @csrf
                             @method('PATCH')
-                            <button type="submit" class="btn btn-sm btn-{{ $banner->status === 'active' ? 'secondary' : 'success' }}" title="{{ $banner->status === 'active' ? 'Deactivate' : 'Activate' }}">
+                            <button type="submit" class="btn btn-sm btn-{{ $banner->status === 'active' ? 'secondary' : 'success' }}" title="{{ $banner->status === 'active' ? 'Deactivate' : 'Activate' }}" aria-label="{{ $banner->status === 'active' ? 'Deactivate' : 'Activate' }}">
                                 <i class="ph ph-{{ $banner->status === 'active' ? 'eye-slash' : 'eye' }}"></i>
                             </button>
                         </form>
-                        <a href="{{ route('admin.cms.banners.edit', $banner) }}" class="btn btn-sm btn-warning" title="Edit"><i class="ph ph-pencil-simple"></i></a>
-                        <form action="{{ route('admin.cms.banners.destroy', $banner) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this item?');">
+                        <a href="{{ route('admin.cms.banners.edit', $banner) }}" class="btn btn-sm btn-warning" title="Edit" aria-label="Edit"><i class="ph ph-pencil-simple"></i></a>
+                        <form action="{{ route('admin.cms.banners.destroy', $banner) }}" method="POST" class="d-inline" data-confirm="Delete this item?">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-danger" title="Delete"><i class="ph ph-trash"></i></button>
+                            <button type="submit" class="btn btn-sm btn-danger" title="Delete" aria-label="Delete"><i class="ph ph-trash"></i></button>
                         </form>
                     </td>
                 </tr>

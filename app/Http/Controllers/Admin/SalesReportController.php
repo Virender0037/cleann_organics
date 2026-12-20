@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\Concerns\HandlesReportFilters;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\CsvExporter;
+use App\Support\StoreTime;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -54,8 +55,7 @@ class SalesReportController extends Controller
         $paidOrders = (int) $paidTotals->paid_orders;
 
         $daily = (clone $paid)
-            ->selectRaw('
-                DATE(created_at) as day,
+            ->selectRaw(StoreTime::sql('created_at').' as day,
                 COUNT(*) as orders,
                 COALESCE(SUM(subtotal), 0) as subtotal,
                 COALESCE(SUM(discount_amount), 0) as discount_amount,
@@ -63,7 +63,7 @@ class SalesReportController extends Controller
                 COALESCE(SUM(tax_amount), 0) as tax_amount,
                 COALESCE(SUM(grand_total), 0) as grand_total
             ')
-            ->groupByRaw('DATE(created_at)')
+            ->groupByRaw(StoreTime::sql('created_at'))
             ->orderByDesc('day')
             ->paginate(31)
             ->withQueryString();
@@ -100,8 +100,7 @@ class SalesReportController extends Controller
         $method = $request->string('payment_method')->toString() ?: null;
 
         $rows = $this->paidOrdersQuery($from, $to, $method)
-            ->selectRaw('
-                DATE(created_at) as day,
+            ->selectRaw(StoreTime::sql('created_at').' as day,
                 COUNT(*) as orders,
                 COALESCE(SUM(subtotal), 0) as subtotal,
                 COALESCE(SUM(discount_amount), 0) as discount_amount,
@@ -109,7 +108,7 @@ class SalesReportController extends Controller
                 COALESCE(SUM(tax_amount), 0) as tax_amount,
                 COALESCE(SUM(grand_total), 0) as grand_total
             ')
-            ->groupByRaw('DATE(created_at)')
+            ->groupByRaw(StoreTime::sql('created_at'))
             ->orderBy('day')
             ->get()
             ->map(fn ($r) => [

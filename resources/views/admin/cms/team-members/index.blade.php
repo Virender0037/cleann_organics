@@ -1,6 +1,7 @@
 <x-admin-layout title="Team Members">
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Team Members']]" />
         <x-admin.page-header title="Team Members" subtitle="Manage team profiles displayed on the website">
             <x-slot:actions>
                 <a href="{{ route('admin.cms.team-members.create') }}" class="btn btn-primary">
@@ -10,7 +11,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Team Members']]" />
 
         @include('admin.partials.alerts')
 
@@ -18,7 +18,7 @@
             <x-slot:toolbar>
                 <x-admin.filter-toolbar action="{{ route('admin.cms.team-members.index') }}">
                     <div class="col-md-4">
-                        <input type="text"
+                        <input aria-label="Search name or designation" type="text"
                                name="search"
                                class="form-control"
                                value="{{ request('search') }}"
@@ -27,7 +27,7 @@
                     </div>
 
                     <div class="col-md-3">
-                        <select name="status" class="form-select" onchange="this.form.submit()">
+                        <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Filter by Status">
                             <option value="">All Status</option>
                             <option value="active" @selected(request('status') === 'active')>Active</option>
                             <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
@@ -52,7 +52,7 @@
                     <td>{{ $teamMember->id }}</td>
 
                     <td>
-                        <img src="{{ $teamMember->image ? \Illuminate\Support\Facades\Storage::url($teamMember->image) : 'https://placehold.co/60x60' }}"
+                        <img src="{{ $teamMember->image ? \Illuminate\Support\Facades\Storage::url($teamMember->image) : asset('images/placeholders/product.svg') }}"
                              class="rounded-circle border"
                              width="60"
                              height="60"
@@ -76,14 +76,14 @@
                     <td>
                         <a href="{{ route('admin.cms.team-members.edit', $teamMember) }}"
                            class="btn btn-sm btn-warning"
-                           title="Edit Team Member">
+                           title="Edit Team Member" aria-label="Edit Team Member">
                             <i class="ph ph-pencil-simple"></i>
                         </a>
 
-                        <form action="{{ route('admin.cms.team-members.destroy', $teamMember) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this team member?');">
+                        <form action="{{ route('admin.cms.team-members.destroy', $teamMember) }}" method="POST" class="d-inline" data-confirm="Delete this team member?">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-danger" title="Delete Team Member">
+                            <button type="submit" class="btn btn-sm btn-danger" title="Delete Team Member" aria-label="Delete Team Member">
                                 <i class="ph ph-trash"></i>
                             </button>
                         </form>

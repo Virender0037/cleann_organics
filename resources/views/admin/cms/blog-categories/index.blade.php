@@ -1,7 +1,8 @@
 <x-admin-layout title="Blog Categories">
 
-<main class="pc-container-edit">
+<main id="ap-main" class="pc-container-edit">
 
+    <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Blog Categories']]" />
     <x-admin.page-header title="Blog Categories" subtitle="Manage blog categories">
         <x-slot:actions>
             <a href="{{ route('admin.cms.blog-categories.create') }}" class="btn btn-primary">
@@ -11,7 +12,6 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Blog Categories']]" />
 
     @include('admin.partials.alerts')
 
@@ -19,7 +19,7 @@
         <x-slot:toolbar>
             <x-admin.filter-toolbar action="{{ route('admin.cms.blog-categories.index') }}">
                 <div class="col-md-4">
-                    <input type="text"
+                    <input aria-label="Search category" type="text"
                            name="search"
                            class="form-control"
                            value="{{ request('search') }}"
@@ -28,7 +28,7 @@
                 </div>
 
                 <div class="col-md-3">
-                    <select name="status" class="form-select" onchange="this.form.submit()">
+                    <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Filter by Status">
                         <option value="">All Status</option>
                         <option value="active" @selected(request('status') === 'active')>Active</option>
                         <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
@@ -65,14 +65,14 @@
                 <td>
 
                     <a href="{{ route('admin.cms.blog-categories.edit', $blogCategory) }}"
-                       class="btn btn-sm btn-warning" title="Edit Category">
+                       class="btn btn-sm btn-warning" title="Edit Category" aria-label="Edit Category">
                         <i class="ph ph-pencil-simple"></i>
                     </a>
 
-                    <form action="{{ route('admin.cms.blog-categories.destroy', $blogCategory) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this category?');">
+                    <form action="{{ route('admin.cms.blog-categories.destroy', $blogCategory) }}" method="POST" class="d-inline" data-confirm="Delete this category?">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger" title="Delete Category">
+                        <button type="submit" class="btn btn-sm btn-danger" title="Delete Category" aria-label="Delete Category">
                             <i class="ph ph-trash"></i>
                         </button>
                     </form>

@@ -1,11 +1,11 @@
 <x-admin-layout title="Roles">
-<main class="pc-container-edit">
+<main id="ap-main" class="pc-container-edit">
 
 <x-admin.not-implemented what="Roles" />
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h4 class="mb-1">Roles</h4>
+        <h1 class="admin-page-title mb-1">Roles</h1>
         <p class="text-muted mb-0">Manage admin roles and access levels</p>
     </div>
 
@@ -41,11 +41,11 @@
                         <td>2</td>
                         <td><span class="badge bg-success">Active</span></td>
                         <td>
-                            <a href="{{ route('admin.administration.roles.edit') }}" class="btn btn-sm btn-warning" title="Edit Role">
+                            <a href="{{ route('admin.administration.roles.edit') }}" class="btn btn-sm btn-warning" title="Edit Role" aria-label="Edit Role">
                                 <i class="ph ph-pencil-simple"></i>
                             </a>
 
-                            <button class="btn btn-sm btn-danger" disabled aria-disabled="true" title="Not implemented yet" title="Delete Role">
+                            <button class="btn btn-sm btn-danger" disabled aria-disabled="true" title="Not implemented yet" aria-label="Not implemented yet" title="Delete Role">
                                 <i class="ph ph-trash"></i>
                             </button>
                         </td>
@@ -58,11 +58,11 @@
                         <td>5</td>
                         <td><span class="badge bg-success">Active</span></td>
                         <td>
-                            <a href="{{ route('admin.administration.roles.edit') }}" class="btn btn-sm btn-warning" title="Edit Role">
+                            <a href="{{ route('admin.administration.roles.edit') }}" class="btn btn-sm btn-warning" title="Edit Role" aria-label="Edit Role">
                                 <i class="ph ph-pencil-simple"></i>
                             </a>
 
-                            <button class="btn btn-sm btn-danger" disabled aria-disabled="true" title="Not implemented yet" title="Delete Role">
+                            <button class="btn btn-sm btn-danger" disabled aria-disabled="true" title="Not implemented yet" aria-label="Not implemented yet" title="Delete Role">
                                 <i class="ph ph-trash"></i>
                             </button>
                         </td>

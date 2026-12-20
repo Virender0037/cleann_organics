@@ -1,9 +1,9 @@
 <x-admin-layout title="My Profile">
-<main class="pc-container-edit">
-
-    <x-admin.page-header title="My Profile" subtitle="Manage your own account details" />
+<main id="ap-main" class="pc-container-edit">
 
     <x-admin.breadcrumb :items="[['label' => 'My Profile']]" />
+    <x-admin.page-header title="My Profile" subtitle="Manage your own account details" />
+
 
     @include('admin.partials.alerts')
 
@@ -33,26 +33,26 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Full Name <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $user->name) }}">
+                        <label for="fld-name" class="form-label">Full Name <span class="text-danger">*</span></label>
+                        <input id="fld-name" type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $user->name) }}">
                         @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Email <span class="text-danger">*</span></label>
-                        <input type="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $user->email) }}">
+                        <label for="fld-email" class="form-label">Email <span class="text-danger">*</span></label>
+                        <input id="fld-email" type="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $user->email) }}">
                         @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Phone</label>
-                        <input type="text" name="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone', $user->phone) }}">
+                        <label for="fld-phone" class="form-label">Phone</label>
+                        <input id="fld-phone" type="text" name="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone', $user->phone) }}">
                         @error('phone') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Profile Image</label>
-                        <input type="file" name="avatar" class="form-control @error('avatar') is-invalid @enderror" accept="image/*">
+                        <label for="fld-avatar" class="form-label">Profile Image</label>
+                        <input id="fld-avatar" type="file" name="avatar" class="form-control @error('avatar') is-invalid @enderror" accept="image/*">
                         @error('avatar') <div class="invalid-feedback">{{ $message }}</div> @enderror
 
                         @if ($user->avatar)
@@ -64,7 +64,7 @@
                                     class="vmm-card-remove"
                                     title="Delete image"
                                     aria-label="Delete image"
-                                    onclick="return confirm('Are you sure you want to delete your profile image?');"
+                                    data-confirm="Are you sure you want to delete your profile image?"
                                 >
                                     <i class="ph ph-x"></i>
                                 </button>
@@ -100,22 +100,22 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Current Password <span class="text-danger">*</span></label>
-                        <input type="password" name="current_password" class="form-control @error('current_password') is-invalid @enderror" autocomplete="current-password">
+                        <label for="fld-current-password" class="form-label">Current Password <span class="text-danger">*</span></label>
+                        <input id="fld-current-password" type="password" name="current_password" class="form-control @error('current_password') is-invalid @enderror" autocomplete="current-password">
                         @error('current_password') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-6"></div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">New Password <span class="text-danger">*</span></label>
-                        <input type="password" name="password" class="form-control @error('password') is-invalid @enderror" autocomplete="new-password">
+                        <label for="fld-password" class="form-label">New Password <span class="text-danger">*</span></label>
+                        <input id="fld-password" type="password" name="password" class="form-control @error('password') is-invalid @enderror" autocomplete="new-password">
                         @error('password') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Confirm New Password <span class="text-danger">*</span></label>
-                        <input type="password" name="password_confirmation" class="form-control" autocomplete="new-password">
+                        <label for="fld-password-confirmation" class="form-label">Confirm New Password <span class="text-danger">*</span></label>
+                        <input id="fld-password-confirmation" type="password" name="password_confirmation" class="form-control" autocomplete="new-password">
                     </div>
                 </div>
             </div>

@@ -61,7 +61,7 @@ class OrdersReportController extends Controller
             $order->order_number,
             $order->user->name ?? null,
             $order->user->email ?? null,
-            $order->created_at->format('Y-m-d'),
+            $order->created_at->inStoreTime()->format('Y-m-d'),
             $order->payment_method,
             $order->payment_status,
             $order->order_status,
