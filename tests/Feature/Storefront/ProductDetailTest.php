@@ -257,7 +257,8 @@ class ProductDetailTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('₹250.00');
-        $response->assertSee('<del', false);
+        // The page script (public/js/product.js) strikes this price through once the quantity reaches the tier.
+        $response->assertSee('"compare_price":300', false);
     }
 
     public function test_seo_title_canonical_and_og_fallback(): void

@@ -153,6 +153,23 @@ class CartService
     }
 
     /**
+     * "Buy Now": make sure at least $quantity of this variant is in the cart, without touching the other lines. Unlike
+     * addItem() it never piles up: pressing Buy Now twice, or for something already in the cart, keeps the larger of
+     * the two quantities.
+     *
+     * @return array{success: bool, message: string, line?: array}
+     */
+    public function ensureItem(int $variantId, int $quantity): array
+    {
+        $line = $this->lines()->first(fn (array $line) => $line['available'] && $line['variant']?->id === $variantId);
+        $missing = $quantity - (int) ($line['quantity'] ?? 0);
+
+        return $line && $missing <= 0
+            ? ['success' => true, 'message' => 'Already in your cart.', 'line' => $line, 'added' => 0]
+            : $this->addItem($variantId, $missing);
+    }
+
+    /**
      * @param  string|int  $itemKey  variant id for a guest line, cart_item id for an authenticated one
      * @return array{success: bool, message: string, line?: array}
      */
@@ -536,7 +553,7 @@ class CartService
             'subtotal' => $subtotal,
             'stock_label' => $available ? $variant->stockLabel() : 'Unavailable',
             'variant_label' => $variant->displayLabel(),
-            'thumbnail_url' => storage_image_url($image?->image, asset('images/products/img-01.png')),
+            'thumbnail_url' => storage_image_url($image?->image, asset('images/placeholders/product.svg')),
             // Opens the product page on this line's own variant, not the product's default one.
             'product_url' => $product ? route('products.show', ['slug' => $product->slug, 'variant' => $variant->id]) : null,
         ];

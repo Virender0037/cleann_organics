@@ -111,7 +111,7 @@
     }
 
     function openFor(trigger) {
-        var wrapper = trigger.closest('.cards-md__compare');
+        var wrapper = trigger.closest('.pcard, .cards-md__compare');
         var template = wrapper ? wrapper.querySelector('template[data-compare-template]') : null;
         if (!template) {
             return;
@@ -119,7 +119,7 @@
 
         if (!supportsDialog()) {
             // Very old browser: fall back to the product page, which has the full comparison.
-            var card = trigger.closest('.cards-md');
+            var card = trigger.closest('.pcard, .cards-md');
             var link = card ? card.querySelector('a[href]') : null;
             if (link) {
                 window.location.href = link.href;

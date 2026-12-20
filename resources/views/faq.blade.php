@@ -2,30 +2,10 @@
     <!-- breedcrumb section start  -->
     <section class="section breedcrumb">
       <div class="breedcrumb__img-wrapper">
-         <img src="{{ asset('images/banner/breedcrumb.jpg') }}" alt="breedcrumb">
         <div class="container">
           <ul class="breedcrumb__content">
-            <li>
-              <a href="{{ route('home') }}">
-                <svg
-                  width="18"
-                  height="19"
-                  viewBox="0 0 18 19"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M1 8L9 1L17 8V18H12V14C12 13.2044 11.6839 12.4413 11.1213 11.8787C10.5587 11.3161 9.79565 11 9 11C8.20435 11 7.44129 11.3161 6.87868 11.8787C6.31607 12.4413 6 13.2044 6 14V18H1V8Z"
-                    stroke="#808080"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                <span> > </span>
-              </a>
-            </li>
-            <li class="active"><a href="{{ route('faq') }}">faq</a></li>
+            <li><a href="{{ route('home') }}">Home<span>/</span></a></li>
+            <li class="active"><a href="{{ route('faq') }}">FAQ</a></li>
           </ul>
         </div>
       </div>
@@ -37,7 +17,7 @@
         <div class="row faq__content">
           <div class="col-lg-6 order-lg-0 order-1">
             <div class="faq__accordion">
-              <h5 class="font-title--xl">Welcome, Let’s Talk About Our faq</h5>
+              <h1 class="font-title--xl">Frequently asked questions</h1>
 
               @if ($faqs->isEmpty())
                 <div class="faq__empty-state">No FAQs are available at the moment.</div>
@@ -50,7 +30,7 @@
                         <path d="M16 16L12.5 12.5" stroke="#808080" stroke-width="1.5" stroke-linecap="round" />
                       </svg>
                     </span>
-                    <input type="text" id="faqSearchInput" placeholder="Search FAQs..." autocomplete="off">
+                    <input type="text" id="faqSearchInput" aria-label="Search FAQs" placeholder="Search FAQs..." autocomplete="off">
                   </div>
 
                   <div class="faq__filters" id="faqFilters">
@@ -132,7 +112,6 @@
 
     <script src="{{ asset('lib/js/jquery.min.js') }}"></script>
     <script src="{{ asset('lib/js/swiper-bundle.min.js') }}"></script>
-    <script src="{{ asset('lib/js/bvselect.js') }}"></script>
     <script src="{{ asset('lib/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ admin_asset('js/main.js') }}"></script>
     <script src="{{ asset('js/faq-filter.js') }}"></script>

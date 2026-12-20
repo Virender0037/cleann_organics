@@ -23,7 +23,7 @@
                         $variant = $reel->purchasableVariant();
                         $price = $variant?->pricingTiers()[0]['price'] ?? null;
                         $source = $reel->videoSource();
-                        $poster = $reel->thumbnail ? storage_image_url($reel->thumbnail, asset('images/products/img-01.png')) : null;
+                        $poster = $reel->thumbnail ? storage_image_url($reel->thumbnail, asset('images/placeholders/product.svg')) : null;
                     @endphp
                     @continue(! $product)
                     <article class="home-reels__card">
@@ -34,11 +34,11 @@
                                 </video>
                             @elseif ($reel->instagram_url)
                                 <a href="{{ $reel->instagram_url }}" target="_blank" rel="noopener noreferrer" class="home-reels__poster-link">
-                                    <img src="{{ $poster ?? asset('images/products/img-01.png') }}" alt="{{ $reel->title ?: $product->name }}" loading="lazy" style="max-width:100%;">
+                                    <img src="{{ $poster ?? asset('images/placeholders/product.svg') }}" alt="{{ $reel->title ?: $product->name }}" loading="lazy" style="max-width:100%;">
                                     <span class="home-reels__play">Watch on Instagram</span>
                                 </a>
                             @else
-                                <img src="{{ $poster ?? asset('images/products/img-01.png') }}" alt="{{ $reel->title ?: $product->name }}" loading="lazy" style="max-width:100%;">
+                                <img src="{{ $poster ?? asset('images/placeholders/product.svg') }}" alt="{{ $reel->title ?: $product->name }}" loading="lazy" style="max-width:100%;">
                             @endif
                         </div>
                         <div class="home-reels__body">

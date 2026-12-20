@@ -758,7 +758,7 @@ class CheckoutTest extends TestCase
         $response->assertSee('Billing Address');
         $response->assertSee('Same as delivery address.');
         $response->assertSee('SKU GA-500');
-        $response->assertSee('BANK TRANSFER');
+        $response->assertSee('Bank Transfer');
         // Account sidebar nav is present (shared component).
         $response->assertSee(route('order-history'), false);
         $response->assertSee('₹240.00'); // 2 * 120 line total

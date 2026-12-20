@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#2c742f" />
     <meta name="csrf-token" content="{{ csrf_token() }}" />
     @if ($noindex ?? false)
         <meta name="robots" content="noindex, nofollow" />
@@ -71,357 +71,165 @@
     <link rel="stylesheet" href="{{ asset('lib/css/venobox.css') }}" />
     <link rel="stylesheet" href="{{ asset('lib/css/bootstrap.min.css') }}" />
     <link rel="stylesheet" href="{{ admin_asset('css/style.css') }}" />
+    {{-- Design system layer: tokens and redesigned components. Must stay after style.css. --}}
+    <link rel="stylesheet" href="{{ admin_asset('css/storefront.css') }}" />
 </head>
 
-<body>
-@include('components.frontend.flash-messages')
-<div class="loader">
-<div class="loader-icon">
-<img src="{{ asset('images/loader.gif')}}" alt="loader" />
-</div>
-</div>
-<!-- Shopping Cart sidebar  start  -->
-<div class="shopping-cart" id="mini-cart" data-refresh-url="{{ route('cart.mini') }}">
+@php
+    $siteLabel = $generalSettings['site_name'] ?? 'Cleann Organics';
+    $phone = $generalSettings['company_phone'] ?? '+91-9999667014';
+    $storefront = app(\App\Services\Storefront\StorefrontSettings::class);
+    $searchTerm = is_string(request('search')) ? request('search') : '';
+    $isShopActive = request()->routeIs('shop', 'category.show', 'products.show');
+    $isBlogActive = request()->routeIs('bloglist', 'singleblog');
+    $navLinks = [
+        ['Home', route('home'), request()->routeIs('home')],
+        ['Shop', route('shop'), $isShopActive],
+        ['Our Story', route('our-story'), request()->routeIs('our-story')],
+        ['Our Mission', route('our-mission'), request()->routeIs('our-mission')],
+        ['Blog', route('bloglist'), $isBlogActive],
+        ['About Us', route('aboutus'), request()->routeIs('aboutus')],
+        ['FAQ', route('faq'), request()->routeIs('faq')],
+        ['Contact Us', route('contact'), request()->routeIs('contact')],
+    ];
+    $accountLinks = [
+        ['Dashboard', route('user-dashboard'), 'grid', request()->routeIs('user-dashboard')],
+        ['My Orders', route('order-history'), 'box', request()->routeIs('order-history', 'orders.show')],
+        ['Wishlist', route('wishlist'), 'heart', request()->routeIs('wishlist')],
+        ['Account Settings', route('account-setting'), 'settings', request()->routeIs('account-setting')],
+    ];
+@endphp
+<body @class(['has-tabbar' => ! request()->routeIs('checkout', 'orders.pay', 'orders.manual-upi.pay', 'products.show'), 'has-buybar' => request()->routeIs('products.show')])>
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+{{-- Mini-cart drawer (opened by #cart-bag; re-rendered by cart.js after every change) --}}
+<div class="shopping-cart" id="mini-cart" role="region" aria-label="Shopping cart" data-refresh-url="{{ route('cart.mini') }}">
     @include('components.frontend.cart-mini-contents', ['lines' => $cartLines, 'subtotal' => $cartSubtotal, 'itemCount' => $cartItemCount])
 </div>
-<!-- Shopping Cart sidebar  end -->
 
-<!-- Header Section start -->
-<header class="header header--one">
-<div class="header__top">
-<div class="container">
-<div class="header__top-content">
-    <div class="header__top-left">
-        <p class="font-body--sm">
-            <span>
-                <svg width="17" height="20" viewBox="0 0 17 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path
-                        d="M16 8.36364C16 14.0909 8.5 19 8.5 19C8.5 19 1 14.0909 1 8.36364C1 6.41068 1.79018 4.53771 3.1967 3.15676C4.60322 1.77581 6.51088 1 8.5 1C10.4891 1 12.3968 1.77581 13.8033 3.15676C15.2098 4.53771 16 6.41068 16 8.36364Z"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    />
-                    <path
-                        d="M8.5 10.8182C9.88071 10.8182 11 9.71925 11 8.36364C11 7.00803 9.88071 5.90909 8.5 5.90909C7.11929 5.90909 6 7.00803 6 8.36364C6 9.71925 7.11929 10.8182 8.5 10.8182Z"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    />
-                </svg>
-            </span>
-            Store Location: {{ $generalSettings['company_address'] ?? 'Warehouse : L-3, South West Delhi, 110059' }}
-        </p>
+{{-- Mobile menu drawer. Outside <header> so the header's own stacking level cannot trap it under the backdrop. --}}
+<div class="header__sidebar sf-drawer" id="mobile-menu" role="region" aria-label="Menu">
+    <div class="sf-drawer__head">
+        @auth
+            <p class="sf-drawer__hello">Hello, <strong>{{ auth()->user()->name }}</strong></p>
+        @else
+            <p class="sf-drawer__hello"><strong>Menu</strong></p>
+        @endauth
+        <button type="button" class="header__cross sf-icon-btn" aria-label="Close menu"><x-frontend.icon name="close" /></button>
     </div>
-    <div class="header__top-right">
-        <!-- <div class="header__dropdown">
-            <select id="selectbox1" class="header__dropdown-menu">
-                <option value="pt_1">Eng</option>
-                <option value="en_2">Bng</option>
+    <div class="sf-drawer__body">
+        @guest
+            <div class="sf-drawer__auth">
+                <a href="{{ route('sign-in') }}" class="button button--md">Sign in</a>
+                <a href="{{ route('create-account') }}" class="button button--md button--outline">Create account</a>
+            </div>
+        @endguest
+        <nav aria-label="Mobile">
+            @if ($navCategories->isNotEmpty())
+                <details class="sf-drawer__group" @if ($isShopActive) open @endif>
+                    <summary>Shop by category <x-frontend.icon name="chevron-down" :size="18" /></summary>
+                    <ul>
+                        @foreach ($navCategories as $navCategory)
+                            <li><a href="{{ route('category.show', $navCategory->slug) }}" @if (request()->routeIs('category.show') && request()->route('slug') === $navCategory->slug) aria-current="page" @endif>{{ $navCategory->name }}</a></li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endif
+            <ul class="sf-drawer__list">
+                @foreach ($navLinks as [$label, $url, $active])
+                    <li><a href="{{ $url }}" @if ($active) aria-current="page" @endif>{{ $label }}</a></li>
+                @endforeach
+            </ul>
+            @auth
+                <p class="sf-drawer__label">My account</p>
+                <ul class="sf-drawer__list sf-drawer__list--icons">
+                    @foreach ($accountLinks as [$label, $url, $icon, $active])
+                        <li><a href="{{ $url }}" @if ($active) aria-current="page" @endif><x-frontend.icon :name="$icon" :size="18" />{{ $label }}</a></li>
+                    @endforeach
+                    <li><button type="submit" form="header-logout-form"><x-frontend.icon name="logout" :size="18" />Log out</button></li>
+                </ul>
+            @endauth
+        </nav>
+        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}" class="sf-drawer__phone"><x-frontend.icon name="phone" :size="18" />{{ $phone }}</a>
+    </div>
+</div>
+@auth
+    <form id="header-logout-form" method="POST" action="{{ route('logout') }}" hidden>
+        @csrf
+    </form>
+@endauth
 
-                <option value="ch_4">cn</option>
-                <option value="5">Urdu</option>
-            </select>
-            <select id="selectbox2" class="header__dropdown-menu">
-                <option value="pt_1">USD</option>
-                <option value="en_2">Tk</option>
+<div class="sf-topbar">
+    <div class="container sf-topbar__in">
+        <p><x-frontend.icon name="truck" :size="16" />Free shipping on orders of ₹{{ $storefront->formatMoney($storefront->freeShippingThreshold()) }} or more</p>
+        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}" class="sf-topbar__phone"><x-frontend.icon name="phone" :size="15" />{{ $phone }}</a>
+    </div>
+</div>
 
-                <option value="ch_4">yan</option>
-                <option value="5">rup</option>
-            </select>
-        </div> -->
-        <div class="header__in">
+<header class="sf-header">
+    <div class="container sf-header__in">
+        <button type="button" class="header__sidebar-btn sf-icon-btn" aria-label="Open menu" aria-controls="mobile-menu" aria-expanded="false"><x-frontend.icon name="menu" :size="24" /></button>
+        <div class="header__brand">
+            <a href="{{ route('home') }}" class="header__logo-link" aria-label="{{ $siteLabel }} — Home">
+                <img class="header__logo" style="max-width:min(260px,100%);max-height:72px;" src="{{ \App\Support\SiteImages::headerLogoUrl($generalSettings) }}"
+                    alt="{{ $siteLabel }}">
+            </a>
+        </div>
+        <x-frontend.search-box id="header-search-desktop" :value="$searchTerm" class="sf-search--desktop" />
+        <div class="sf-header__actions">
             @guest
-                <a href="{{ route('sign-in') }}">Sign in </a>
-                <span>/</span>
-                <a href="{{ route('create-account') }}">Sign up</a>
+                <a href="{{ route('sign-in') }}" class="sf-action sf-action--account"><x-frontend.icon name="user" :size="24" /><span class="sf-action__text">Sign in</span></a>
             @else
-                <div class="header__account">
-                    <a href="{{ route('user-dashboard') }}" class="header__account-trigger">
-                        {{ auth()->user()->name }}
-                        <span class="drop-icon">
-                            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M3.33332 5.66667L7.99999 10.3333L12.6667 5.66667" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                        </span>
-                    </a>
-                    <ul class="header__account-menu">
-                        <li><a href="{{ route('user-dashboard') }}">Dashboard</a></li>
-                        <li><a href="{{ route('order-history') }}">Order History</a></li>
-                        <li><a href="{{ route('wishlist') }}">Wishlist</a></li>
-                        <li><a href="{{ route('account-setting') }}">Account Settings</a></li>
-                        <li>
-                            <a href="{{ route('logout') }}" onclick="event.preventDefault(); document.getElementById('header-logout-form').submit();">Log out</a>
-                        </li>
+                <div class="sf-menu" data-menu>
+                    <button type="button" class="sf-action sf-action--account" data-menu-button aria-expanded="false" aria-controls="account-menu">
+                        <x-frontend.icon name="user" :size="24" /><span class="sf-action__text">{{ \Illuminate\Support\Str::limit(\Illuminate\Support\Str::before(auth()->user()->name, ' '), 12) }}</span><span class="visually-hidden">, account menu</span>
+                    </button>
+                    <ul class="sf-menu__panel sf-menu__panel--end" id="account-menu">
+                        @foreach ($accountLinks as [$label, $url, $icon, $active])
+                            <li><a href="{{ $url }}" @if ($active) aria-current="page" @endif><x-frontend.icon :name="$icon" :size="18" />{{ $label }}</a></li>
+                        @endforeach
+                        <li class="sf-menu__sep"><button type="submit" form="header-logout-form"><x-frontend.icon name="logout" :size="18" />Log out</button></li>
                     </ul>
                 </div>
-                <form id="header-logout-form" method="POST" action="{{ route('logout') }}" style="display:none;">
-                    @csrf
-                </form>
             @endguest
-        </div>
-    </div>
-</div>
-</div>
-</div>
-<div class="header__center">
-<div class="container">
-<div class="header__center-content">
-    <div class="header__brand">
-        <button class="header__sidebar-btn" aria-label="Open menu">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M3 12H21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M3 6H21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M3 18H15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-        </button>
-        <a href="{{ route('home') }}" class="header__logo-link" aria-label="{{ $generalSettings['site_name'] ?? 'Cleann Organics' }} — Home">
-            <img class="header__logo" style="max-width:min(260px,100%);max-height:72px;" src="{{ \App\Support\SiteImages::headerLogoUrl($generalSettings) }}"
-                alt="{{ $generalSettings['site_name'] ?? 'Cleann Organics' }}">
-        </a>
-    </div>
-    <form action="{{ route('shop') }}" method="GET">
-        <div class="header__input-form">
-            <label for="header-search-desktop" class="visually-hidden">Search products</label>
-            <input type="text" id="header-search-desktop" name="search" value="{{ is_string(request('search')) ? request('search') : '' }}" placeholder="Search" />
-            <span class="search-icon">
-                <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path
-                        d="M9.16667 16.3333C12.8486 16.3333 15.8333 13.3486 15.8333 9.66667C15.8333 5.98477 12.8486 3 9.16667 3C5.48477 3 2.5 5.98477 2.5 9.66667C2.5 13.3486 5.48477 16.3333 9.16667 16.3333Z"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    />
-                    <path d="M17.4999 18L13.8749 14.375" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-            </span>
-            <button type="submit" class="search-btn button button--md">
-                Search
-            </button>
-        </div>
-    </form>
-    <div class="header__cart">
-        <div class="header__cart-item">
-            <a class="fav" href="{{ route('wishlist') }}" aria-label="Wishlist ({{ $wishlistCount }} {{ $wishlistCount === 1 ? 'item' : 'items' }})">
-                <svg width="25" height="23" viewBox="0 0 20 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-                    <path d="M9.9996 16.5451C-6.66672 7.3333 4.99993 -2.6667 9.9996 3.65668C14.9999 -2.6667 26.6666 7.3333 9.9996 16.5451Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <span class="item-number" id="wishlist-count">{{ $wishlistCount }}</span>
+            <a class="fav sf-action sf-action--wishlist" href="{{ route('wishlist') }}" aria-label="Wishlist ({{ $wishlistCount }} {{ $wishlistCount === 1 ? 'item' : 'items' }})">
+                <x-frontend.icon name="heart" :size="24" />
+                <span class="sf-count" data-wishlist-count id="wishlist-count">{{ $wishlistCount }}</span>
+                <span class="sf-action__text">Wishlist</span>
             </a>
-        </div>
-        <div class="header__cart-item">
-            <div class="header__cart-item-content" id="cart-bag">
-                <button class="cart-bag" aria-label="Open shopping cart">
-                    <svg width="34" height="35" viewBox="0 0 34 35" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path
-                            d="M11.3333 14.6667H7.08333L4.25 30.25H29.75L26.9167 14.6667H22.6667M11.3333 14.6667V10.4167C11.3333 7.28705 13.8704 4.75 17 4.75V4.75C20.1296 4.75 22.6667 7.28705 22.6667 10.4167V14.6667M11.3333 14.6667H22.6667M11.3333 14.6667V18.9167M22.6667 14.6667V18.9167"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        />
-                    </svg>
-                    <span class="item-number" id="mini-cart-count">{{ $cartItemCount }}</span>
+            <div id="cart-bag" class="sf-action-wrap">
+                <button type="button" class="cart-bag sf-action" aria-label="Open shopping cart">
+                    <x-frontend.icon name="bag" :size="24" />
+                    <span class="sf-count" data-cart-count id="mini-cart-count">{{ $cartItemCount }}</span>
+                    <span class="sf-action__text" id="mini-cart-subtotal">₹{{ number_format($cartSubtotal, 2) }}</span>
                 </button>
-                <div class="header__cart-item-content-info">
-                    <h5>Shopping cart:</h5>
-                    <span class="price" id="mini-cart-subtotal">₹{{ number_format($cartSubtotal, 2) }}</span>
-                </div>
             </div>
         </div>
     </div>
-</div>
-</div>
-</div>
-@php
-    $isOurStory = request()->routeIs('our-story');
-    $isOurMission = request()->routeIs('our-mission');
-    $isFaqActive = request()->routeIs('faq');
-    $isPagesActive = $isOurStory || $isOurMission || $isFaqActive;
-    $isBlogActive = request()->routeIs('bloglist') || request()->routeIs('singleblog');
-@endphp
-<div class="header__bottom">
-<div class="container">
-<div class="header__bottom-content">
-    <ul class="header__navigation-menu">
-        <!-- Home -->
-        <li class="header__navigation-menu-link {{ request()->routeIs('home') ? 'active' : '' }}">
-            <a href="{{ route('home') }}">Home </a>
-        </li>
-        <!-- Shop -->
-        <li class="header__navigation-menu-link {{ request()->routeIs('shop', 'category.show', 'products.show') ? 'active' : '' }}">
-            <a href="{{ route('shop') }}">
-                Shop
-            </a>
-        </li>
-        <!-- Pages -->
-        <li class="header__navigation-menu-link {{ $isPagesActive ? 'active' : '' }}">
-            <a href="#">
-                Pages
-                <span class="drop-icon">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M3.33332 5.66667L7.99999 10.3333L12.6667 5.66667" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                </span>
-            </a>
-            <ul class="header__navigation-drop-menu">
-                <li class="header__navigation-drop-menu-link {{ $isOurStory ? 'active' : '' }}">
-                    <a href="{{ route('our-story') }}">Our Story</a>
-                </li>
-                <li class="header__navigation-drop-menu-link {{ $isOurMission ? 'active' : '' }}">
-                    <a href="{{ route('our-mission') }}">Our Mission</a>
-                </li>
-                <li class="header__navigation-drop-menu-link {{ $isFaqActive ? 'active' : '' }}">
-                    <a href="{{ route('faq') }}">FAQ</a>
-                </li>
-            </ul>
-        </li>
-        <!-- Blog -->
-        <li class="header__navigation-menu-link {{ $isBlogActive ? 'active' : '' }}">
-            <a href="{{ route('bloglist') }}">Blog</a>
-        </li>
-        <li class="header__navigation-menu-link {{ request()->routeIs('aboutus') ? 'active' : '' }}">
-            <a href="{{ route('aboutus') }}">About Us </a>
-        </li>
-        <li class="header__navigation-menu-link {{ request()->routeIs('contact') ? 'active' : '' }}">
-            <a href="{{ route('contact') }}">Contact Us</a>
-        </li>
-    </ul>
-
-    <a href="tel:{{ $generalSettings['company_phone'] ?? '+91-9999667014' }}" class="header__telephone-number">
-        <span>
-            <svg width="23" height="23" viewBox="0 0 23 23" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M14.4359 2.375C15.9193 2.77396 17.2718 3.55567 18.358 4.64184C19.4441 5.72801 20.2258 7.08051 20.6248 8.56388" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                <path
-                    d="M13.5306 5.75687C14.4205 5.99625 15.2318 6.46521 15.8833 7.11678C16.5349 7.76835 17.0039 8.57967 17.2433 9.46949"
-                    stroke="white"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                />
-                <path
-                    d="M7.115 11.6517C8.02238 13.5074 9.5263 15.0049 11.3859 15.9042C11.522 15.9688 11.6727 15.9966 11.8229 15.9851C11.9731 15.9736 12.1178 15.9231 12.2425 15.8386L14.9812 14.0134C15.1022 13.9326 15.2414 13.8833 15.3862 13.8698C15.5311 13.8564 15.677 13.8793 15.8107 13.9364L20.9339 16.1326C21.1079 16.2065 21.2532 16.335 21.3479 16.4987C21.4426 16.6623 21.4815 16.8523 21.4589 17.04C21.2967 18.307 20.6784 19.4714 19.7196 20.3154C18.7608 21.1593 17.5273 21.6249 16.25 21.625C12.3049 21.625 8.52139 20.0578 5.73179 17.2682C2.94218 14.4786 1.375 10.6951 1.375 6.75C1.37512 5.47279 1.84074 4.23941 2.68471 3.28077C3.52867 2.32213 4.6931 1.70396 5.96 1.542C6.14771 1.51936 6.33769 1.55832 6.50134 1.653C6.66499 1.74769 6.79345 1.89298 6.86738 2.067L9.06537 7.1945C9.1219 7.32698 9.14485 7.47137 9.13218 7.61485C9.11951 7.75833 9.07162 7.89647 8.99275 8.017L7.17275 10.7977C7.09015 10.923 7.04141 11.0675 7.03129 11.2171C7.02117 11.3668 7.05001 11.5165 7.115 11.6517V11.6517Z"
-                    stroke="white"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                />
-            </svg>
-
-            {{ $generalSettings['company_phone'] ?? '+91-9999667014' }}
-        </span>
-    </a>
-</div>
-</div>
-</div>
-<div class="header__sidebar">
-<button class="header__cross" aria-label="Close menu">
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-    <path d="M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-</svg>
-</button>
-<div class="header__mobile-sidebar">
-<div class="header__mobile-top">
-    <form action="{{ route('shop') }}" method="GET">
-        <div class="header__mobile-input">
-            <label for="header-search-mobile" class="visually-hidden">Search products</label>
-            <input type="text" id="header-search-mobile" name="search" value="{{ is_string(request('search')) ? request('search') : '' }}" placeholder="Search" />
-            <button class="search-btn" aria-label="Search">
-                <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path
-                        d="M9.16667 16.3333C12.8486 16.3333 15.8333 13.3486 15.8333 9.66667C15.8333 5.98477 12.8486 3 9.16667 3C5.48477 3 2.5 5.98477 2.5 9.66667C2.5 13.3486 5.48477 16.3333 9.16667 16.3333Z"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    />
-                    <path d="M17.4999 18L13.8749 14.375" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-            </button>
-        </div>
-    </form>
-    <ul class="header__mobile-menu">
-        <li class="header__mobile-menu-item {{ request()->routeIs('home') ? 'active' : '' }}">
-            <a href="{{ route('home') }}" class="header__mobile-menu-item-link {{ request()->routeIs('home') ? 'active' : '' }}">Home</a>
-        </li>
-        <li class="header__mobile-menu-item {{ request()->routeIs('shop', 'category.show', 'products.show') ? 'active' : '' }}">
-            <a href="{{ route('shop') }}" class="header__mobile-menu-item-link {{ request()->routeIs('shop', 'category.show', 'products.show') ? 'active' : '' }}">Shop</a>
-        </li>
-        <li class="header__mobile-menu-item {{ $isPagesActive ? 'active' : '' }}">
-            <a href="#" class="header__mobile-menu-item-link {{ $isPagesActive ? 'active' : '' }}">
-                Pages
-                <span class="drop-icon">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M3.33332 5.66667L7.99999 10.3333L12.6667 5.66667" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                </span>
-            </a>
-            <ul class="header__mobile-dropdown-menu">
-                <li class="header__mobile-dropdown-menu-link {{ $isOurStory ? 'active' : '' }}">
-                    <a href="{{ route('our-story') }}">Our Story</a>
-                </li>
-                <li class="header__mobile-dropdown-menu-link {{ $isOurMission ? 'active' : '' }}">
-                    <a href="{{ route('our-mission') }}">Our Mission</a>
-                </li>
-                <li class="header__mobile-dropdown-menu-link {{ $isFaqActive ? 'active' : '' }}">
-                    <a href="{{ route('faq') }}">FAQ</a>
-                </li>
-            </ul>
-        </li>
-        <li class="header__mobile-menu-item {{ $isBlogActive ? 'active' : '' }}">
-            <a href="{{ route('bloglist') }}" class="header__mobile-menu-item-link {{ $isBlogActive ? 'active' : '' }}">Blog</a>
-        </li>
-        <li class="header__mobile-menu-item {{ request()->routeIs('aboutus') ? 'active' : '' }}">
-            <a href="{{ route('aboutus') }}" class="header__mobile-menu-item-link {{ request()->routeIs('aboutus') ? 'active' : '' }}">About Us</a>
-        </li>
-        <li class="header__mobile-menu-item {{ request()->routeIs('contact') ? 'active' : '' }}">
-            <a href="{{ route('contact') }}" class="header__mobile-menu-item-link {{ request()->routeIs('contact') ? 'active' : '' }}">Contact Us</a>
-        </li>
-        @guest
-            <li class="header__mobile-menu-item">
-                <a href="{{ route('sign-in') }}" class="header__mobile-menu-item-link {{ request()->routeIs('sign-in') ? 'active' : '' }}">Sign In</a>
-            </li>
-            <li class="header__mobile-menu-item">
-                <a href="{{ route('create-account') }}" class="header__mobile-menu-item-link {{ request()->routeIs('create-account') ? 'active' : '' }}">Sign Up</a>
-            </li>
-        @else
-            <li class="header__mobile-menu-item">
-                <a href="{{ route('user-dashboard') }}" class="header__mobile-menu-item-link {{ request()->routeIs('user-dashboard') ? 'active' : '' }}">User Dashboard</a>
-            </li>
-            <li class="header__mobile-menu-item">
-                <a href="{{ route('order-history') }}" class="header__mobile-menu-item-link {{ request()->routeIs('order-history') ? 'active' : '' }}">Order History</a>
-            </li>
-            <li class="header__mobile-menu-item">
-                <a href="{{ route('wishlist') }}" class="header__mobile-menu-item-link {{ request()->routeIs('wishlist') ? 'active' : '' }}">Wishlist</a>
-            </li>
-            <li class="header__mobile-menu-item">
-                <a href="{{ route('account-setting') }}" class="header__mobile-menu-item-link {{ request()->routeIs('account-setting') ? 'active' : '' }}">Account Settings</a>
-            </li>
-            <li class="header__mobile-menu-item">
-                <a href="{{ route('logout') }}" class="header__mobile-menu-item-link" onclick="event.preventDefault(); document.getElementById('header-logout-form').submit();">Logout</a>
-            </li>
-        @endguest
-    </ul>
-</div>
-<div class="header__mobile-bottom">
-    @auth
-        <div class="header__mobile-user">
-            <div class="header__mobile-user--img">
-                <img src="{{ asset('images/user/img-03.png') }}" alt="{{ auth()->user()->name }}">
-            </div>
-            <div class="header__mobile-user--info">
-                <h2 class="font-body--lg-500">{{ auth()->user()->name }}</h2>
-                <p class="font-body--md-400">{{ auth()->user()->email }}</p>
-            </div>
-        </div>
-    @else
-        <div class="header__mobile-action">
-            <a href="{{ route('sign-in') }}" class="button button--md">Sign in</a>
-            <a href="{{ route('create-account') }}" class="button button--md button--disable">Sign up</a>
-        </div>
-    @endauth
-</div>
-</div>
-</div>
 </header>
+
+<div class="sf-search-row">
+    <div class="container"><x-frontend.search-box id="header-search-mobile" :value="$searchTerm" /></div>
+</div>
+
+<nav class="sf-nav" aria-label="Main">
+    <div class="container sf-nav__in">
+        @if ($navCategories->isNotEmpty())
+            <div class="sf-menu sf-menu--hover" data-menu>
+                <button type="button" class="sf-nav__cats" data-menu-button aria-expanded="false" aria-controls="category-menu"><x-frontend.icon name="grid" :size="18" />Shop by category<x-frontend.icon name="chevron-down" :size="16" /></button>
+                <ul class="sf-menu__panel sf-menu__panel--cats" id="category-menu">
+                    @foreach ($navCategories as $navCategory)
+                        <li><a href="{{ route('category.show', $navCategory->slug) }}">{{ $navCategory->name }}</a></li>
+                    @endforeach
+                    <li class="sf-menu__sep"><a href="{{ route('shop') }}">View all products</a></li>
+                </ul>
+            </div>
+        @endif
+        <ul class="sf-nav__links">
+            @foreach ($navLinks as [$label, $url, $active])
+                <li><a href="{{ $url }}" @if ($active) aria-current="page" @endif>{{ $label }}</a></li>
+            @endforeach
+        </ul>
+    </div>
+</nav>
+@include('components.frontend.flash-messages')

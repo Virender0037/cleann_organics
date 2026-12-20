@@ -65,6 +65,10 @@ class WishlistService
                 'product.category',
                 'product.variants' => fn ($q) => $q->where('status', 'active')->orderByDesc('is_default')->orderBy('sort_order'),
                 'product.variants.images',
+                'product.visibleMarketplacePrices',
+                'product' => fn ($q) => $q
+                    ->withCount(['reviews as approved_review_count' => fn ($r) => $r->where('status', 'approved')])
+                    ->withAvg(['reviews as approved_average_rating' => fn ($r) => $r->where('status', 'approved')], 'rating'),
             ])
             ->latest()
             ->get()

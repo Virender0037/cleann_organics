@@ -183,7 +183,7 @@ class FreeShippingThresholdTest extends TestCase
         $user = User::factory()->create(['password' => 'Passw0rd-123']);
         $this->postJson('/cart/items', ['product_variant_id' => $this->variant(498)->id, 'quantity' => 1])->assertOk();
 
-        $this->get('/shopping-cart')->assertViewHas('shippingEstimate', 60.0)->assertSee('₹558.00')->assertSee('Free shipping on orders above ₹499');
+        $this->get('/shopping-cart')->assertViewHas('shippingEstimate', 60.0)->assertSee('₹558.00')->assertSee('Orders of ₹499 or more');
         $this->get('/checkout')->assertRedirect(); // ordering needs an account
 
         $this->post('/login', ['email' => $user->email, 'password' => 'Passw0rd-123'])->assertSessionHasNoErrors();

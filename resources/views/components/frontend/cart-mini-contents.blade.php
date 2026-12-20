@@ -28,7 +28,7 @@
             <a href="{{ $line['product_url'] ?? '#' }}" class="shopping-cart__product-content-item">
                 <div class="img-wrapper">
                     <img
-                        src="{{ $line['thumbnail_url'] ?? asset('images/products/img-01.png') }}"
+                        src="{{ $line['thumbnail_url'] ?? asset('images/placeholders/product.svg') }}"
                         alt="{{ $line['product']->name ?? 'Product' }}"
                     />
                 </div>
@@ -66,6 +66,14 @@
 </div>
 
 <div class="shopping-cart-bottom">
+    @if ($itemCount > 0)
+        @php
+            // Same figures as the cart page: merchandise after any coupon, against the admin's threshold.
+            $shop = app(\App\Services\Storefront\StorefrontSettings::class);
+            $toFree = $shop->freeShippingThreshold() - app(\App\Services\Storefront\CheckoutService::class)->eligibleAmount();
+        @endphp
+        <p class="sf-mini-ship">{{ $toFree > 0 ? 'Add ₹'.$shop->formatMoney($toFree).' more for free shipping' : 'This order ships free' }}</p>
+    @endif
     <div class="shopping-cart-product-info">
         <p class="product-count font-body--lg-400">{{ $itemCount }} {{ $itemCount === 1 ? 'Product' : 'Products' }}</p>
         <span class="product-price font-body--lg-500">₹{{ number_format($subtotal, 2) }}</span>

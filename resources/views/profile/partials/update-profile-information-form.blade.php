@@ -1,14 +1,12 @@
-<div class="dashboard__content-card">
-    <div class="dashboard__content-card-header">
-        <h5 class="font-body--xxl-500">{{ __('Profile Information') }}</h5>
-    </div>
-    <div class="dashboard__content-card-body">
-        <p class="font-body--md-400" style="color:#666666;margin-bottom:24px;">
+<div class="sf-panel">
+    <h2 class="sf-panel__title">{{ __('Profile Information') }}</h2>
+    <div class="sf-panel__body">
+        <p class="sf-panel__intro">
             {{ __("Update your account's profile information and email address.") }}
         </p>
 
         @if (session('status') === 'profile-updated')
-            <span style="color:#00B307;font-size:12px;">{{ __('Saved.') }}</span>
+            <span class="sf-saved" role="status">{{ __('Saved.') }}</span>
         @endif
 
         {{-- Kept for the email-verification resend button below; unchanged. --}}
@@ -30,11 +28,10 @@
                         value="{{ old('name', $user->name) }}"
                         placeholder="{{ __('Name') }}"
                         required
-                        autofocus
                         autocomplete="name"
                     />
                     @error('name')
-                        <span style="color:#EA4B48;font-size:12px;">{{ $message }}</span>
+                        <span class="sf-field-error" role="alert">{{ $message }}</span>
                     @enderror
                 </div>
 
@@ -50,7 +47,7 @@
                         autocomplete="username"
                     />
                     @error('email')
-                        <span style="color:#EA4B48;font-size:12px;">{{ $message }}</span>
+                        <span class="sf-field-error" role="alert">{{ $message }}</span>
                     @enderror
 
                     @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
@@ -62,7 +59,7 @@
                         </p>
 
                         @if (session('status') === 'verification-link-sent')
-                            <span style="color:#00B307;font-size:12px;">
+                            <span class="sf-saved" role="status">
                                 {{ __('A new verification link has been sent to your email address.') }}
                             </span>
                         @endif
@@ -81,7 +78,7 @@
                         autocomplete="tel"
                     />
                     @error('phone')
-                        <span style="color:#EA4B48;font-size:12px;">{{ $message }}</span>
+                        <span class="sf-field-error" role="alert">{{ $message }}</span>
                     @enderror
                 </div>
 

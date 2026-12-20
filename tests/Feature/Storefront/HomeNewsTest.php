@@ -2,6 +2,10 @@
 
 namespace Tests\Feature\Storefront;
 
+use App\Models\Blog;
+use App\Models\BlogCategory;
+use App\Models\Category;
+use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -86,8 +90,8 @@ class HomeNewsTest extends TestCase
 
         $this->get('/')->assertOk()->assertDontSee('Curabitur')->assertDontSee('Latest News');
 
-        $category = \App\Models\BlogCategory::create(['name' => 'Eco', 'slug' => 'eco-'.uniqid(), 'status' => 'active']);
-        \App\Models\Blog::create([
+        $category = BlogCategory::create(['name' => 'Eco', 'slug' => 'eco-'.uniqid(), 'status' => 'active']);
+        Blog::create([
             'blog_category_id' => $category->id, 'title' => 'Our Own Published Post', 'slug' => 'our-own-published-post',
             'short_description' => 'Short.', 'content' => '<p>Body</p>', 'status' => 'published', 'published_at' => now()->subDay(),
         ]);
@@ -122,17 +126,22 @@ class HomeNewsTest extends TestCase
     {
         Http::fake(['newsdata.io/*' => Http::response($this->successResponse(), 200)]);
 
-        $category = \App\Models\Category::create([
+        $category = Category::create([
             'name' => 'News Regression Category',
             'slug' => 'news-regression-category',
             'status' => 'active',
         ]);
 
+        // Product sections appear only when they have a product to show.
+        $product = Product::create(['category_id' => $category->id, 'name' => 'Real Popular', 'slug' => 'real-popular', 'status' => 'active', 'is_returnable' => false, 'return_days' => 7, 'is_featured' => true]);
+        $product->variants()->create(['variant_name' => 'One', 'enable_tiered_pricing' => false, 'single_quantity' => 1, 'single_price' => 50, 'stock_quantity' => 5, 'low_stock_quantity' => 1, 'stock_status' => 'in_stock', 'is_default' => true, 'status' => 'active', 'sort_order' => 0]);
+
         $response = $this->get('/');
 
         $response->assertOk();
         $response->assertSee('News Regression Category');
-        $response->assertSee('Popular Categories');
+        $response->assertSee('Shop by category');
+        $response->assertSee('Real Popular');
         $response->assertSee('Popular products');
         $response->assertSee('Featured Products');
     }

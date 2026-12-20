@@ -475,6 +475,6 @@ class CommerceQaRegressionTest extends TestCase
         $this->post(route('cart.items.store'), ['product_variant_id' => $variant->id, 'quantity' => 1]);
 
         $html = $this->get('/shopping-cart')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/shoping-card__img-wrapper.*?<img\s+style="[^"]*max-width:120px;max-height:120px/s', $html);
+        $this->assertMatchesRegularExpression('/sf-line__img.*?<img[^>]*max-width:120px;max-height:120px/s', $html);
     }
 }

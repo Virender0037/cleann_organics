@@ -1,29 +1,3 @@
-function increment() {
-    document.getElementById("counter-btn-counter").stepUp();
-}
-
-function decrement() {
-    document.getElementById("counter-btn-counter").stepDown();
-}
-
-//  Venobox
-$("#countdownOne").syotimer({
-    year: 2022,
-    month: 9,
-    day: 25,
-    hour: 20,
-    minute: 30,
-});
-
-$("#countdownThree").syotimer({
-    year: 2022,
-    month: 9,
-    day: 25,
-    hour: 20,
-    minute: 30,
-});
-
-
 /**
  * Homepage sliders (hero + benefits strip). Both are admin-managed
  * `home_banners` rows; these are scoped classes so they never collide with

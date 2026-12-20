@@ -163,7 +163,7 @@ class RazorpayTestModeRestrictionTest extends TestCase
         $this->assertEquals(200, Order::revenue()->sum('grand_total'));
 
         $this->actingAs(User::factory()->create(['role' => 'superadmin']));
-        $this->get('/admin/dashboard')->assertOk()->assertViewHas('stats', fn ($stats) => (float) $stats['total_revenue'] === 200.0);
+        $this->get('/admin/dashboard')->assertOk()->assertViewHas('sales', fn ($sales) => $sales['total_revenue'] === 200.0 && $sales['paid_orders'] === 2);
         $this->get(route('admin.reports.sales.index'))->assertOk()->assertViewHas('metrics', fn ($m) => $m['paid_revenue'] === 200.0 && $m['paid_orders'] === 2 && $m['placed_order_value'] === 200.0);
         $this->get(route('admin.reports.payments.index'))->assertOk()->assertViewHas('metrics', fn ($m) => $m['collected'] === 100.0)
             ->assertViewHas('payments', fn ($payments) => $payments->total() === 3)->assertSee('data-test-payment', false);

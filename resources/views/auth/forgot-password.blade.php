@@ -2,29 +2,9 @@
     <!-- breedcrumb section start  -->
     <div class="section breedcrumb">
       <div class="breedcrumb__img-wrapper">
-        <img src="{{ asset('images/banner/breedcrumb.jpg') }}" alt="breedcrumb">
         <div class="container">
           <ul class="breedcrumb__content">
-            <li>
-              <a href="{{ route('home') }}">
-                <svg
-                  width="18"
-                  height="19"
-                  viewBox="0 0 18 19"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M1 8L9 1L17 8V18H12V14C12 13.2044 11.6839 12.4413 11.1213 11.8787C10.5587 11.3161 9.79565 11 9 11C8.20435 11 7.44129 11.3161 6.87868 11.8787C6.31607 12.4413 6 13.2044 6 14V18H1V8Z"
-                    stroke="#808080"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                <span> > </span>
-              </a>
-            </li>
+            <li><a href="{{ route('home') }}">Home<span>/</span></a></li>
             <li class="active"><a href="{{ url()->current() }}">Forgot Password</a></li>
           </ul>
         </div>
@@ -36,14 +16,15 @@
     <section class="sign-in section section--xl">
       <div class="container">
         <div class="form-wrapper">
-          <h6 class="font-title--sm">Forgot Password</h6>
+          <h1 class="font-title--sm">Forgot Password</h1>
           @if (session('status'))
-            <span style="color:#00B307;font-size:12px;">{{ session('status') }}</span>
+            <p class="sf-form-ok" role="status">{{ session('status') }}</p>
           @endif
           <form action="{{ route('password.email') }}" method="POST">
             @csrf
             <div class="form-input @error('email') error @enderror">
-              <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" />
+              <label for="forgot-email">Email</label>
+                  <input id="forgot-email" type="email" name="email" value="{{ old('email') }}" autocomplete="email" required />
               <span class="icon icon-warning">
                 <svg
                   width="20"
@@ -131,7 +112,7 @@
               <button class="button button--md w-100" type="submit">Send Reset Link</button>
             </div>
             <div class="form-register">
-              Remember your password ? <a href="{{ route('sign-in') }}">Login</a>
+              Remember your password? <a href="{{ route('sign-in') }}">Sign in</a>
             </div>
           </form>
         </div>
@@ -141,7 +122,6 @@
 
     <script src="{{ asset('lib/js/jquery.min.js') }}"></script>
     <script src="{{ asset('lib/js/swiper-bundle.min.js') }}"></script>
-    <script src="{{ asset('lib/js/bvselect.js') }}"></script>
     <script src="{{ asset('lib/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ admin_asset('js/main.js') }}"></script>
 </x-layouts.app>

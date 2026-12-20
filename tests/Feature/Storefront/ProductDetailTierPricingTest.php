@@ -97,13 +97,8 @@ class ProductDetailTierPricingTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('₹100.00', false);
-        // The inline script's source always contains the literal string
-        // 'id="price-each"' (it's part of the JS that builds that markup),
-        // so a plain assertDontSee can't tell that apart from the element
-        // actually being rendered — only ONE occurrence (the JS source)
-        // should exist for a non-tiered variant, since Blade's own
-        // @if($hasMultipleTiers) correctly omits the real element.
-        $this->assertSame(1, substr_count($response->getContent(), 'id="price-each"'));
+        // The page script lives in public/js/product.js, so the page itself must not contain the element at all.
+        $response->assertDontSee('id="price-each"', false);
         // Container exists (the JS enhances it) but starts empty — the
         // page doesn't fabricate a volume message for a non-tiered product.
         $response->assertSee('id="tier-pricing-feedback"', false);

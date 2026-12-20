@@ -15,7 +15,7 @@
     :og-image-alt="$ogImageAlt"
     :og-type="$ogType"
     :noindex="$noindex" />
-    <main>
+    <main id="main-content" tabindex="-1">
         {{ $slot }}
     </main>
 <x-layouts.footer />

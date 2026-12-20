@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\AdminSearchController;
 use App\Http\Controllers\Admin\BlogCategoryController;
 use App\Http\Controllers\Admin\BlogController;
 use App\Http\Controllers\Admin\BlogTagController;
+use App\Http\Controllers\Admin\CategoriesReportController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\CouponController;
@@ -15,6 +17,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\GoogleSignInController;
 use App\Http\Controllers\Admin\HomeBannerController;
+use App\Http\Controllers\Admin\IntegrationStatusController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\InventoryReportController;
 use App\Http\Controllers\Admin\OrderShipmentController;
@@ -34,6 +37,7 @@ use App\Http\Controllers\Admin\SalesOrderController;
 use App\Http\Controllers\Admin\SalesPaymentController;
 use App\Http\Controllers\Admin\SalesReportController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\ShipmentsReportController;
 use App\Http\Controllers\Admin\ShippingMethodController;
 use App\Http\Controllers\Admin\ShippingRateController;
 use App\Http\Controllers\Admin\ShippingZoneController;
@@ -52,6 +56,7 @@ use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CategoryController as StorefrontCategoryController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\ContactController;
+use App\Http\Controllers\Storefront\DeliveryCheckController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\ManualUpiPaymentController;
 use App\Http\Controllers\Storefront\MarketplaceRedirectController;
@@ -59,6 +64,7 @@ use App\Http\Controllers\Storefront\OrderController as StorefrontOrderController
 use App\Http\Controllers\Storefront\ProductController as StorefrontProductController;
 use App\Http\Controllers\Storefront\ProductReviewController as StorefrontProductReviewController;
 use App\Http\Controllers\Storefront\RazorpayPaymentController;
+use App\Http\Controllers\Storefront\SearchSuggestController;
 use App\Http\Controllers\Storefront\ShopController;
 use App\Http\Controllers\Storefront\SitemapController;
 use App\Http\Controllers\Storefront\WishlistController;
@@ -205,6 +211,9 @@ Route::get('/product-details', fn () => redirect()->route('shop'))->name('produc
 // gates these. Ownership of an authenticated customer's cart_items is
 // re-verified inside the service on every mutation, never assumed from the
 // route parameter alone.
+Route::get('/delivery-check', DeliveryCheckController::class)->middleware('throttle:20,1')->name('delivery-check');
+Route::get('/search/suggest', SearchSuggestController::class)->middleware('throttle:search-suggest')->name('search.suggest');
+
 Route::get('/shopping-cart', [CartController::class, 'index'])->name('shopping-cart');
 Route::prefix('cart')->name('cart.')->group(function () {
     Route::get('/mini', [CartController::class, 'mini'])->name('mini');
@@ -278,9 +287,7 @@ foreach ([
 
 Route::get('/page/{slug}', [PublicPageController::class, 'show'])->name('page.show');
 
-Route::get('/404', function () {
-    return view('404');
-})->name('404');
+Route::get('/404', fn () => abort(404))->name('404');
 
 Route::get('/shop', [ShopController::class, 'index'])->middleware('throttle:storefront-search')->name('shop');
 
@@ -325,6 +332,7 @@ Route::prefix('admin')
     ->group(function () {
         Route::get('/', fn () => redirect()->route('admin.dashboard'))->name('admin');
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/search', AdminSearchController::class)->name('search');
         // Catalog routes...
         Route::prefix('catalog')->name('catalog.')->group(function () {
             // Categories
@@ -343,6 +351,7 @@ Route::prefix('admin')
             });
             // Products
             Route::prefix('products')->name('products.')->controller(ProductController::class)->group(function () {
+                Route::patch('/bulk', 'bulk')->name('bulk');
                 Route::get('/', 'index')->name('index');
                 Route::get('/export', 'export')->name('export');
                 Route::get('/import', 'importForm')->name('import');
@@ -419,6 +428,7 @@ Route::prefix('admin')
             Route::get('/orders/{order}', [SalesOrderController::class, 'show'])->name('orders.show');
             Route::get('/orders/{order}/print', [SalesOrderController::class, 'print'])->name('orders.print');
             Route::patch('/orders/{order}/status', [SalesOrderController::class, 'updateStatus'])->name('orders.status.update');
+            Route::patch('/orders/{order}/note', [SalesOrderController::class, 'updateNote'])->name('orders.note.update');
             // Shipping / fulfilment (NimbusPost). Each action re-checks that the shipment belongs to the order.
             Route::post('/orders/{order}/shipments', [OrderShipmentController::class, 'store'])->name('orders.shipments.store');
             Route::post('/orders/{order}/shipments/{shipment}/refresh', [OrderShipmentController::class, 'refresh'])->name('orders.shipments.refresh');
@@ -428,6 +438,7 @@ Route::prefix('admin')
             Route::get('/payments/export', [SalesPaymentController::class, 'export'])->name('payments.export');
             Route::get('/payments/{payment}', [SalesPaymentController::class, 'show'])->name('payments.show');
             Route::patch('/payments/{payment}/verify', [SalesPaymentController::class, 'verify'])->name('payments.verify');
+            Route::patch('/payments/{payment}/collect', [SalesPaymentController::class, 'collect'])->name('payments.collect');
             Route::patch('/payments/{payment}/reject', [SalesPaymentController::class, 'reject'])->name('payments.reject');
             Route::get('/payments/{payment}/proof', [SalesPaymentController::class, 'proof'])->name('payments.proof');
             Route::prefix('coupons')->name('coupons.')->controller(CouponController::class)->group(function () {
@@ -600,6 +611,10 @@ Route::prefix('admin')
             Route::get('/customers/export', [CustomerController::class, 'exportReport'])->name('customers.export');
             Route::get('/inventory', [InventoryReportController::class, 'index'])->name('inventory.index');
             Route::get('/inventory/export', [InventoryReportController::class, 'export'])->name('inventory.export');
+            Route::get('/categories', [CategoriesReportController::class, 'index'])->name('categories.index');
+            Route::get('/categories/export', [CategoriesReportController::class, 'export'])->name('categories.export');
+            Route::get('/shipments', [ShipmentsReportController::class, 'index'])->name('shipments.index');
+            Route::get('/shipments/export', [ShipmentsReportController::class, 'export'])->name('shipments.export');
             Route::get('/payments', [PaymentsReportController::class, 'index'])->name('payments.index');
             Route::get('/payments/export', [PaymentsReportController::class, 'export'])->name('payments.export');
             Route::get('/coupons', [CouponsReportController::class, 'index'])->name('coupons.index');
@@ -624,6 +639,8 @@ Route::prefix('admin')
                 ->name('activity-logs.index');
         });
         Route::prefix('settings')->name('settings.')->controller(SettingController::class)->group(function () {
+            Route::get('/integrations', [IntegrationStatusController::class, 'index'])->name('integrations.index');
+            Route::post('/integrations/nimbuspost/check', [IntegrationStatusController::class, 'checkNimbus'])->middleware('throttle:6,1')->name('integrations.nimbuspost.check');
             Route::get('/general', 'general')->name('general.index');
             Route::put('/general', 'updateGeneral')->name('general.update');
             Route::get('/seo', 'seo')->name('seo.index');

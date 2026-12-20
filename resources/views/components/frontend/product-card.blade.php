@@ -1,11 +1,8 @@
 {{--
-    wrap/cardClass exist only so this exact card markup can be dropped into
-    homepage sections that don't use the Shop page's Bootstrap column grid
-    (a plain CSS grid with no wrapper element, or a swiper slide with a
-    different inner card modifier) without changing what Shop/Product-Detail
-    already render — both default to their original values.
+    The one product card used on every list: home, shop, category, search, wishlist and related products.
+    `share` and `compare` are opt-in per list; `wrap` only adds an outer element when a list needs one.
 --}}
-@props(['product', 'wrapperClass' => 'col-xl-4 col-md-6', 'wrap' => true, 'cardClass' => 'cards-md cards-md--four w-100', 'source' => 'product_card', 'share' => false])
+@props(['product', 'wrapperClass' => '', 'wrap' => false, 'cardClass' => '', 'source' => 'product_card', 'share' => true, 'headingLevel' => 3])
 @php
     // variants is expected pre-loaded, scoped to active and ordered
     // is_default desc, sort_order asc — first() is the variant a shopper
@@ -25,7 +22,8 @@
     $thumbnail = $product->thumbnailImage();
     $badge = $product->is_best_seller
         ? 'Best Seller'
-        : ($product->is_featured ? 'Featured' : ($product->is_latest ? 'New' : null));
+        : ($product->is_latest ? 'New' : null);
+    $optionCount = $product->variants->count();
     $productUrl = route('products.show', $product->slug);
     // WishlistService is bound as a singleton (see AppServiceProvider) and
     // memoizes the current user's wishlisted product ids for the whole
@@ -39,145 +37,89 @@
 @if ($wrap)
 <div class="{{ $wrapperClass }}">
 @endif
-    <div class="{{ $cardClass }}">
-        <div class="cards-md__img-wrapper">
-            <a href="{{ $productUrl }}">
-                <img
-                    src="{{ storage_image_url($thumbnail?->image, asset('images/products/img-01.png')) }}"
-                    alt="{{ $product->name }}"
-                    loading="lazy"
-                />
-            </a>
+<article class="pcard {{ $cardClass }} {{ $soldOut ? 'pcard--soldout' : '' }}">
+    <div class="pcard__media">
+        <a href="{{ $productUrl }}" class="pcard__img" tabindex="-1" aria-hidden="true">
+            <img src="{{ storage_image_url($thumbnail?->image, asset('images/placeholders/product.svg')) }}" alt="{{ $product->name }}" width="400" height="400" loading="lazy" decoding="async" />
+        </a>
+        <div class="pcard__tags">
             @if ($soldOut)
-                <span class="tag tag--muted font-body--md-400">Out of stock</span>
-            @elseif ($badge)
-                <span class="tag danger font-body--md-400">{{ $badge }}</span>
+                <span class="pcard__tag pcard__tag--muted">Out of stock</span>
+            @else
+                @if ($pricing && $pricing['percent'])
+                    <span class="pcard__tag pcard__tag--sale" aria-hidden="true">-{{ $pricing['percent'] }}%</span>
+                @endif
+                @if ($badge)
+                    <span class="pcard__tag">{{ $badge }}</span>
+                @endif
             @endif
-            <div class="cards-md__favs-list">
-                <form
-                    action="{{ $isWishlisted ? route('wishlist.destroy', $product) : route('wishlist.store') }}"
-                    method="POST"
-                    data-wishlist-form
-                    data-wishlist-toggle
-                    data-product-id="{{ $product->id }}"
-                    data-store-url="{{ route('wishlist.store') }}"
-                    data-destroy-url="{{ route('wishlist.destroy', $product) }}"
-                    data-wishlisted="{{ $isWishlisted ? 'true' : 'false' }}"
-                    @guest data-login-url="{{ route('sign-in') }}" @endguest
-                >
-                    @csrf
-                    @if ($isWishlisted)
-                        @method('DELETE')
-                    @else
-                        <input type="hidden" name="product_id" value="{{ $product->id }}" />
-                    @endif
-                    <button
-                        type="submit"
-                        class="action-btn"
-                        aria-label="{{ $isWishlisted ? 'Remove '.$product->name.' from wishlist' : 'Add '.$product->name.' to wishlist' }}"
-                        aria-pressed="{{ $isWishlisted ? 'true' : 'false' }}"
-                    >
-                        <svg width="20" height="18" viewBox="0 0 20 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M9.9996 16.5451C-6.66672 7.3333 4.99993 -2.6667 9.9996 3.65668C14.9999 -2.6667 26.6666 7.3333 9.9996 16.5451Z" stroke="currentColor" fill="{{ $isWishlisted ? 'currentColor' : 'none' }}" stroke-width="1.5"></path>
-                        </svg>
-                    </button>
-                </form>
-                {{-- Real link to the product page rather than a Bootstrap
-                     modal — every card previously opened the exact same
-                     hardcoded "Quick View" modal regardless of which
-                     product was clicked; that fake-data widget is removed
-                     for Phase F rather than reproduced. --}}
-                @if ($share)
-                    <x-frontend.share-button :url="$productUrl" :title="$product->name" variant="card" />
-                @endif
-                <a class="action-btn" href="{{ $productUrl }}" aria-label="View {{ $product->name }}">
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path
-                            d="M10 3.54102C3.75 3.54102 1.25 10.0001 1.25 10.0001C1.25 10.0001 3.75 16.4577 10 16.4577C16.25 16.4577 18.75 10.0001 18.75 10.0001C18.75 10.0001 16.25 3.54102 10 3.54102V3.54102Z"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        ></path>
-                        <path
-                            d="M10 13.125C10.8288 13.125 11.6237 12.7958 12.2097 12.2097C12.7958 11.6237 13.125 10.8288 13.125 10C13.125 9.1712 12.7958 8.37634 12.2097 7.79029C11.6237 7.20424 10.8288 6.875 10 6.875C9.1712 6.875 8.37634 7.20424 7.79029 7.79029C7.20424 8.37634 6.875 9.1712 6.875 10C6.875 10.8288 7.20424 11.6237 7.79029 12.2097C8.37634 12.7958 9.1712 13.125 10 13.125V13.125Z"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        ></path>
-                    </svg>
-                </a>
-            </div>
         </div>
-        <div class="cards-md__info d-flex justify-content-between align-items-center">
-            <a href="{{ $productUrl }}" class="cards-md__info-left">
-                <h6 class="font-body--md-400">{{ $product->name }}</h6>
-                <x-frontend.price :presentation="$pricing" class="cards-md__info-price" />
-                <x-frontend.rating-badge :rating="$ratingSummary" class="cards-md__rating" />
-            </a>
-            <div class="cards-md__info-right">
-                @if ($canAddDefault)
-                    <form action="{{ route('cart.items.store') }}" method="POST" data-cart-form="add">
-                        @csrf
-                        <input type="hidden" name="product_variant_id" value="{{ $variant->id }}" />
-                        <input type="hidden" name="quantity" value="1" />
-                        <button type="submit" class="action-btn" aria-label="Add {{ $product->name }} to cart">
-                            <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path
-                                    d="M6.66667 8.83333H4.16667L2.5 18H17.5L15.8333 8.83333H13.3333M6.66667 8.83333V6.33333C6.66667 4.49239 8.15905 3 10 3V3C11.8409 3 13.3333 4.49238 13.3333 6.33333V8.83333M6.66667 8.83333H13.3333M6.66667 8.83333V11.3333M13.3333 8.83333V11.3333"
-                                    stroke="currentColor"
-                                    stroke-width="1.3"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                ></path>
-                            </svg>
-                        </button>
-                    </form>
-                @elseif ($otherOptionInStock)
-                    <a class="action-btn" href="{{ $productUrl }}" aria-label="Choose an available option of {{ $product->name }}">
-                        <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                            <path
-                                d="M6.66667 8.83333H4.16667L2.5 18H17.5L15.8333 8.83333H13.3333M6.66667 8.83333V6.33333C6.66667 4.49239 8.15905 3 10 3V3C11.8409 3 13.3333 4.49238 13.3333 6.33333V8.83333M6.66667 8.83333H13.3333M6.66667 8.83333V11.3333M13.3333 8.83333V11.3333"
-                                stroke="currentColor"
-                                stroke-width="1.3"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            ></path>
-                        </svg>
-                    </a>
+        <div class="pcard__tools">
+            <form
+                action="{{ $isWishlisted ? route('wishlist.destroy', $product) : route('wishlist.store') }}"
+                method="POST"
+                data-wishlist-form
+                data-wishlist-toggle
+                data-product-id="{{ $product->id }}"
+                data-store-url="{{ route('wishlist.store') }}"
+                data-destroy-url="{{ route('wishlist.destroy', $product) }}"
+                data-wishlisted="{{ $isWishlisted ? 'true' : 'false' }}"
+                @guest data-login-url="{{ route('sign-in') }}" @endguest
+            >
+                @csrf
+                @if ($isWishlisted)
+                    @method('DELETE')
                 @else
-                    <span class="action-btn" aria-label="{{ $product->name }} is out of stock" aria-disabled="true" style="opacity:0.4; cursor:not-allowed;">
-                        <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path
-                                d="M6.66667 8.83333H4.16667L2.5 18H17.5L15.8333 8.83333H13.3333M6.66667 8.83333V6.33333C6.66667 4.49239 8.15905 3 10 3V3C11.8409 3 13.3333 4.49238 13.3333 6.33333V8.83333M6.66667 8.83333H13.3333M6.66667 8.83333V11.3333M13.3333 8.83333V11.3333"
-                                stroke="currentColor"
-                                stroke-width="1.3"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            ></path>
-                        </svg>
-                    </span>
+                    <input type="hidden" name="product_id" value="{{ $product->id }}" />
                 @endif
-            </div>
+                <button type="submit" class="action-btn" aria-label="{{ $isWishlisted ? 'Remove '.$product->name.' from wishlist' : 'Add '.$product->name.' to wishlist' }}" aria-pressed="{{ $isWishlisted ? 'true' : 'false' }}">
+                    <x-frontend.icon name="heart" :size="20" />
+                </button>
+            </form>
+            @if ($share)
+                <x-frontend.share-button :url="$productUrl" :title="$product->name" variant="card" />
+            @endif
         </div>
-        @if ($comparePayload)
-            {{-- Outside the product link, under the price. The comparison itself lives in one shared dialog (public/js/compare-prices.js). --}}
-            <div class="cards-md__compare">
-                <button type="button" class="cards-md__compare-btn" data-compare-open data-product-name="{{ $product->name }}" aria-haspopup="dialog">
-                    Compare prices
-                    <span class="cards-md__compare-count">&middot; {{ count($comparePayload['offers']) }} {{ count($comparePayload['offers']) === 1 ? 'store' : 'stores' }}</span>
-                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M3 1.5l3.5 3.5L3 8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="pcard__body">
+        @if ($product->relationLoaded('category') && $product->category)
+            <p class="pcard__cat">{{ $product->category->name }}</p>
+        @endif
+        <h{{ $headingLevel }} class="pcard__name"><a href="{{ $productUrl }}">{{ $product->name }}</a></h{{ $headingLevel }}>
+        <div class="pcard__facts">
+            <x-frontend.rating-badge :rating="$ratingSummary" class="pcard__rating" />
+            @if ($optionCount > 1)
+                <span class="pcard__options">{{ $optionCount }} options</span>
+            @endif
+            @if ($comparePayload)
+                <button type="button" class="pcard__compare" data-compare-open data-product-name="{{ $product->name }}" aria-haspopup="dialog">
+                    Compare prices ({{ count($comparePayload['offers']) }})
                 </button>
                 <template data-compare-template>
                     <x-frontend.compare-offers :payload="$comparePayload" mode="dialog" />
                 </template>
-            </div>
-            @once
-                <script src="{{ admin_asset('js/compare-prices.js') }}" defer></script>
-            @endonce
-        @endif
+                @once
+                    <script src="{{ admin_asset('js/compare-prices.js') }}" defer></script>
+                @endonce
+            @endif
+        </div>
+        <div class="pcard__foot">
+            <x-frontend.price :presentation="$pricing" class="pcard__price" />
+            @if ($canAddDefault)
+                <form action="{{ route('cart.items.store') }}" method="POST" data-cart-form="add">
+                    @csrf
+                    <input type="hidden" name="product_variant_id" value="{{ $variant->id }}" />
+                    <input type="hidden" name="quantity" value="1" />
+                    <button type="submit" class="pcard__add" aria-label="Add {{ $product->name }} to cart"><x-frontend.icon name="bag" :size="18" />Add to cart</button>
+                </form>
+            @elseif ($otherOptionInStock)
+                <a class="pcard__add" href="{{ $productUrl }}" aria-label="Choose an available option of {{ $product->name }}">Choose option</a>
+            @else
+                <a class="pcard__add pcard__add--off" href="{{ $productUrl }}" aria-label="{{ $product->name }} is out of stock, view details">View details</a>
+            @endif
+        </div>
     </div>
+</article>
 @if ($wrap)
 </div>
 @endif

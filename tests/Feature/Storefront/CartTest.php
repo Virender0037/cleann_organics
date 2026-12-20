@@ -991,6 +991,9 @@ class CartTest extends TestCase
 
     public function test_cart_page_coupon_box_submits_to_a_real_endpoint(): void
     {
+        $variant = $this->variant($this->product($this->category(), 'Green Apple'));
+        $this->postJson('/cart/items', ['product_variant_id' => $variant->id, 'quantity' => 1]);
+
         $response = $this->get('/shopping-cart');
 
         $response->assertOk()->assertSee('action="'.route('checkout.coupon.apply').'"', false);

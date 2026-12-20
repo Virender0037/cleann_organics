@@ -35,7 +35,7 @@ class BlogController extends Controller
             ->when($request->filled('tag'), function ($query) use ($request) {
                 $query->whereHas('tags', fn ($q) => $q->where('slug', $request->string('tag')));
             })
-            ->latest('published_at')
+            ->orderBy('published_at', $request->input('sort') === 'oldest' ? 'asc' : 'desc')
             ->paginate(6)
             ->withQueryString();
 

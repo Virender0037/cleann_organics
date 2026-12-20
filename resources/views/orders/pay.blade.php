@@ -1,38 +1,11 @@
 <x-layouts.app :noindex="true">
-    <!-- breedcrumb section start  -->
-    <div class="section breedcrumb">
-      <div class="breedcrumb__img-wrapper">
-        <img src="{{ asset('images/banner/breedcrumb.jpg') }}" alt="breedcrumb">
-        <div class="container">
-          <ul class="breedcrumb__content">
-            <li>
-              <a href="{{ route('home') }}">
-                <svg width="18" height="19" viewBox="0 0 18 19" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path
-                    d="M1 8L9 1L17 8V18H12V14C12 13.2044 11.6839 12.4413 11.1213 11.8787C10.5587 11.3161 9.79565 11 9 11C8.20435 11 7.44129 11.3161 6.87868 11.8787C6.31607 12.4413 6 13.2044 6 14V18H1V8Z"
-                    stroke="#808080" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <span> > </span>
-              </a>
-            </li>
-            <li class="active"><a href="{{ route('orders.pay', $order) }}">Complete Payment</a></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-    <!-- breedcrumb section end   -->
+    <x-frontend.breadcrumb :items="[['My account', route('user-dashboard')], ['#'.$order->order_number, route('orders.show', $order)], ['Complete payment', url()->current()]]" />
 
-    <section class="shoping-cart section section--xl">
-      <div class="container">
-        <div class="row justify-content-center">
-          <div class="col-lg-6">
-            <div class="cart-table" style="padding:32px 24px;">
-              <div class="section__head justify-content-center" style="margin-bottom:24px;">
-                <h2 class="section--title-four font-title--sm">Complete Payment</h2>
-              </div>
+    <section class="sf-page"><div class="container"><div><div><div class="sf-paycard">
+              <h1 class="sf-page-title">Complete Payment</h1>
 
               @if (session('error'))
-                <p class="font-body--md-400" style="color:#EA4B48;text-align:center;margin-bottom:16px;">{{ session('error') }}</p>
+                <p class="font-body--md-400" style="color:#b3261e;text-align:center;margin-bottom:16px;">{{ session('error') }}</p>
               @endif
 
               {{-- Arrived here after the session expired while Razorpay's result was being sent back
@@ -53,10 +26,10 @@
               </div>
 
               @if ($gatewayError)
-                <p class="font-body--md-400" style="color:#EA4B48;text-align:center;margin-bottom:16px;">{{ $gatewayError }}</p>
+                <p class="font-body--md-400" style="color:#b3261e;text-align:center;margin-bottom:16px;">{{ $gatewayError }}</p>
                 <div style="display:flex;gap:12px;justify-content:center;">
                   <a href="{{ route('orders.pay', $order) }}" class="button button--md">Try Again</a>
-                  <a href="{{ route('orders.show', $order) }}" class="button button--md button--disable">Back to Order</a>
+                  <a href="{{ route('orders.show', $order) }}" class="button button--md button--outline">Back to Order</a>
                 </div>
               @else
                 <p id="razorpay-status" class="font-body--md-400" role="status" aria-live="polite" style="display:none;text-align:center;margin-bottom:16px;"></p>
@@ -91,7 +64,7 @@
 
           function showStatus(message, isError) {
             statusEl.textContent = message;
-            statusEl.style.color = isError ? '#EA4B48' : '#00B307';
+            statusEl.style.color = isError ? '#b3261e' : '#2c742f';
             statusEl.style.display = message ? 'block' : 'none';
           }
 
@@ -164,7 +137,7 @@
                 }
               },
               retry: { enabled: true },
-              theme: { color: '#00B307' },
+              theme: { color: '#2c742f' },
               handler: function (response) {
                 // Razorpay says the payment went through: the server still verifies the signature and asks Razorpay
                 // for the real amount before anything is marked paid.

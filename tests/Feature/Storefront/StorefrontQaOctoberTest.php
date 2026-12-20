@@ -62,8 +62,8 @@ class StorefrontQaOctoberTest extends TestCase
         $this->assertStringNotContainsString('border-right: 1px solid color(gray-2)', file_get_contents(public_path('scss/layout/_header.scss')));
 
         $html = $this->get('/')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/class="fav"[^>]*aria-label="Wishlist/', $html);
-        $this->assertStringContainsString('stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />', $html);
+        $this->assertMatchesRegularExpression('/class="fav[^"]*"[^>]*aria-label="Wishlist/', $html);
+        $this->assertMatchesRegularExpression('/class="fav[^>]*>\s*<svg[^>]*stroke="currentColor"/', $html);
     }
 
     // ------------------------------------------------------------------ R2 logos
@@ -303,6 +303,6 @@ class StorefrontQaOctoberTest extends TestCase
     {
         $product = $this->product('Shipping Check');
 
-        $this->get('/products/'.$product->slug)->assertSee('On orders above ₹499')->assertDontSee('Free shipping on all your order');
+        $this->get('/products/'.$product->slug)->assertSee('Free shipping on orders of ₹499 or more')->assertDontSee('Free shipping on all your order');
     }
 }

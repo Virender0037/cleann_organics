@@ -3,6 +3,7 @@
 namespace Tests\Feature\Storefront;
 
 use App\Models\Category;
+use App\Models\HomeBanner;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -46,11 +47,12 @@ class StorefrontLayoutTest extends TestCase
 
         $html = $this->get('/shop')->assertOk()->getContent();
 
-        // Wishlist + quick-view live in the hover list; add-to-cart is its own control in the info row.
-        $this->assertMatchesRegularExpression('~<div class="cards-md__favs-list">(?:(?!</div>).)*?action-btn(?:(?!</div>).)*?action-btn~s', $html);
-        $this->assertSame(2, preg_match_all('~class="action-btn"~', $this->between($html, 'cards-md__favs-list', 'cards-md__info d-flex')));
-        $this->assertStringContainsString('cards-md__info-right', $html);
-        $this->assertMatchesRegularExpression('~cards-md__info-right">\s*<form[^>]*data-cart-form="add"[^>]*>.*?class="action-btn"~s', $html);
+        // Wishlist and share are separate controls on the picture; add-to-cart is its own full-width button below.
+        $tools = $this->between($html, 'class="pcard__tools"', 'class="pcard__body"');
+        $this->assertSame(1, substr_count($tools, 'data-wishlist-toggle'));
+        $this->assertSame(1, substr_count($tools, 'data-share-open'));
+        $this->assertStringNotContainsString('data-cart-form', $tools);
+        $this->assertMatchesRegularExpression('~<form[^>]*data-cart-form="add"[^>]*>.*?class="pcard__add"~s', $this->between($html, 'class="pcard__foot"', '</article>'));
     }
 
     /**
@@ -90,7 +92,7 @@ class StorefrontLayoutTest extends TestCase
     public function test_new_homepage_images_are_guarded_against_natural_size_overflow(): void
     {
         $this->productWithVariant('Cheap Thing');
-        \App\Models\HomeBanner::create(['section' => 'hero', 'title' => 'Slide', 'image' => 'home-banners/x.jpg', 'link_type' => 'url', 'link_url' => '/shop', 'sort_order' => 0, 'status' => 'active']);
+        HomeBanner::create(['section' => 'hero', 'title' => 'Slide', 'image' => 'home-banners/x.jpg', 'link_type' => 'url', 'link_url' => '/shop', 'sort_order' => 0, 'status' => 'active']);
 
         $html = $this->get('/')->assertOk()->getContent();
 

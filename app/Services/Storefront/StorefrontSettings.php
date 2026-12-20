@@ -109,6 +109,26 @@ class StorefrontSettings
         return $this->flag('show_rating_count', true);
     }
 
+    /** Homepage sections an admin can switch off (Settings → Storefront & Offers). All are on unless switched off. */
+    public const HOME_SECTIONS = [
+        'categories' => 'Shop by category',
+        'popular' => 'Popular products',
+        'price_bands' => 'Explore our range (price bands)',
+        'collections' => 'Tag collections (Bio-Enzyme, 365 Days Lowest Price)',
+        'deals' => 'Sale of the month',
+        'new_arrivals' => 'New arrivals',
+        'featured' => 'Featured products',
+        'story' => 'Our story',
+        'testimonials' => 'Customer testimonials',
+        'news' => 'Latest news / blog',
+        'reels' => 'Reels and Instagram',
+    ];
+
+    public function showHomeSection(string $key): bool
+    {
+        return $this->flag('home_show_'.$key, true);
+    }
+
     private function flag(string $key, bool $default): bool
     {
         $value = $this->all()[$key] ?? null;
@@ -143,7 +163,7 @@ class StorefrontSettings
         ];
 
         return array_map(fn (array $tier) => $tier + [
-            'title' => 'Order above ₹'.$this->formatMoney($tier['threshold']),
+            'title' => 'Orders of ₹'.$this->formatMoney($tier['threshold']).' or more',
             'unlocked' => $eligibleAmount >= $tier['threshold'],
             'remaining' => round(max(0, $tier['threshold'] - $eligibleAmount), 2),
         ], $tiers);

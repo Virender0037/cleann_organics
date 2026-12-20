@@ -113,7 +113,7 @@ class ShopTest extends TestCase
         $this->get('/shop')
             ->assertOk()
             ->assertDontSee(Storage::url('variants/missing-file.jpg'), false)
-            ->assertSee(asset('images/products/img-01.png'), false);
+            ->assertSee(asset('images/placeholders/product.svg'), false);
     }
 
     public function test_search_filters_by_product_name(): void

@@ -139,7 +139,8 @@ class StorefrontContentTest extends TestCase
         $this->blog();
 
         $html = $this->get('/')->assertOk()->getContent();
-        $news = substr($html, strpos($html, 'class="news section'), strpos($html, 'class="testimonial') - strpos($html, 'class="news section'));
+        $news = substr($html, strpos($html, 'class="news section'));
+        $news = substr($news, 0, strpos($news, '</section>'));
 
         $this->assertSame(substr_count($news, '<div'), substr_count($news, '</div>'), 'Latest News section must have balanced <div> tags (swiper-wrapper used to stay open).');
     }

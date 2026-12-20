@@ -92,7 +92,7 @@ class FaqTopicSeeder extends Seeder
             ],
             [
                 'question' => 'How do I place an order on CleannOrganics?',
-                'answer' => 'Placing an order is quick and easy! Browse our products, select the variant and quantity you need, and add items to your cart. Proceed to checkout, enter your delivery details, choose your preferred payment method, and confirm your order. You will receive an order confirmation shortly after.',
+                'answer' => 'Placing an order is quick and easy! Browse our products, select the variant and quantity you need, and add items to your cart. Proceed to checkout, enter your delivery details, choose your preferred payment method, and confirm your order. Your order number is then shown on the screen and saved under My Account → Order History.',
                 'topic' => 'Orders & Payment',
                 'sort_order' => 8,
                 'status' => 'active',
@@ -106,7 +106,7 @@ class FaqTopicSeeder extends Seeder
             ],
             [
                 'question' => 'Will I receive an order confirmation after placing my order?',
-                'answer' => 'Yes! Once your order is successfully placed, you will receive a confirmation notification with your order number, product details, and estimated delivery date. If you do not receive a confirmation within a few minutes, please check your spam folder or contact our team on WhatsApp at +91 9999667014.',
+                'answer' => 'Once your order is placed, your order number and product details are shown on the screen and saved under My Account → Order History. We do not send a confirmation by email or SMS at the moment. If you cannot see your order there, please contact our team on WhatsApp at +91 9999667014.',
                 'topic' => 'Orders & Payment',
                 'sort_order' => 10,
                 'status' => 'active',
@@ -136,7 +136,7 @@ class FaqTopicSeeder extends Seeder
             ],
             [
                 'question' => 'How can I track my order?',
-                'answer' => "Once your order is dispatched, you will receive a tracking number and a link to monitor your delivery in real time. You can use this to track your package directly on our courier partner's website. For any tracking queries, please reach us on WhatsApp at +91 9999667014.",
+                'answer' => 'When your parcel is booked with our courier partner, the tracking number and link appear on your order page under My Account → Order History. For any tracking queries, please reach us on WhatsApp at +91 9999667014.',
                 'topic' => 'Shipping & Delivery',
                 'sort_order' => 14,
                 'status' => 'active',
@@ -189,7 +189,7 @@ class FaqTopicSeeder extends Seeder
             // Offers & Discounts
             [
                 'question' => 'Do you have any ongoing offers or discount codes?',
-                'answer' => 'Yes! CleannOrganics regularly runs exciting offers, seasonal promotions, and special discount codes for our valued customers. To stay updated on the latest deals, follow us on our social media channels, subscribe to our newsletter, or save our WhatsApp number +91 9999667014 to receive exclusive offers directly.',
+                'answer' => 'Yes! CleannOrganics regularly runs exciting offers, seasonal promotions, and special discount codes for our valued customers. To stay updated on the latest deals, follow us on our social media channels or save our WhatsApp number +91 9999667014 to receive exclusive offers directly.',
                 'topic' => 'Offers & Discounts',
                 'sort_order' => 21,
                 'status' => 'active',
@@ -217,7 +217,7 @@ class FaqTopicSeeder extends Seeder
             ],
             [
                 'question' => 'How can I stay updated on new offers and promotions?',
-                'answer' => 'The best way to never miss a deal is to subscribe to our newsletter on the website, follow CleannOrganics on social media, and save our WhatsApp number +91 9999667014. We share exclusive discount codes, early product launches, and seasonal promotions directly with our community members.',
+                'answer' => 'The best way to never miss a deal is to follow CleannOrganics on social media and save our WhatsApp number +91 9999667014. We share exclusive discount codes, early product launches, and seasonal promotions directly with our community members.',
                 'topic' => 'Offers & Discounts',
                 'sort_order' => 25,
                 'status' => 'active',

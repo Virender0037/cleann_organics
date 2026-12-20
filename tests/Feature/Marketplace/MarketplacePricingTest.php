@@ -12,6 +12,7 @@ use App\Services\Storefront\MarketplaceComparison;
 use App\Support\Marketplaces;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -485,7 +486,7 @@ class MarketplacePricingTest extends TestCase
         $html = $this->get(route('products.show', $product->slug))->getContent();
         $this->assertStringContainsString('Marketplace prices and availability may change. Please verify the final price on the respective marketplace.', $html);
         $section = substr($html, (int) strpos($html, 'id="compare-prices"'));
-        $section = substr($section, 0, (int) strpos($section, 'products__content-trust'));
+        $section = substr($section, 0, (int) strpos($section, 'sf-assure'));
         // "Inclusive of all taxes" is printed on our own card only — once per rendered block (in place + the variant <template>).
         $this->assertSame(substr_count($section, 'compare__card--own'), substr_count($section, 'Inclusive of all taxes'));
         $this->assertGreaterThan(0, substr_count($section, 'compare__card--own'));
@@ -544,7 +545,7 @@ class MarketplacePricingTest extends TestCase
 
         $this->assertSame(1, substr_count($html, 'data-compare-open'));
         $this->assertStringContainsString('Compare prices', $html);
-        $this->assertStringContainsString('2 stores', $html);
+        $this->assertStringContainsString('Compare prices (2)', $html);
         $this->assertStringContainsString('src=shop', str_replace('&amp;', '&', $html));
         // only the trigger + a <template> carry the offers; there is no permanent dialog markup or duplicate ids
         $this->assertStringNotContainsString('<dialog', $html);
@@ -576,7 +577,7 @@ class MarketplacePricingTest extends TestCase
         };
         $measure = function () {
             // Same cache state for both loads (the Shop sidebar caches its sale-product ids for 5 minutes).
-            \Illuminate\Support\Facades\Cache::flush();
+            Cache::flush();
             $count = 0;
             $listener = function ($query) use (&$count) {
                 if (str_contains($query->sql, 'product_marketplace_prices')) {

@@ -11,6 +11,7 @@ use App\Services\Storefront\StorefrontSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -74,12 +75,37 @@ class CartController extends Controller
 
     public function store(AddCartItemRequest $request): RedirectResponse|JsonResponse
     {
+        if ($request->boolean('buy_now') && ! $request->expectsJson()) {
+            return $this->buyNow($request);
+        }
+
         $result = $this->cart->addItem(
             (int) $request->validated('product_variant_id'),
             (int) $request->validated('quantity')
         );
 
         return $this->respond($request, $result);
+    }
+
+    /**
+     * Straight to the normal checkout (a guest signs in first; the cart comes along). The rest of the cart is kept and
+     * the customer is told it is part of the order. No order exists until they confirm it at checkout.
+     */
+    private function buyNow(AddCartItemRequest $request): RedirectResponse
+    {
+        $variantId = (int) $request->validated('product_variant_id');
+        $result = $this->cart->ensureItem($variantId, (int) $request->validated('quantity'));
+
+        if (! $result['success']) {
+            return back()->with('error', $result['message']);
+        }
+
+        $others = $this->cart->lines()->filter(fn (array $line) => $line['variant']?->id !== $variantId)->count();
+        $redirect = redirect()->route('checkout');
+
+        return $others > 0 && $request->user()
+            ? $redirect->with('success', 'This order also includes the '.$others.' other '.Str::plural('item', $others).' already in your cart.')
+            : $redirect;
     }
 
     public function update(UpdateCartItemRequest $request, string $item): RedirectResponse|JsonResponse

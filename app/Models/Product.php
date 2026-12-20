@@ -123,6 +123,7 @@ class Product extends Model
                 }
             })
             ->with([
+                'category:id,name,slug',
                 'variants' => fn ($q) => $q->where('status', 'active')->orderByDesc('is_default')->orderBy('sort_order'),
                 'variants.images',
                 'visibleMarketplacePrices',

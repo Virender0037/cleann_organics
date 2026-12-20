@@ -27,10 +27,12 @@
                         $desktop = storage_image_url($banner->image, $fallback);
                         $mobile = $banner->mobile_image ? storage_image_url($banner->mobile_image, $desktop) : $desktop;
                         $alt = $banner->alt_text ?: ($banner->title ?: 'Cleann Organics');
+                        // On phones each picture keeps its own shape, so artwork with lettering is never cropped.
+                        $slideRatioMobile = round(min(max($banner->imageRatio(true) ?? $ratioMobile, 0.75), 1.8), 4);
                     @endphp
-                    <div class="swiper-slide">
+                    <div class="swiper-slide" style="--hero-ratio-m: {{ $slideRatioMobile }};">
                         <a href="{{ $banner->destinationUrl() }}"
-                           class="home-hero__slide"
+                           class="home-hero__slide {{ ($banner->title || $banner->subtitle) ? 'home-hero__slide--split'.($banner->text_position === 'right' ? ' home-hero__slide--flip' : '') : '' }}"
                            aria-label="{{ $banner->title ?: 'Shop now' }}"
                            @if ($banner->opens_new_tab) target="_blank" rel="noopener noreferrer" @endif>
                             <span class="home-hero__media">

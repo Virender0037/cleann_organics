@@ -91,10 +91,12 @@
     }
 
     function updateHeaderWishlistCount(count) {
-        var el = document.getElementById('wishlist-count');
-        if (el && typeof count !== 'undefined') {
-            el.textContent = count;
+        if (typeof count === 'undefined') {
+            return;
         }
+        Array.prototype.forEach.call(document.querySelectorAll('[data-wishlist-count]'), function (el) {
+            el.textContent = count;
+        });
     }
 
     /** Flips a toggle form (and its button's visual state) between its "add" and "remove" shape. */

@@ -184,7 +184,7 @@ class WishlistTest extends TestCase
 
         $response = $this->actingAs($user)->get('/wishlist');
 
-        $response->assertOk()->assertSee('Out of Stock');
+        $response->assertOk()->assertSee('Out of stock');
     }
 
     public function test_header_wishlist_count_reflects_real_count(): void

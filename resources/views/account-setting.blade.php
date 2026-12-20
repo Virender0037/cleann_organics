@@ -1,49 +1,15 @@
-<x-layouts.app :noindex="true">
-    <!-- breedcrumb section start  -->
-    <div class="section breedcrumb">
-      <div class="breedcrumb__img-wrapper">
-        <img src="{{ asset('images/banner/breedcrumb.jpg') }}" alt="breedcrumb">
-        <div class="container">
-          <ul class="breedcrumb__content">
-            <li>
-              <a href="{{ route('home') }}">
-                <svg width="18" height="19" viewBox="0 0 18 19" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path
-                    d="M1 8L9 1L17 8V18H12V14C12 13.2044 11.6839 12.4413 11.1213 11.8787C10.5587 11.3161 9.79565 11 9 11C8.20435 11 7.44129 11.3161 6.87868 11.8787C6.31607 12.4413 6 13.2044 6 14V18H1V8Z"
-                    stroke="#808080" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <span> > </span>
-              </a>
-            </li>
-            <li><a href="{{ route('user-dashboard') }}">Account<span> > </span></a></li>
-            <li class="active"><a href="{{ route('account-setting') }}">Account Settings</a></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-    <!-- breedcrumb section end   -->
-
-    <!-- dashboard Secton Start  -->
-    <div class="dashboard section">
-      <div class="container">
-        <div class="row dashboard__content">
-          <div class="col-lg-3">
-            <x-account-nav active="settings" />
-          </div>
-          <div class="col-lg-9 section--xl pt-0">
-            <div class="container">
-              @include('profile.partials.update-profile-information-form')
+<x-layouts.app :noindex="true" meta-title="Account settings">
+    <x-frontend.account-page title="Account Settings" active="settings" :items="[['My account', route('user-dashboard')], ['Account settings', route('account-setting')]]">
+        @include('profile.partials.update-profile-information-form')
 
               @include('profile.partials.update-password-form')
 
               @include('profile.partials.google-account')
 
               <!-- My Addresses (Phase I — CRUD unchanged, surfaced here for Phase J) -->
-              <div class="dashboard__content-card" id="addresses">
-                <div class="dashboard__content-card-header">
-                  <h5 class="font-body--xxl-500">My Addresses</h5>
-                </div>
-                <div class="dashboard__content-card-body">
+              <div class="sf-panel" id="addresses">
+                <h2 class="sf-panel__title">My Addresses</h2>
+                <div class="sf-panel__body">
                   @php
                       // Address forms and the profile form share the default
                       // error bag on this page; these keys only ever come
@@ -60,14 +26,14 @@
                     </div>
                   @endif
                   @forelse ($addresses as $savedAddress)
-                    <div style="border:1px solid #e5e5e5;border-radius:8px;padding:16px;margin-bottom:16px;">
-                      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
+                    <div class="sf-address">
+                      <div class="sf-address__top">
                         <div>
                           <p class="font-body--md-500">
                             {{ $savedAddress->name }}
-                            <span class="font-body--md-400" style="text-transform:capitalize;color:#666666;">({{ $savedAddress->type }})</span>
+                            <span class="font-body--md-400" >({{ ucfirst($savedAddress->type) }})</span>
                             @if ($savedAddress->is_default)
-                              <span class="font-body--md-400" style="color:#00B307;">&middot; Default</span>
+                              <span class="font-body--md-400" >&middot; Default</span>
                             @endif
                           </p>
                           <p class="font-body--md-400">
@@ -76,14 +42,14 @@
                           </p>
                           <p class="font-body--md-400">{{ $savedAddress->phone }}</p>
                         </div>
-                        <form action="{{ route('addresses.destroy', $savedAddress) }}" method="POST" onsubmit="return confirm('Delete this address?');">
+                        <form action="{{ route('addresses.destroy', $savedAddress) }}" method="POST" data-confirm="Delete this address?" data-confirm-button="Delete" class="sf-address__delete">
                           @csrf
                           @method('DELETE')
-                          <button type="submit" class="button button--outline" style="padding:6px 16px;">Delete</button>
+                          <button type="submit" class="sf-textbtn" aria-label="Delete the address for {{ $savedAddress->name }}">Delete</button>
                         </form>
                       </div>
-                      <details style="margin-top:12px;">
-                        <summary style="cursor:pointer;color:#00B307;">Edit this address</summary>
+                      <details class="sf-add">
+                        <summary>Edit this address</summary>
                         <form action="{{ route('addresses.update', $savedAddress) }}" method="POST" style="margin-top:16px;">
                           @csrf
                           @method('PUT')
@@ -98,8 +64,8 @@
                     <p class="font-body--md-400" style="margin-bottom:16px;">You haven't saved any addresses yet.</p>
                   @endforelse
 
-                  <details @if ($addresses->isEmpty()) open @endif>
-                    <summary style="cursor:pointer;color:#00B307;font-weight:500;">+ Add a new address</summary>
+                  <details class="sf-add" @if ($addresses->isEmpty()) open @endif>
+                    <summary>Add a new address</summary>
                     <form action="{{ route('addresses.store') }}" method="POST" style="margin-top:16px;">
                       @csrf
                       @include('partials.address-fields', ['address' => null, 'prefix' => 'new'])
@@ -112,15 +78,9 @@
               </div>
 
               @include('profile.partials.delete-user-form')
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <!-- dashboard Secton  End  -->
+    </x-frontend.account-page>
 
     <script src="{{ asset('lib/js/jquery.min.js') }}"></script>
-    <script src="{{ asset('lib/js/bvselect.js') }}"></script>
     <script src="{{ asset('lib/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ admin_asset('js/main.js') }}"></script>
 </x-layouts.app>

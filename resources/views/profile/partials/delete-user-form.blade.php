@@ -1,9 +1,7 @@
-<div class="dashboard__content-card">
-    <div class="dashboard__content-card-header">
-        <h5 class="font-body--xxl-500">{{ __('Delete Account') }}</h5>
-    </div>
-    <div class="dashboard__content-card-body">
-        <p class="font-body--md-400" style="color:#666666;margin-bottom:24px;">
+<div class="sf-panel">
+    <h2 class="sf-panel__title">{{ __('Delete Account') }}</h2>
+    <div class="sf-panel__body">
+        <p class="sf-panel__intro">
             {{ __('Deleting your account permanently removes your profile, saved addresses, wishlist, cart, reviews, unused vouchers and any Google connection. It cannot be undone.') }}
             {{ __('We keep the records of orders you have placed, including their delivery details and payments, for tax and accounting. You will no longer be able to see or track them here.') }}
         </p>
@@ -16,7 +14,7 @@
              automatically when the userDeletion bag has errors, mirroring the
              original modal's :show binding. --}}
         <details @if ($errors->userDeletion->isNotEmpty()) open @endif>
-            <summary class="button button--md" style="cursor:pointer;background-color:#EA4B48;display:inline-block;list-style:none;">
+            <summary class="button button--md button--danger-outline">
                 {{ __('Delete Account') }}
             </summary>
 
@@ -41,13 +39,13 @@
                             autocomplete="current-password"
                         />
                         @foreach ($errors->userDeletion->get('password') as $message)
-                            <span style="color:#EA4B48;font-size:12px;">{{ $message }}</span>
+                            <span class="sf-field-error" role="alert">{{ $message }}</span>
                         @endforeach
                     </div>
                     @endif
 
                     <div class="contact-form-btn">
-                        <button class="button button--md" type="submit" style="background-color:#EA4B48;">
+                        <button class="button button--md button--danger" type="submit">
                             {{ __('Delete Account') }}
                         </button>
                     </div>

@@ -5,10 +5,12 @@ namespace App\Services\Storefront;
 use App\Models\Category;
 use App\Models\HomeBanner;
 use App\Models\Product;
+use App\Models\ProductReview;
 use App\Models\Tag;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -99,6 +101,10 @@ class ProductCatalogService
             });
         }
 
+        if ($this->inStockOnly($request)) {
+            $query->whereHas('variants', fn (Builder $q) => $this->purchasable($q));
+        }
+
         ['min' => $minPrice, 'max' => $maxPrice] = $this->priceFilter($request);
 
         // Price and rating filters are plain WHERE conditions on the same
@@ -144,6 +150,67 @@ class ProductCatalogService
         return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 
+    /** The Shop's availability filter: ?in_stock=1 (anything else means "show everything"). */
+    public function inStockOnly(Request $request): bool
+    {
+        return $this->stringParam($request, 'in_stock') === '1';
+    }
+
+    /** The same rule as ProductVariant::isPurchasable(), in SQL. */
+    private function purchasable(Builder $query): Builder
+    {
+        return $query->where('status', 'active')->where('stock_status', 'in_stock')->where('stock_quantity', '>', 0);
+    }
+
+    /**
+     * Categories for the header menu and the footer: active ones with at least one public product first in line, so
+     * the menu never leads to an empty page. Loaded once per request (both the header and the footer ask).
+     */
+    public function navCategories(Request $request): Collection
+    {
+        if (! $request->attributes->has('storefront.nav-categories')) {
+            $request->attributes->set('storefront.nav-categories', Category::query()
+                ->active()
+                ->whereHas('products', fn (Builder $q) => $q->where('status', 'active'))
+                ->ordered()
+                ->limit(14)
+                ->get(['id', 'name', 'slug', 'image']));
+        }
+
+        return $request->attributes->get('storefront.nav-categories');
+    }
+
+    /**
+     * Search-box suggestions: products whose name (or SKU) contains the term, names that START with it first, plus
+     * matching categories. Two small limited queries; the full results page stays the Shop search.
+     *
+     * @return array{products: Collection, categories: Collection}
+     */
+    public function suggest(string $term, int $limit = 6): array
+    {
+        $like = addcslashes($term, '%_\\');
+
+        return [
+            'products' => $this->productCardQuery()
+                ->where(fn (Builder $q) => $q->where('name', 'like', "%{$like}%")
+                    ->orWhereHas('variants', fn (Builder $vq) => $vq->where('status', 'active')->where('sku', 'like', "%{$like}%")))
+                ->orderByRaw('CASE WHEN name LIKE ? THEN 0 ELSE 1 END', ["{$like}%"])
+                ->orderBy('name')
+                ->limit($limit)
+                ->get(),
+            'categories' => Category::query()->active()
+                ->whereHas('products', fn (Builder $q) => $q->where('status', 'active'))
+                ->where('name', 'like', "%{$like}%")
+                ->ordered()->limit(3)->get(['id', 'name', 'slug']),
+        ];
+    }
+
+    /** Homepage "New Arrivals": products the admin marked as latest, newest first. Empty (section hidden) if none. */
+    public function newArrivals(int $limit = 8)
+    {
+        return $this->productCardQuery()->where('is_latest', true)->orderByDesc('created_at')->limit($limit)->get();
+    }
+
     /**
      * Everything the Shop / category sidebar needs besides the listing itself — shared by ShopController and
      * CategoryController so the two pages can never drift apart.
@@ -155,10 +222,13 @@ class ProductCatalogService
         return [
             'categories' => Category::query()->active()->ordered()->get(),
             'categoryCounts' => $this->categoryProductCounts(),
-            'tags' => Tag::query()->where('status', 'active')->orderBy('name')->get(),
+            // Only tags that lead to at least one product a shopper can open.
+            'tags' => Tag::query()->where('status', 'active')->whereHas('products', fn (Builder $q) => $q->where('products.status', 'active'))->orderBy('name')->get(),
+            'hasRatings' => ProductReview::query()->where('status', 'approved')->exists(),
             'saleProducts' => $this->saleProducts(),
             'priceBounds' => $this->priceBounds(),
             'priceFilter' => $this->priceFilter($request),
+            'inStockOnly' => $this->inStockOnly($request),
             'shopPromo' => HomeBanner::query()->active()->section(HomeBanner::SECTION_SHOP_PROMO)->with(['product', 'category', 'tag'])->ordered()->first(),
         ];
     }
@@ -332,6 +402,7 @@ class ProductCatalogService
         return Product::query()
             ->public()
             ->with([
+                'category:id,name,slug',
                 'variants' => fn ($q) => $q->where('status', 'active')->orderByDesc('is_default')->orderBy('sort_order'),
                 'variants.images',
                 'visibleMarketplacePrices',

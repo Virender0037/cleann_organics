@@ -5,7 +5,9 @@ namespace Tests\Feature\Storefront;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -31,7 +33,7 @@ class HomeTest extends TestCase
         return Product::create(array_merge([
             'category_id' => $category->id,
             'name' => $name,
-            'slug' => \Illuminate\Support\Str::slug($name).'-'.uniqid(),
+            'slug' => Str::slug($name).'-'.uniqid(),
             'status' => 'active',
             'is_returnable' => false,
             'return_days' => 7,
@@ -107,6 +109,7 @@ class HomeTest extends TestCase
     public function test_inactive_category_does_not_appear_in_popular_categories(): void
     {
         $this->category(['name' => 'Hidden Category', 'status' => 'inactive']);
+        $this->category(['name' => 'Visible Category']);
 
         $response = $this->get('/');
 
@@ -131,6 +134,7 @@ class HomeTest extends TestCase
     public function test_non_featured_product_does_not_appear_in_featured_section(): void
     {
         $this->product($this->category(), 'Not Featured Kiwi', ['is_featured' => false]);
+        $this->variant($this->product($this->category(), 'Featured Fig', ['is_featured' => true]));
 
         $response = $this->get('/');
 
@@ -230,35 +234,36 @@ class HomeTest extends TestCase
         $response->assertDontSee('$14.99', false);
     }
 
-    public function test_same_collection_feeds_desktop_and_mobile_popular_products(): void
+    /**
+     * One responsive copy per section. The page used to render every product twice (a desktop grid plus a hidden
+     * mobile slider), doubling the markup and the images; a real product must now appear as exactly one card.
+     */
+    public function test_each_product_is_rendered_once_per_homepage_section(): void
     {
-        $product = $this->product($this->category(), 'Duplicate-Safe Radish', ['is_best_seller' => true]);
-        $this->variant($product);
+        $popular = $this->product($this->category(), 'Single-Copy Radish', ['is_best_seller' => true]);
+        $this->variant($popular);
+        $deal = $this->product($this->category(), 'Single-Copy Deal Yam');
+        $this->discountedVariant($deal);
 
-        $response = $this->get('/');
+        $response = $this->get('/')->assertOk();
 
-        $response->assertOk();
-        $section = $this->sectionContent($response, 'class="popular-products section');
-        [$desktop, $mobile] = $this->splitDesktopMobile($section);
-        // Desktop grid + mobile swiper duplicate both render from the same
-        // $popularProducts collection, so the one real product appears in
-        // both halves — not padded with any fake card either side.
-        $this->assertStringContainsString('Duplicate-Safe Radish', $desktop);
-        $this->assertStringContainsString('Duplicate-Safe Radish', $mobile);
+        foreach ([['class="popular-products section', $popular], ['class="deals section--gray', $deal]] as [$marker, $product]) {
+            $section = $this->sectionContent($response, $marker);
+            $this->assertStringContainsString($product->name, $section);
+            $this->assertSame(1, substr_count($section, 'data-product-id="'.$product->id.'"'), $marker);
+        }
     }
 
-    public function test_same_collection_feeds_desktop_and_mobile_hot_deals(): void
+    public function test_empty_sections_are_hidden_and_an_admin_can_switch_sections_off(): void
     {
-        $discounted = $this->product($this->category(), 'Duplicate-Safe Deal Yam');
-        $this->discountedVariant($discounted);
+        $this->get('/')->assertOk()->assertDontSee('Popular products')->assertDontSee('Featured Products')->assertDontSee('New Arrivals');
 
-        $response = $this->get('/');
+        $this->variant($this->product($this->category(), 'Fresh Arrival', ['is_latest' => true, 'is_featured' => true]));
+        $this->get('/')->assertOk()->assertSee('New Arrivals')->assertSee('Featured Products');
 
-        $response->assertOk();
-        $section = $this->sectionContent($response, 'class="deals section--gray');
-        [$desktop, $mobile] = $this->splitDesktopMobile($section);
-        $this->assertStringContainsString('Duplicate-Safe Deal Yam', $desktop);
-        $this->assertStringContainsString('Duplicate-Safe Deal Yam', $mobile);
+        Setting::setMany('storefront', ['home_show_new_arrivals' => '0']);
+        Setting::forget('storefront');
+        $this->get('/')->assertOk()->assertDontSee('New Arrivals')->assertSee('Featured Products');
     }
 
     /**
@@ -277,22 +282,5 @@ class HomeTest extends TestCase
         $end = $nextSection !== false ? $nextSection : strlen($content);
 
         return substr($content, $start, $end - $start);
-    }
-
-    /**
-     * Splits a section's HTML at its "Mobile Versions" marker comment, so a
-     * test can assert the same product appears on both sides independently
-     * — the real check for "one collection feeds both responsive copies" —
-     * rather than counting raw substring occurrences, which also matches
-     * every aria-label/alt attribute a card repeats the name into.
-     *
-     * @return array{0: string, 1: string} [desktopHtml, mobileHtml]
-     */
-    private function splitDesktopMobile(string $section): array
-    {
-        $marker = strpos($section, 'Mobile Versions');
-        $this->assertNotFalse($marker, 'Could not locate the "Mobile Versions" marker in this section.');
-
-        return [substr($section, 0, $marker), substr($section, $marker)];
     }
 }

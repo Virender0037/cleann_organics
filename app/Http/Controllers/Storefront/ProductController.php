@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Services\Shipping\NimbusPostService;
 use App\Services\Storefront\MarketplaceComparison;
 use App\Services\Storefront\PricePresenter;
 use App\Services\Storefront\ReviewEligibility;
@@ -114,6 +115,7 @@ class ProductController extends Controller
             'userReview' => $userReview,
             'canReview' => Auth::check() && app(ReviewEligibility::class)->canReview(Auth::id(), $product->id),
             'relatedProducts' => $product->relatedProducts(),
+            'deliveryCheckAvailable' => app(NimbusPostService::class)->isConfigured(),
             'metaTitle' => $product->meta_title ?: $product->name,
             'metaDescription' => $product->meta_description ?: $product->short_description,
             'canonicalUrl' => ProductUrls::canonical($product),
@@ -155,7 +157,7 @@ class ProductController extends Controller
                     // image case is protected against a missing file.
                     'url' => $image->media_type === 'video'
                         ? Storage::url($image->image)
-                        : storage_image_url($image->image, asset('images/products/img-01.png')),
+                        : storage_image_url($image->image, asset('images/placeholders/product.svg')),
                     'type' => $image->media_type,
                     'is_primary' => (bool) $image->is_primary,
                 ])->values(),

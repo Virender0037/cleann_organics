@@ -1,42 +1,15 @@
 {{-- LEGACY: Manual UPI is no longer offered at checkout (UPI is paid through Razorpay Checkout). This page stays
      only so customers with an existing manual_upi order can submit / resubmit their UTR reference. --}}
 <x-layouts.app :noindex="true">
-    <!-- breedcrumb section start  -->
-    <div class="section breedcrumb">
-      <div class="breedcrumb__img-wrapper">
-        <img src="{{ asset('images/banner/breedcrumb.jpg') }}" alt="breedcrumb">
-        <div class="container">
-          <ul class="breedcrumb__content">
-            <li>
-              <a href="{{ route('home') }}">
-                <svg width="18" height="19" viewBox="0 0 18 19" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path
-                    d="M1 8L9 1L17 8V18H12V14C12 13.2044 11.6839 12.4413 11.1213 11.8787C10.5587 11.3161 9.79565 11 9 11C8.20435 11 7.44129 11.3161 6.87868 11.8787C6.31607 12.4413 6 13.2044 6 14V18H1V8Z"
-                    stroke="#808080" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <span> > </span>
-              </a>
-            </li>
-            <li class="active"><a href="{{ route('orders.manual-upi.pay', $order) }}">Complete Payment</a></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-    <!-- breedcrumb section end   -->
+    <x-frontend.breadcrumb :items="[['My account', route('user-dashboard')], ['#'.$order->order_number, route('orders.show', $order)], ['Complete payment', url()->current()]]" />
 
-    <section class="shoping-cart section section--xl">
-      <div class="container">
-        <div class="row justify-content-center">
-          <div class="col-lg-6">
-            <div class="cart-table" style="padding:32px 24px;">
-              <div class="section__head justify-content-center" style="margin-bottom:24px;">
-                <h2 class="section--title-four font-title--sm">
+    <section class="sf-page"><div class="container"><div><div><div class="sf-paycard">
+              <h1 class="sf-page-title">
                   {{ $payment->status === 'rejected' ? 'Resubmit Payment Proof' : 'Complete Payment via UPI' }}
-                </h2>
-              </div>
+                </h1>
 
               @if (session('error'))
-                <p class="font-body--md-400" style="color:#EA4B48;text-align:center;margin-bottom:16px;">{{ session('error') }}</p>
+                <p class="font-body--md-400" style="color:#b3261e;text-align:center;margin-bottom:16px;">{{ session('error') }}</p>
               @endif
 
               <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
@@ -49,7 +22,7 @@
               </div>
 
               @unless ($details['available'])
-                <p class="font-body--md-400" style="color:#EA4B48;text-align:center;margin-bottom:16px;">
+                <p class="font-body--md-400" style="color:#b3261e;text-align:center;margin-bottom:16px;">
                   Manual UPI payment isn't available right now. Please contact us and we'll help you complete the payment for this order.
                 </p>
                 <div style="text-align:center;">
@@ -57,8 +30,8 @@
                 </div>
               @else
                 @if ($payment->status === 'rejected')
-                  <div style="background:#FDECEC;border:1px solid #EA4B48;border-radius:8px;padding:12px 16px;margin-bottom:24px;">
-                    <p class="font-body--sm-500" style="color:#EA4B48;margin-bottom:4px;">Your last payment could not be verified.</p>
+                  <div style="background:#FDECEC;border:1px solid #b3261e;border-radius:8px;padding:12px 16px;margin-bottom:24px;">
+                    <p class="font-body--sm-500" style="color:#b3261e;margin-bottom:4px;">Your last payment could not be verified.</p>
                     @if ($payment->admin_note)
                       <p class="font-body--sm-400" style="color:#666666;">{{ $payment->admin_note }}</p>
                     @endif
@@ -87,7 +60,7 @@
                     <input type="text" name="upi_reference" required maxlength="100" value="{{ old('upi_reference', $payment->upi_reference) }}"
                       class="form-control" placeholder="e.g. 123456789012" style="width:100%;padding:10px 12px;border:1px solid #e5e5e5;border-radius:6px;" />
                     @error('upi_reference')
-                      <p class="font-body--sm-400" style="color:#EA4B48;margin-top:4px;">{{ $message }}</p>
+                      <p class="font-body--sm-400" style="color:#b3261e;margin-top:4px;">{{ $message }}</p>
                     @enderror
                   </div>
 
@@ -95,7 +68,7 @@
                     <label class="font-body--md-500" style="display:block;margin-bottom:6px;">Payment Screenshot (optional)</label>
                     <input type="file" name="screenshot" accept="image/jpeg,image/png,image/webp" style="width:100%;" />
                     @error('screenshot')
-                      <p class="font-body--sm-400" style="color:#EA4B48;margin-top:4px;">{{ $message }}</p>
+                      <p class="font-body--sm-400" style="color:#b3261e;margin-top:4px;">{{ $message }}</p>
                     @enderror
                   </div>
 

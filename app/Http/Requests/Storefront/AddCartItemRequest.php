@@ -22,6 +22,7 @@ class AddCartItemRequest extends FormRequest
         return [
             'product_variant_id' => ['required', 'integer', 'exists:product_variants,id'],
             'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
+            'buy_now' => ['sometimes', 'boolean'],
         ];
     }
 }

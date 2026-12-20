@@ -1,9 +1,7 @@
-<div class="dashboard__content-card">
-    <div class="dashboard__content-card-header">
-        <h5 class="font-body--xxl-500">{{ $user->hasPassword() ? __('Update Password') : __('Set a Password') }}</h5>
-    </div>
-    <div class="dashboard__content-card-body">
-        <p class="font-body--md-400" style="color:#666666;margin-bottom:24px;">
+<div class="sf-panel">
+    <h2 class="sf-panel__title">{{ $user->hasPassword() ? __('Update Password') : __('Set a Password') }}</h2>
+    <div class="sf-panel__body">
+        <p class="sf-panel__intro">
             @if ($user->hasPassword())
                 {{ __('Ensure your account is using a long, random password to stay secure.') }}
             @else
@@ -12,7 +10,7 @@
         </p>
 
         @if (session('status') === 'password-updated')
-            <span style="color:#00B307;font-size:12px;">{{ __('Saved.') }}</span>
+            <span class="sf-saved" role="status">{{ __('Saved.') }}</span>
         @endif
 
         @if (! $user->hasPassword() && ! $googleConfirmed)
@@ -34,7 +32,7 @@
                         autocomplete="current-password"
                     />
                     @foreach ($errors->updatePassword->get('current_password') as $message)
-                        <span style="color:#EA4B48;font-size:12px;">{{ $message }}</span>
+                        <span class="sf-field-error" role="alert">{{ $message }}</span>
                     @endforeach
                 </div>
                 @endif
@@ -49,7 +47,7 @@
                         autocomplete="new-password"
                     />
                     @foreach ($errors->updatePassword->get('password') as $message)
-                        <span style="color:#EA4B48;font-size:12px;">{{ $message }}</span>
+                        <span class="sf-field-error" role="alert">{{ $message }}</span>
                     @endforeach
                 </div>
 
@@ -63,7 +61,7 @@
                         autocomplete="new-password"
                     />
                     @foreach ($errors->updatePassword->get('password_confirmation') as $message)
-                        <span style="color:#EA4B48;font-size:12px;">{{ $message }}</span>
+                        <span class="sf-field-error" role="alert">{{ $message }}</span>
                     @endforeach
                 </div>
 

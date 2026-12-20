@@ -161,12 +161,13 @@
     }
 
     function updateHeaderCart(data) {
-        var countEl = document.getElementById('mini-cart-count');
         var subtotalEl = document.getElementById('mini-cart-subtotal');
         var miniCart = document.getElementById('mini-cart');
 
-        if (countEl && typeof data.itemCount !== 'undefined') {
-            countEl.textContent = data.itemCount;
+        if (typeof data.itemCount !== 'undefined') {
+            Array.prototype.forEach.call(document.querySelectorAll('[data-cart-count]'), function (el) {
+                el.textContent = data.itemCount;
+            });
         }
         if (subtotalEl && typeof data.subtotal !== 'undefined') {
             subtotalEl.textContent = '₹' + Number(data.subtotal).toFixed(2);
@@ -202,6 +203,11 @@
         var form = event.target;
 
         if (! (form instanceof HTMLFormElement) || ! form.hasAttribute('data-cart-form')) {
+            return;
+        }
+
+        // Buy Now leaves the page for the checkout: a normal form post, never the add-to-cart toast.
+        if (event.submitter && event.submitter.name === 'buy_now') {
             return;
         }
 
