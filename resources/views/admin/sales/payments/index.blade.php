@@ -1,7 +1,8 @@
 <x-admin-layout title="Payments">
 
-    <main class="pc-container-edit">
+    <main id="ap-main" class="pc-container-edit">
 
+        <x-admin.breadcrumb :items="[['label' => 'Sales'], ['label' => 'Payments']]" />
         <x-admin.page-header title="Payments" subtitle="Manage customer payment transactions">
             <x-slot:actions>
                 <a href="{{ route('admin.sales.payments.export', request()->query()) }}" class="btn btn-light-secondary">
@@ -11,7 +12,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[['label' => 'Sales'], ['label' => 'Payments']]" />
 
         @include('admin.partials.alerts')
 
@@ -19,7 +19,7 @@
             <x-slot:toolbar>
                 <x-admin.filter-toolbar action="{{ route('admin.sales.payments.index') }}">
                     <div class="col-md-4">
-                        <input
+                        <input aria-label="Search Order / Customer / Transaction"
                             type="text"
                             name="search"
                             class="form-control"
@@ -28,7 +28,7 @@
                     </div>
 
                     <div class="col-md-3">
-                        <select name="payment_method" class="form-select">
+                        <select name="payment_method" class="form-select" aria-label="Filter by Payment Methods">
                             <option value="">All Payment Methods</option>
                             <option value="upi" @selected(request('payment_method') === 'upi')>UPI (legacy)</option>
                             <option value="manual_upi" @selected(request('payment_method') === 'manual_upi')>Manual UPI (legacy)</option>
@@ -39,7 +39,7 @@
                     </div>
 
                     <div class="col-md-3">
-                        <select name="status" class="form-select">
+                        <select name="status" class="form-select" aria-label="Filter by Status">
                             <option value="">All Status</option>
                             <option value="paid" @selected(request('status') === 'paid')>Paid</option>
                             <option value="pending" @selected(request('status') === 'pending')>Pending</option>
@@ -107,9 +107,9 @@
 
                     <td>
                         @if ($payment->paid_at)
-                            {{ $payment->paid_at->format('d M Y') }}
+                            {{ $payment->paid_at->inStoreTime()->format('d M Y') }}
                             <br>
-                            <small class="text-muted">{{ $payment->paid_at->format('h:i A') }}</small>
+                            <small class="text-muted">{{ $payment->paid_at->inStoreTime()->format('h:i A') }}</small>
                         @else
                             --
                         @endif
@@ -119,7 +119,7 @@
 
                         <a href="{{ route('admin.sales.payments.show', $payment) }}"
                         class="btn btn-info btn-sm"
-                        title="View Payment">
+                        title="View Payment" aria-label="View Payment">
                             <i class="ph ph-eye"></i>
                         </a>
 

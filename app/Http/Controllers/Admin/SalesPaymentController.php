@@ -81,7 +81,7 @@ class SalesPaymentController extends Controller
             $payment->payment_method,
             $payment->amount,
             $payment->status,
-            $payment->paid_at?->format('d M Y H:i'),
+            $payment->paid_at?->inStoreTime()->format('d M Y H:i'),
         ]);
 
         return $exporter->stream('sales-payments.csv', $headers, $rows);
@@ -89,7 +89,7 @@ class SalesPaymentController extends Controller
 
     public function show(Payment $payment): View
     {
-        $payment->load('order.user');
+        $payment->load('order.user', 'audits');
 
         return view('admin.sales.payments.show', compact('payment'));
     }
@@ -104,11 +104,26 @@ class SalesPaymentController extends Controller
             'admin_note' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $this->manualUpi->verify($payment, $validated['admin_note'] ?? null);
+        $this->manualUpi->verify($payment, $validated['admin_note'] ?? null, $request->user());
 
         return redirect()
             ->route('admin.sales.payments.show', $payment)
             ->with('success', 'Payment marked as paid.');
+    }
+
+    /** Cash on Delivery only, and only once the order is delivered. The admin types the amount; it must match. */
+    public function collect(Request $request, Payment $payment): RedirectResponse
+    {
+        $validated = $request->validate([
+            'amount_received' => ['required', 'numeric', 'decimal:0,2', 'min:0.01'],
+            'admin_note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $refused = $this->manualUpi->recordCashReceived($payment, (string) $validated['amount_received'], $validated['admin_note'] ?? null, $request->user());
+
+        return $refused === null
+            ? back()->with('success', 'Cash recorded as received. This order now counts as revenue.')
+            : back()->withInput()->with('error', $refused);
     }
 
     public function reject(Request $request, Payment $payment): RedirectResponse
@@ -121,7 +136,7 @@ class SalesPaymentController extends Controller
             'admin_note' => ['required', 'string', 'max:500'],
         ]);
 
-        $this->manualUpi->reject($payment, $validated['admin_note']);
+        $this->manualUpi->reject($payment, $validated['admin_note'], $request->user());
 
         return redirect()
             ->route('admin.sales.payments.show', $payment)

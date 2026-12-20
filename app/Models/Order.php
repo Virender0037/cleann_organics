@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class Order extends Model
 {
@@ -111,6 +112,51 @@ class Order extends Model
         return $query->where('orders.payment_status', 'paid')->genuine();
     }
 
+    /** The most recent shipment attempt, for lists. */
+    public function latestShipment()
+    {
+        return $this->hasOne(Shipment::class)->latestOfMany();
+    }
+
+    /**
+     * What has happened to this order, oldest first, from stored timestamps only (nothing is guessed).
+     *
+     * @return list<array{at: Carbon, text: string, detail: ?string}>
+     */
+    public function history(): array
+    {
+        $events = collect([[$this->created_at, 'Order placed', $this->paymentMethodLabel()]]);
+
+        $payment = $this->payment;
+        $events->push([$payment?->submitted_at, 'Payment reference submitted', $payment?->upi_reference]);
+        $events->push([$payment?->paid_at, $payment?->isTestMode() ? 'Test payment recorded (no real money)' : 'Payment received', $payment ? '₹'.number_format((float) $payment->amount, 2) : null]);
+        $events->push([$payment?->refunded_at, 'Payment refunded', null]);
+
+        foreach (['confirmed', 'packed', 'shipped', 'delivered', 'cancelled'] as $status) {
+            $events->push([$this->{$status.'_at'}, 'Order '.$status, $status === 'cancelled' ? $this->cancellation_reason : null]);
+        }
+
+        foreach ($this->shipments as $shipment) {
+            $name = trim(($shipment->courier_name ?? 'Courier').($shipment->awb_number ? ' · AWB '.$shipment->awb_number : ''));
+            $shipment->booked_at
+                ? $events->push([$shipment->booked_at, 'Shipment booked', $name])
+                : $events->push([$shipment->created_at, 'Shipment attempt: '.$shipment->adminStatusLabel(), $shipment->failure_reason]);
+            $events->push([$shipment->delivered_at, 'Courier delivered the shipment', $name]);
+            $events->push([$shipment->cancelled_at, 'Shipment cancelled', $name]);
+        }
+
+        foreach ($this->returns as $return) {
+            $events->push([$return->created_at, 'Return requested', '#'.$return->return_number]);
+            $events->push([$return->approved_at, 'Return approved', '#'.$return->return_number]);
+            $events->push([$return->refunded_at, 'Return refunded', '₹'.number_format((float) $return->refund_amount, 2)]);
+        }
+
+        return $events->filter(fn (array $event) => $event[0] !== null)
+            ->sortBy(fn (array $event) => $event[0]->getTimestamp())
+            ->map(fn (array $event) => ['at' => $event[0], 'text' => $event[1], 'detail' => $event[2]])
+            ->values()->all();
+    }
+
     public function shipments()
     {
         return $this->hasMany(Shipment::class)->latest('id');
@@ -179,6 +225,9 @@ class Order extends Model
     }
 
     /** Statuses that count as "in progress" — everything not finished or cancelled. */
+    /** Every order status, in the order an order goes through them. */
+    public const STATUSES = ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
+
     public const ACTIVE_STATUSES = ['pending', 'confirmed', 'packed', 'shipped'];
 
     public function scopeActive($query)
@@ -251,5 +300,17 @@ class Order extends Model
             'country' => $this->billing_country,
             'pincode' => $this->billing_pincode,
         ];
+    }
+
+    /** The payment method in words, as shown to customers and in the admin panel. */
+    public function paymentMethodLabel(): string
+    {
+        return match ($this->payment_method) {
+            'cod' => 'Cash on Delivery',
+            'razorpay' => 'Razorpay (online)',
+            'bank_transfer' => 'Bank Transfer',
+            'manual_upi', 'upi' => 'UPI',
+            default => ucwords(str_replace('_', ' ', (string) $this->payment_method)),
+        };
     }
 }

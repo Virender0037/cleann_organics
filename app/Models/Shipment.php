@@ -165,6 +165,12 @@ class Shipment extends Model
         return self::CUSTOMER_LABELS[$this->status] ?? 'Preparing for dispatch';
     }
 
+    /** Plain wording for a stored status, for lists and charts. */
+    public static function statusLabel(string $status): string
+    {
+        return (new self(['status' => $status]))->adminStatusLabel();
+    }
+
     public function adminStatusLabel(): string
     {
         return match ($this->status) {

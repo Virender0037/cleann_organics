@@ -72,6 +72,12 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | The shop's own timezone. Timestamps stay stored in UTC; this only decides
+    | what "today" means in the admin panel and how dates are displayed.
+    */
+    'store_timezone' => env('STORE_TIMEZONE', 'Asia/Kolkata'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

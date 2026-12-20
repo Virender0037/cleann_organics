@@ -1,7 +1,12 @@
 <x-admin-layout title="Payment Details">
 
-    <main class="pc-container-edit admin-content-padded">
+    <main id="ap-main" class="pc-container-edit admin-content-padded">
 
+        <x-admin.breadcrumb :items="[
+            ['label' => 'Sales'],
+            ['label' => 'Payments', 'url' => route('admin.sales.payments.index')],
+            ['label' => 'Payment Details'],
+        ]" />
         <x-admin.page-header title="Payment Details" subtitle="View complete transaction information">
             <x-slot:actions>
                 <a href="{{ route('admin.sales.payments.index') }}" class="btn btn-light">
@@ -11,11 +16,6 @@
             </x-slot:actions>
         </x-admin.page-header>
 
-        <x-admin.breadcrumb :items="[
-            ['label' => 'Sales'],
-            ['label' => 'Payments', 'url' => route('admin.sales.payments.index')],
-            ['label' => 'Payment Details'],
-        ]" />
 
         @include('admin.partials.alerts')
 
@@ -62,7 +62,7 @@
 
                             <div class="col-md-6 mb-3">
                                 <label class="text-muted">Paid At</label>
-                                <p class="mb-0">{{ $payment->paid_at ? $payment->paid_at->format('d M Y, h:i A') : '—' }}</p>
+                                <p class="mb-0">{{ $payment->paid_at ? $payment->paid_at->inStoreTime()->format('d M Y, h:i A') : '—' }}</p>
                             </div>
 
                             @if ($payment->gateway_order_id || $payment->gateway_payment_id)
@@ -87,7 +87,7 @@
                             @if ($payment->refunded_at)
                                 <div class="col-md-6 mb-3">
                                     <label class="text-muted">Refunded At</label>
-                                    <p class="mb-0">{{ $payment->refunded_at->format('d M Y, h:i A') }}</p>
+                                    <p class="mb-0">{{ $payment->refunded_at->inStoreTime()->format('d M Y, h:i A') }}</p>
                                 </div>
                             @endif
 
@@ -127,7 +127,60 @@
                     </div>
                 @endif
 
-                @if ($payment->payment_method === 'manual_upi')
+                @if ($payment->payment_method === 'cod')
+                    <div class="card mb-4" id="cash">
+                        <div class="card-header"><h2 class="h5">Cash on Delivery</h2></div>
+                        <div class="card-body">
+                            @if ($payment->status === 'paid')
+                                <p class="mb-0">Cash recorded as received on {{ $payment->paid_at?->inStoreTime()->format('d M Y, h:i A') ?? 'an unknown date' }}.</p>
+                            @elseif ($payment->status === 'pending' && $payment->order?->order_status === 'delivered')
+                                <p>Record this only when the ₹{{ number_format((float) $payment->amount, 2) }} has reached you. The order then counts as paid in the dashboard and reports.</p>
+                                <form action="{{ route('admin.sales.payments.collect', $payment) }}" method="POST" data-confirm="Record ₹{{ number_format((float) $payment->amount, 2) }} in cash as received for order #{{ $payment->order->order_number }}? This cannot be undone here." data-confirm-button="Record cash">
+                                    @csrf
+                                    @method('PATCH')
+                                    <div class="mb-2">
+                                        <label class="form-label" for="cash-amount">Amount received (₹)</label>
+                                        <input type="number" id="cash-amount" name="amount_received" class="form-control @error('amount_received') is-invalid @enderror" step="0.01" min="0.01" inputmode="decimal" value="{{ old('amount_received') }}" required>
+                                        @error('amount_received') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label" for="cash-note">Note (optional)</label>
+                                        <input type="text" id="cash-note" name="admin_note" class="form-control" maxlength="500">
+                                    </div>
+                                    <button type="submit" class="btn btn-success"><i class="ph ph-money me-1" aria-hidden="true"></i> Record cash received</button>
+                                </form>
+                            @else
+                                <p class="text-muted mb-0">Cash can be recorded once the order is marked Delivered.</p>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+
+@if ($payment->audits->isNotEmpty())
+                    <div class="card mb-4" id="payment-record">
+                        <div class="card-header"><h2 class="h5">Payment record</h2></div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table mb-0">
+                                    <thead><tr><th>When</th><th>Who</th><th>What</th><th class="text-end">Amount</th><th>Note</th></tr></thead>
+                                    <tbody>
+                                        @foreach ($payment->audits as $audit)
+                                            <tr>
+                                                <td class="text-nowrap">{{ $audit->created_at->inStoreTime()->format('d M Y, h:i A') }}</td>
+                                                <td>{{ $audit->admin_name ?? 'Unknown' }}</td>
+                                                <td>{{ $audit->label() }}</td>
+                                                <td class="text-end text-nowrap">₹{{ number_format((float) $audit->amount, 2) }}</td>
+                                                <td>{{ $audit->note ?? '—' }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                                @if ($payment->payment_method === 'manual_upi')
                     <div class="card mb-4">
                         <div class="card-header">
                             <h5>Manual UPI Verification <span class="badge bg-light text-dark">Legacy</span></h5>
@@ -142,7 +195,7 @@
 
                                 <div class="col-md-6 mb-3">
                                     <label class="text-muted">Submitted At</label>
-                                    <p class="mb-0">{{ $payment->submitted_at ? $payment->submitted_at->format('d M Y, h:i A') : '—' }}</p>
+                                    <p class="mb-0">{{ $payment->submitted_at ? $payment->submitted_at->inStoreTime()->format('d M Y, h:i A') : '—' }}</p>
                                 </div>
 
                                 <div class="col-md-12 mb-3">
@@ -164,8 +217,8 @@
                                     @csrf
                                     @method('PATCH')
                                     <div class="mb-2">
-                                        <label class="form-label">Note (optional)</label>
-                                        <input type="text" name="admin_note" class="form-control" maxlength="500" placeholder="e.g. Verified against bank statement">
+                                        <label for="fld-admin-note" class="form-label">Note (optional)</label>
+                                        <input id="fld-admin-note" type="text" name="admin_note" class="form-control" maxlength="500" placeholder="e.g. Verified against bank statement">
                                     </div>
                                     <button type="submit" class="btn btn-success w-100">
                                         <i class="ph ph-check-circle me-1"></i>
@@ -177,8 +230,8 @@
                                     @csrf
                                     @method('PATCH')
                                     <div class="mb-2">
-                                        <label class="form-label">Reason for rejection</label>
-                                        <input type="text" name="admin_note" class="form-control" maxlength="500" required placeholder="e.g. Reference number doesn't match any received payment">
+                                        <label for="fld-admin-note-2" class="form-label">Reason for rejection</label>
+                                        <input id="fld-admin-note-2" type="text" name="admin_note" class="form-control" maxlength="500" required placeholder="e.g. Reference number doesn't match any received payment">
                                     </div>
                                     <button type="submit" class="btn btn-outline-danger w-100">
                                         <i class="ph ph-x-circle me-1"></i>
@@ -206,8 +259,8 @@
                                     @csrf
                                     @method('PATCH')
                                     <div class="mb-2">
-                                        <label class="form-label">Note (optional)</label>
-                                        <input type="text" name="admin_note" class="form-control" maxlength="500" placeholder="e.g. Received via NEFT, bank ref 12345">
+                                        <label for="fld-admin-note-3" class="form-label">Note (optional)</label>
+                                        <input id="fld-admin-note-3" type="text" name="admin_note" class="form-control" maxlength="500" placeholder="e.g. Received via NEFT, bank ref 12345">
                                     </div>
                                     <button type="submit" class="btn btn-success w-100">
                                         <i class="ph ph-check-circle me-1"></i>
@@ -220,8 +273,8 @@
                                         @csrf
                                         @method('PATCH')
                                         <div class="mb-2">
-                                            <label class="form-label">Reason for rejection</label>
-                                            <input type="text" name="admin_note" class="form-control" maxlength="500" required placeholder="e.g. No matching transfer received">
+                                            <label for="fld-admin-note-4" class="form-label">Reason for rejection</label>
+                                            <input id="fld-admin-note-4" type="text" name="admin_note" class="form-control" maxlength="500" required placeholder="e.g. No matching transfer received">
                                         </div>
                                         <button type="submit" class="btn btn-outline-danger w-100">
                                             <i class="ph ph-x-circle me-1"></i>
@@ -234,7 +287,7 @@
                             @endif
                         </div>
                     </div>
-                @else
+                @elseif ($payment->payment_method !== 'cod')
                     <div class="card mb-4">
                         <div class="card-header">
                             <h5>Gateway Response</h5>

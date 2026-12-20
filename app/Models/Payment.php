@@ -61,4 +61,10 @@ class Payment extends Model
     {
         return $this->belongsTo(Order::class);
     }
+
+    /** Manual decisions by staff, oldest first. */
+    public function audits()
+    {
+        return $this->hasMany(PaymentAudit::class)->oldest('id');
+    }
 }

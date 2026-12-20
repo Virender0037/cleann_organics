@@ -4,9 +4,13 @@ namespace App\Services\Payment;
 
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\PaymentAudit;
 use App\Models\Setting;
+use App\Models\Shipment;
+use App\Models\User;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\SvgWriter;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -33,6 +37,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ManualUpiPaymentService
 {
+    private const CASH_ALREADY_RECORDED = 'The cash for this order has already been recorded.';
+
     private const PROOF_DISK = 'local';
 
     private const PROOF_DIRECTORY = 'manual-upi-proofs';
@@ -73,7 +79,7 @@ class ManualUpiPaymentService
         ], '', '&', PHP_QUERY_RFC3986);
 
         $qrSvg = (new Builder(
-            writer: new SvgWriter(),
+            writer: new SvgWriter,
             data: $upiUri,
             size: 260,
             margin: 10,
@@ -132,9 +138,9 @@ class ManualUpiPaymentService
      * Admin action — never called automatically. Marking paid also confirms
      * the order, same as a captured Razorpay payment.
      */
-    public function verify(Payment $payment, ?string $adminNote): void
+    public function verify(Payment $payment, ?string $adminNote, ?User $admin = null): void
     {
-        DB::transaction(function () use ($payment, $adminNote) {
+        DB::transaction(function () use ($payment, $adminNote, $admin) {
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
             if ($payment->status === 'paid') {
@@ -147,6 +153,7 @@ class ManualUpiPaymentService
                 'paid_at' => now(),
                 'admin_note' => $adminNote,
             ]);
+            PaymentAudit::record($payment, PaymentAudit::VERIFIED, $admin, $adminNote);
 
             $order = $payment->order;
             $order->forceFill(['payment_status' => 'paid'])->save();
@@ -163,13 +170,66 @@ class ManualUpiPaymentService
     }
 
     /**
+     * Admin action: the cash of a DELIVERED Cash on Delivery order has been received. Without this a COD order stays
+     * "pending" for ever and never counts as revenue. Returns null on success, otherwise why nothing was changed.
+     */
+    public function recordCashReceived(Payment $payment, string $amountReceived, ?string $adminNote, ?User $admin): ?string
+    {
+        try {
+            $refused = DB::transaction(function () use ($payment, $amountReceived, $adminNote, $admin) {
+                $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+                $order = $payment->order()->lockForUpdate()->first();
+
+                if ($refused = $this->cashRefusedReason($payment, $order, $amountReceived)) {
+                    return $refused;
+                }
+
+                $payment->update(['status' => 'paid', 'paid_at' => now(), 'admin_note' => $adminNote]);
+                $order->forceFill(['payment_status' => 'paid'])->save();
+
+                PaymentAudit::record($payment, PaymentAudit::CASH_RECEIVED, $admin, $adminNote, [
+                    'order_number' => $order->order_number,
+                    'order_total' => (string) $order->grand_total,
+                    'shipment_status' => $order->latestShipment?->status,
+                ], once: true);
+
+                return null;
+            });
+        } catch (UniqueConstraintViolationException) {
+            return self::CASH_ALREADY_RECORDED;
+        }
+
+        if ($refused === null) {
+            Log::info('cod.cash_recorded', ['payment_id' => $payment->id, 'admin_id' => $admin?->id]);
+        }
+
+        return $refused;
+    }
+
+    private function cashRefusedReason(Payment $payment, ?Order $order, string $amountReceived): ?string
+    {
+        $paise = fn ($amount): int => (int) round((float) $amount * 100);
+
+        return match (true) {
+            ! $order || $payment->payment_method !== 'cod' || $order->payment_method !== 'cod' => 'Cash can only be recorded for a Cash on Delivery order.',
+            $payment->status === 'paid' || $order->payment_status === 'paid' => self::CASH_ALREADY_RECORDED,
+            $payment->status !== 'pending' || $order->payment_status !== 'pending' => 'This payment is not waiting for cash.',
+            $order->order_status !== 'delivered' => 'Cash can only be recorded once the order is marked Delivered.',
+            in_array($order->latestShipment?->status, [Shipment::RTO, Shipment::RTO_IN_TRANSIT, Shipment::RTO_DELIVERED], true) => 'The courier reports that this parcel is coming back to you, so no cash can be recorded. Check the shipment first.',
+            $paise($payment->amount) !== $paise($order->grand_total) => 'The payment amount and the order total are different. Nothing was recorded; check the order first.',
+            $paise($amountReceived) !== $paise($payment->amount) => 'The amount received must be exactly ₹'.number_format((float) $payment->amount, 2).'. Nothing was recorded.',
+            default => null,
+        };
+    }
+
+    /**
      * Admin action — leaves order.payment_status at 'pending' (not
      * 'failed'): the order isn't dead, the customer can resubmit. The more
      * specific 'rejected' state lives only on the Payment row.
      */
-    public function reject(Payment $payment, string $adminNote): void
+    public function reject(Payment $payment, string $adminNote, ?User $admin = null): void
     {
-        DB::transaction(function () use ($payment, $adminNote) {
+        DB::transaction(function () use ($payment, $adminNote, $admin) {
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
             if ($payment->status === 'paid') {
@@ -181,6 +241,7 @@ class ManualUpiPaymentService
                 'rejected_at' => now(),
                 'admin_note' => $adminNote,
             ]);
+            PaymentAudit::record($payment, PaymentAudit::REJECTED, $admin, $adminNote);
         });
 
         Log::info('manual_upi.payment_rejected', ['payment_id' => $payment->id]);
