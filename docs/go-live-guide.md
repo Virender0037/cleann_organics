@@ -9,26 +9,8 @@ WEB=~/domains/cleannorganics.com/public_html
 
 ## 1. Deploy
 
-```
-cd $APP && git rev-parse --short HEAD          # note it: this is the rollback commit
-mkdir -p ~/backups && cp .env ~/backups/env-$(date +%F-%H%M)
-mysqldump -u DB_USER -p DB_NAME | gzip > ~/backups/db-$(date +%F-%H%M).sql.gz
-gzip -t ~/backups/db-*.sql.gz && ls -lh ~/backups   # the dump must not be near 0 bytes
-
-php artisan down
-git pull --ff-only origin main
-composer install --no-dev --optimize-autoloader
-php artisan migrate:status --pending           # expect one: ..._use_live_free_shipping_amount_in_faq
-php artisan migrate --force
-php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
-php artisan up
-```
-
-The migration changes the text of one FAQ ("Do you offer free shipping?") from a typed amount to the live setting.
-No public CSS or JS changed in this release, so there are no assets to copy.
-
-Rollback: `git checkout <noted commit>`, restore `.env` if it was changed, then run the cache line again. Do not run
-`migrate:rollback`; restore the database backup only if data is wrong.
+The current steps, with the database changes, the files to copy, rollback and checks, are in
+[redesign-2026-12.md](redesign-2026-12.md#deploy).
 
 ## 2. Share button (share.js returns 403)
 

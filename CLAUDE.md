@@ -362,6 +362,18 @@ Customers only (`web` guard). Tested with a **mocked** Google (`tests/Concerns/F
 - **Forgot password** outside local/testing says the email could not be sent while the mailer is `log`/`array`.
 - **Admin pages load no third-party scripts.** The template's vendor trackers (Google Analytics, WiserNotify, Microsoft Clarity session recording, CodedThemes "fomo") were on every admin page until this date. `AdminSweepAndSecurityTest` guards it.
 
+## Storefront and admin redesign (2026-12-20)
+
+Rules: `docs/design-system.md`. Audit, requirement matrix, deploy and rollback: `docs/redesign-2026-12.md`. Content to approve: `docs/content-checklist.md`.
+
+- **Layers**: storefront `css/storefront.css` + `js/storefront.js`, `product.js` (prefix `sf-`, `pcard`); admin `assets/css/admin-panel.css` + `assets/js/admin-panel.js` (prefix `ap-`). All are served files: copy them to `public_html`.
+- **Store time**: timestamps stay UTC; show them with `->inStoreTime()` and build date ranges with `App\Support\StoreTime` (`STORE_TIMEZONE`, default Asia/Kolkata, `UTC` in tests).
+- **Admin menu** = `App\Support\AdminNavigation`. Dashboard figures = `App\Services\Admin\DashboardMetrics`. Confirmations = `data-confirm`, never `confirm()`.
+- **COD cash** is recorded on Sales → Payments (`payments.collect`), once, for delivered COD orders only; that is what makes COD count as revenue. The typed amount must equal the order total, and every manual payment decision is kept in `payment_audits` (`PaymentAudit`, append-only). Metric definitions: `docs/business-metrics.md`.
+- **Homepage sections** are switched by `home_show_*` (`StorefrontSettings::HOME_SECTIONS`).
+- **Integrations page** says "Connected" only after a check that really ran.
+- **CSV exports** prefix formula-like text with an apostrophe (`CsvExporter::safeCell()`); the import reader removes it.
+
 ## Workflow: implementing a module
 
 Whenever asked to implement a module (any item above, or a new one), **before writing any code**:
