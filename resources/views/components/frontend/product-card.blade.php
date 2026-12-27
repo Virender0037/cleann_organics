@@ -40,7 +40,7 @@
 <article class="pcard {{ $cardClass }} {{ $soldOut ? 'pcard--soldout' : '' }}">
     <div class="pcard__media">
         <a href="{{ $productUrl }}" class="pcard__img" tabindex="-1" aria-hidden="true">
-            <img src="{{ storage_image_url($thumbnail?->image, asset('images/placeholders/product.svg')) }}" alt="{{ $product->name }}" width="400" height="400" loading="lazy" decoding="async" />
+            <img src="{{ storage_image_url($thumbnail?->image, asset('images/placeholders/product.svg')) }}" {{ image_sizes($thumbnail?->image, '(max-width: 575px) 46vw, (max-width: 991px) 31vw, 300px') }} alt="{{ $product->name }}" width="400" height="400" loading="lazy" decoding="async" />
         </a>
         <div class="pcard__tags">
             @if ($soldOut)
@@ -110,12 +110,12 @@
                     @csrf
                     <input type="hidden" name="product_variant_id" value="{{ $variant->id }}" />
                     <input type="hidden" name="quantity" value="1" />
-                    <button type="submit" class="pcard__add" aria-label="Add {{ $product->name }} to cart"><x-frontend.icon name="bag" :size="18" />Add to cart</button>
+                    <button type="submit" class="pcard__add" aria-label="Add to cart: {{ $product->name }}"><x-frontend.icon name="bag" :size="18" />Add to cart</button>
                 </form>
             @elseif ($otherOptionInStock)
-                <a class="pcard__add" href="{{ $productUrl }}" aria-label="Choose an available option of {{ $product->name }}">Choose option</a>
+                <a class="pcard__add" href="{{ $productUrl }}" aria-label="Choose option for {{ $product->name }}">Choose option</a>
             @else
-                <a class="pcard__add pcard__add--off" href="{{ $productUrl }}" aria-label="{{ $product->name }} is out of stock, view details">View details</a>
+                <a class="pcard__add pcard__add--off" href="{{ $productUrl }}" aria-label="View details of {{ $product->name }}, out of stock">View details</a>
             @endif
         </div>
     </div>

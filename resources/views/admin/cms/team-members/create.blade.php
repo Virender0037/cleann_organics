@@ -8,17 +8,17 @@
         ]" />
         <x-admin.page-header title="Add Team Member" subtitle="Create a new team profile for the website">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.team-members.index') }}" class="btn btn-light">
+                @adminroute('admin.cms.team-members.index')<a href="{{ route('admin.cms.team-members.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
 
         @include('admin.partials.alerts')
 
-        <form action="{{ route('admin.cms.team-members.store') }}" method="POST" enctype="multipart/form-data">
+        @adminroute('admin.cms.team-members.store')<form action="{{ route('admin.cms.team-members.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
 
             <div class="card mb-4">
@@ -121,7 +121,7 @@
             </div>
 
             <div class="text-end mb-4">
-                <a href="{{ route('admin.cms.team-members.index') }}" class="btn btn-light">Cancel</a>
+                @adminroute('admin.cms.team-members.index')<a href="{{ route('admin.cms.team-members.index') }}" class="btn btn-light">Cancel</a>@endadminroute
 
                 <button type="submit" class="btn btn-primary">
                     <i class="ph ph-floppy-disk me-1"></i>
@@ -129,7 +129,7 @@
                 </button>
             </div>
 
-        </form>
+        </form>@endadminroute
 
     </main>
 </x-admin-layout>

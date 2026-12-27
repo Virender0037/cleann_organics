@@ -2,6 +2,7 @@
 
 @php
     $httpMethod = strtoupper($method);
+    $allowed = \App\Support\AdminAccess::allowsUrl($action, $httpMethod);
     $formMethod = in_array($httpMethod, ['GET', 'POST']) ? $httpMethod : 'POST';
 @endphp
 
@@ -17,13 +18,16 @@
                 @method($httpMethod)
             @endif
 
+            <fieldset @disabled(! $allowed)>
+            @unless ($allowed)<p class="alert alert-info" role="note">You can look at this, but your role cannot change it.</p>@endunless
             {{ $slot }}
+            </fieldset>
 
-            @isset($actions)
+            @if (isset($actions) && $allowed)
                 <div class="text-end">
                     {{ $actions }}
                 </div>
-            @endisset
+            @endif
         </form>
     </div>
 </div>

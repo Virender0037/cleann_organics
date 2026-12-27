@@ -1,7 +1,8 @@
 <x-layouts.app
     :meta-title="$metaTitle ?? null"
     :meta-description="$metaDescription ?? null"
-    :canonical-url="$canonicalUrl ?? null"
+    :canonical-url="$products->currentPage() > 1 ? ($canonicalUrl ?? url()->current()).'?page='.$products->currentPage() : ($canonicalUrl ?? null)"
+    :noindex="request()->filled('search')"
 >
 @php
     $shopUrl = $activeCategory ? route('category.show', $activeCategory->slug) : route('shop');
@@ -38,6 +39,7 @@
     $sliderStartMin = min($sliderMax, max($sliderMin, (int) floor($priceFilter['min'] ?? $sliderMin)));
     $sliderStartMax = max($sliderStartMin, min($sliderMax, (int) ceil($priceFilter['max'] ?? $sliderMax)));
 @endphp
+    <x-frontend.breadcrumb-data :items="$activeCategory ? [['Shop', route('shop')], [$activeCategory->name, route('category.show', $activeCategory->slug)]] : [['Shop', route('shop')]]" />
     <div class="section breedcrumb">
         <div class="breedcrumb__img-wrapper">
             <div class="container">
@@ -158,7 +160,7 @@
                                             class="shop-promo__link"
                                         >
                                             <span class="shop-promo__frame">
-                                                <img src="{{ \Illuminate\Support\Facades\Storage::url($shopPromo->image) }}" alt="{{ $shopPromo->alt_text ?: ($shopPromo->title ?: 'Shop offer') }}" width="312" height="295" loading="lazy" decoding="async" />
+                                                <img src="{{ \Illuminate\Support\Facades\Storage::url($shopPromo->image) }}" {{ image_sizes($shopPromo->image, '312px') }} alt="{{ $shopPromo->alt_text ?: ($shopPromo->title ?: 'Shop offer') }}" width="312" height="295" loading="lazy" decoding="async" />
                                             </span>
                                             @if ($shopPromo->title || $shopPromo->subtitle)
                                                 <span class="shop-promo__caption">
@@ -179,7 +181,7 @@
                                 <h2>Sale Products</h2>
                                 @foreach ($saleProducts as $saleProduct)
                                     <a href="{{ route('products.show', $saleProduct->slug) }}" class="sf-sale__item">
-                                        <img src="{{ storage_image_url($saleProduct->thumbnailImage()?->image, asset('images/placeholders/product.svg')) }}" alt="" width="72" height="72" loading="lazy" />
+                                        <img src="{{ storage_image_url($saleProduct->thumbnailImage()?->image, asset('images/placeholders/product.svg')) }}" {{ image_sizes($saleProduct->thumbnailImage()?->image, '72px') }} alt="" width="72" height="72" loading="lazy" />
                                         <span>
                                             <span class="sf-sale__name">{{ $saleProduct->name }}</span>
                                             <x-frontend.price :presentation="app(\App\Services\Storefront\PricePresenter::class)->forProduct($saleProduct)" />

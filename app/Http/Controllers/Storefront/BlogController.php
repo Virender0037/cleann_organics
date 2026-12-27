@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Blog;
 use App\Models\BlogCategory;
 use App\Models\BlogTag;
+use App\Support\SlugHistory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -48,15 +50,29 @@ class BlogController extends Controller
         ]);
     }
 
-    public function show(string $slug): View
+    public function show(Request $request, string $slug): View|RedirectResponse
     {
         $blog = Blog::query()
             ->published()
             ->with(['category', 'author', 'tags'])
             ->where('slug', $slug)
-            ->firstOrFail();
+            ->first();
+        $current = $blog?->slug ?? SlugHistory::target(Blog::class, $slug, fn ($query) => $query->published());
+        abort_if($current === null, 404);
+
+        if ($current !== $slug) {
+            return SlugHistory::redirect($request, Blog::class, $current);
+        }
 
         $blog->increment('view_count');
+
+        return $this->viewFor($blog);
+    }
+
+    /** A post the way its own address shows it, also for the admin preview. */
+    public function viewFor(Blog $blog): View
+    {
+        $blog->loadMissing(['category', 'author', 'tags']);
 
         $relatedBlogs = Blog::query()
             ->published()

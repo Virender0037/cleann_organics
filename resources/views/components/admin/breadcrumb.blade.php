@@ -6,7 +6,7 @@
     <ol>
         @foreach ($crumbs as $crumb)
             <li @if ($loop->last) aria-current="page" @endif>
-                @if ($loop->last || empty($crumb['url']))
+                @if ($loop->last || ! \App\Support\AdminAccess::allowsUrl($crumb['url'] ?? null))
                     <span>{{ $crumb['label'] }}</span>
                 @else
                     <a href="{{ $crumb['url'] }}">{{ $crumb['label'] }}</a>

@@ -105,7 +105,7 @@ class CheckoutController extends Controller
         if (! $result['success']) {
             // The duplicate submit of an order that has just gone through: the browser shows THIS response, so send
             // the shopper to that order rather than to an "empty cart" error.
-            $justPlaced = ($result['reason'] ?? null) === 'empty_cart'
+            $justPlaced = in_array($result['reason'] ?? null, ['empty_cart', 'cart_changed'], true)
                 ? $request->user()->orders()->where('created_at', '>=', now()->subMinutes(2))->latest('id')->first()
                 : null;
 

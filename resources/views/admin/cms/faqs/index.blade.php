@@ -4,10 +4,10 @@
         <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'FAQs']]" />
         <x-admin.page-header title="FAQs" subtitle="Manage frequently asked questions">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.faqs.create') }}" class="btn btn-primary">
+                @adminroute('admin.cms.faqs.create')<a href="{{ route('admin.cms.faqs.create') }}" class="btn btn-primary">
                     <i class="ph ph-plus me-1"></i>
                     Add FAQ
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -64,17 +64,17 @@
                         <x-admin.status-badge :status="$faq->status" />
                     </td>
                     <td>
-                        <a href="{{ route('admin.cms.faqs.edit', $faq) }}" class="btn btn-sm btn-warning" title="Edit FAQ" aria-label="Edit FAQ">
+                        @adminroute('admin.cms.faqs.edit')<a href="{{ route('admin.cms.faqs.edit', $faq) }}" class="btn btn-sm btn-warning" title="Edit FAQ" aria-label="Edit FAQ">
                             <i class="ph ph-pencil-simple"></i>
-                        </a>
+                        </a>@endadminroute
 
-                        <form action="{{ route('admin.cms.faqs.destroy', $faq) }}" method="POST" class="d-inline" data-confirm="Delete this FAQ?">
+                        @adminroute('admin.cms.faqs.destroy')<form action="{{ route('admin.cms.faqs.destroy', $faq) }}" method="POST" class="d-inline" data-confirm="Delete this FAQ?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-danger" title="Delete FAQ" aria-label="Delete FAQ">
                                 <i class="ph ph-trash"></i>
                             </button>
-                        </form>
+                        </form>@endadminroute
                     </td>
                 </tr>
             @empty

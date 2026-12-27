@@ -8,10 +8,10 @@
         ]" />
         <x-admin.page-header title="Contact Message Details" subtitle="Review customer enquiry and update status">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.contact-messages.index') }}" class="btn btn-light">
+                @adminroute('admin.cms.contact-messages.index')<a href="{{ route('admin.cms.contact-messages.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -59,11 +59,11 @@
                     </div>
 
                     <div class="card-body">
-                        <form method="POST" action="{{ route('admin.cms.contact-messages.update-status', $message) }}">
+                        @adminroute('admin.cms.contact-messages.update-status')<form method="POST" action="{{ route('admin.cms.contact-messages.update-status', $message) }}">
                             @csrf
                             @method('PUT')
 
-                            <select name="status" class="form-select mb-3">
+                            <select aria-label="Status" name="status" class="form-select mb-3">
                                 @foreach (['unread' => 'Unread', 'read' => 'Read', 'replied' => 'Replied'] as $value => $label)
                                     <option value="{{ $value }}" @selected($message->status === $value)>{{ $label }}</option>
                                 @endforeach
@@ -73,7 +73,7 @@
                                 <i class="ph ph-floppy-disk me-1"></i>
                                 Update Status
                             </button>
-                        </form>
+                        </form>@endadminroute
                     </div>
                 </div>
 
@@ -83,7 +83,7 @@
                     </div>
 
                     <div class="card-body d-grid gap-2">
-                        <form action="{{ route('admin.cms.contact-messages.destroy', $message) }}"
+                        @adminroute('admin.cms.contact-messages.destroy')<form action="{{ route('admin.cms.contact-messages.destroy', $message) }}"
                               method="POST"
                               data-confirm="Delete this message?">
                             @csrf
@@ -92,7 +92,7 @@
                                 <i class="ph ph-trash me-1"></i>
                                 Delete Message
                             </button>
-                        </form>
+                        </form>@endadminroute
                     </div>
                 </div>
 

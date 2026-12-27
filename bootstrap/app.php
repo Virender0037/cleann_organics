@@ -1,11 +1,12 @@
 <?php
 
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\EnsureAdminSessionIsFresh;
-use App\Http\Middleware\EnsureUserIsSuperAdmin;
 use App\Http\Middleware\MarkSessionEstablished;
 use App\Http\Middleware\PreventAdminResponseCaching;
 use App\Http\Middleware\RedirectToCanonicalHost;
+use App\Http\Middleware\SecurityHeaders;
 use App\Support\Auth\SessionExpiryResponder;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -24,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'superadmin' => EnsureUserIsSuperAdmin::class,
+            'superadmin' => EnsureAdminAccess::class,
             'admin.session' => EnsureAdminSessionIsFresh::class,
             'no-admin-cache' => PreventAdminResponseCaching::class,
             'no-store' => PreventAdminResponseCaching::class,
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // www.<canonical host> → https://<canonical host> before anything else (no session is started for it).
         $middleware->prepend(RedirectToCanonicalHost::class);
+        $middleware->append(SecurityHeaders::class);
 
         // After CSRF validation (appended to the web group): marks live sessions (see SessionExpiryResponder), signs
         // out deactivated accounts, and ends other sessions of a user whose password changed (storefront sign-in;

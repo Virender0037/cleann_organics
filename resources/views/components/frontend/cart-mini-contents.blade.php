@@ -29,6 +29,7 @@
                 <div class="img-wrapper">
                     <img
                         src="{{ $line['thumbnail_url'] ?? asset('images/placeholders/product.svg') }}"
+                        {{ image_sizes($line['thumbnail_path'] ?? null, '80px') }}
                         alt="{{ $line['product']->name ?? 'Product' }}"
                     />
                 </div>

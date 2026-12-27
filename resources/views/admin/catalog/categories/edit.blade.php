@@ -7,10 +7,10 @@
     ]" />
     <x-admin.page-header title="Edit Category" subtitle="Update product category details">
         <x-slot:actions>
-            <a href="{{ route('admin.catalog.categories.index') }}" class="btn btn-light">
+            @adminroute('admin.catalog.categories.index')<a href="{{ route('admin.catalog.categories.index') }}" class="btn btn-light">
                 <i class="ph ph-arrow-left me-1"></i>
                 Back
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -57,7 +57,7 @@
 
                 @if ($category->image)
                     <div class="mt-2" style="position:relative; width:80px;">
-                        <img src="{{ \Illuminate\Support\Facades\Storage::url($category->image) }}" width="80" height="80" class="rounded border" alt="Category Image">
+                        <img src="{{ storage_image_url($category->image, asset('images/placeholders/product.svg')) }}" width="80" height="80" class="rounded border" alt="Category Image">
                         <button
                             type="submit"
                             form="delete-category-image"
@@ -114,9 +114,9 @@
 
         <x-slot:actions>
             <div class="d-flex justify-content-end gap-2">
-                <a href="{{ route('admin.catalog.categories.index') }}" class="btn btn-light">
+                @adminroute('admin.catalog.categories.index')<a href="{{ route('admin.catalog.categories.index') }}" class="btn btn-light">
                     Cancel
-                </a>
+                </a>@endadminroute
 
                 <button type="submit" class="btn btn-primary">
                     <i class="ph ph-floppy-disk me-1"></i>
@@ -127,10 +127,10 @@
     </x-admin.form-card>
 
     @if ($category->image)
-        <form id="delete-category-image" action="{{ route('admin.catalog.categories.image.destroy', $category) }}" method="POST">
+        @adminroute('admin.catalog.categories.image.destroy')<form id="delete-category-image" action="{{ route('admin.catalog.categories.image.destroy', $category) }}" method="POST">
             @csrf
             @method('DELETE')
-        </form>
+        </form>@endadminroute
     @endif
     </main>
 </x-admin-layout>

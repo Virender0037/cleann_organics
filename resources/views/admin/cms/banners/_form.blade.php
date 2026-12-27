@@ -144,8 +144,8 @@
     <div class="card-body">
         <div class="row">
             <div class="col-md-4 mb-3">
-                <label for="fld-link-type" class="form-label">Links to *</label>
-                <select id="fld-link-type" name="link_type" id="link_type" class="form-select @error('link_type') is-invalid @enderror">
+                <label for="link_type" class="form-label">Links to *</label>
+                <select name="link_type" id="link_type" class="form-select @error('link_type') is-invalid @enderror">
                     @unless ($isHero)
                         <option value="none" @selected($type === 'none')>Nothing (not clickable)</option>
                     @endunless

@@ -10,10 +10,12 @@ use App\Models\SocialIdentity;
 use App\Models\User;
 use App\Services\CsvExporter;
 use App\Services\Customers\AccountDeletionService;
+use App\Services\Finance\OrderMoney;
+use App\Support\ImageSizes;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -23,7 +25,7 @@ class CustomerController extends Controller
     {
         $customers = User::where('role', 'customer')
             ->withCount('orders')
-            ->withSum(['orders as total_spent' => fn ($query) => $query->revenue()], 'grand_total')
+            ->withSpending()
             ->addSelect(['last_order_at' => Order::select('created_at')
                 ->whereColumn('user_id', 'users.id')
                 ->latest()
@@ -49,7 +51,7 @@ class CustomerController extends Controller
     {
         $customers = User::where('role', 'customer')
             ->withCount('orders')
-            ->withSum(['orders as total_spent' => fn ($query) => $query->revenue()], 'grand_total')
+            ->withSpending()
             ->addSelect(['last_order_at' => Order::select('created_at')
                 ->whereColumn('user_id', 'users.id')
                 ->latest()
@@ -64,8 +66,8 @@ class CustomerController extends Controller
                 });
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
-            ->latest()
-            ->lazy(200);
+            ->reorder()
+            ->lazyByIdDesc(500);
 
         $headers = ['id', 'name', 'email', 'phone', 'orders_count', 'total_spent', 'last_order_at', 'status'];
 
@@ -75,7 +77,7 @@ class CustomerController extends Controller
             $customer->email,
             $customer->phone,
             $customer->orders_count,
-            $customer->total_spent,
+            number_format((float) $customer->total_spent, 2, '.', ''),
             $customer->last_order_at ? Carbon::parse($customer->last_order_at)->inStoreTime()->format('d M Y') : null,
             $customer->status,
         ]);
@@ -108,8 +110,8 @@ class CustomerController extends Controller
     public function exportReport(Request $request, CsvExporter $exporter): StreamedResponse
     {
         $customers = $this->baseReportQuery($request)
-            ->latest()
-            ->lazy(200);
+            ->reorder()
+            ->lazyByIdDesc(500);
 
         $headers = ['id', 'name', 'email', 'orders_count', 'total_spent', 'joined'];
 
@@ -118,7 +120,7 @@ class CustomerController extends Controller
             $customer->name,
             $customer->email,
             $customer->orders_count,
-            $customer->total_spent,
+            number_format((float) $customer->total_spent, 2, '.', ''),
             $customer->created_at->inStoreTime()->format('d M Y'),
         ]);
 
@@ -129,7 +131,7 @@ class CustomerController extends Controller
     {
         return User::where('role', 'customer')
             ->withCount('orders')
-            ->withSum(['orders as total_spent' => fn ($query) => $query->revenue()], 'grand_total')
+            ->withSpending()
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->string('search');
                 $query->where(function ($query) use ($search) {
@@ -145,7 +147,7 @@ class CustomerController extends Controller
         abort_if($customer->role !== 'customer', 404);
 
         $customer->loadCount('orders');
-        $customer->loadSum(['orders as total_spent' => fn ($query) => $query->revenue()], 'grand_total');
+        $customer->total_spent = Money::float(OrderMoney::rows($customer->orders()->revenue()->getQuery())->sum('net_paise'));
         $customer->load([
             'addresses' => fn ($query) => $query->orderByDesc('is_default')->orderBy('id'),
             'wishlists' => fn ($query) => $query->latest()->limit(20),
@@ -184,10 +186,10 @@ class CustomerController extends Controller
 
         if ($request->hasFile('avatar')) {
             if ($customer->avatar) {
-                Storage::disk('public')->delete($customer->avatar);
+                ImageSizes::delete($customer->avatar);
             }
 
-            $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
+            $data['avatar'] = ImageSizes::store($request->file('avatar'), 'avatars');
         }
 
         $customer->update($data);
@@ -197,7 +199,7 @@ class CustomerController extends Controller
 
     public function destroy(User $customer, AccountDeletionService $accounts): RedirectResponse
     {
-        abort_if($customer->role === 'superadmin', 404);
+        abort_if($customer->role !== 'customer', 404);
 
         if ($customer->orders()->exists()) {
             return back()->with('error', 'Cannot delete a customer that has orders.');

@@ -61,7 +61,7 @@
         body { margin: 0; background: #eef0f2; color: #000; font: 13px/1.45 "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
         .toolbar { max-width: 210mm; margin: 12px auto 0; padding: 0 12px; display: flex; gap: 8px; justify-content: flex-end; }
         .toolbar button, .toolbar a { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid #1a1a1a; background: #fff; color: #000; cursor: pointer; text-decoration: none; }
-        .toolbar button.primary { background: #00b207; border-color: #00b207; color: #fff; font-weight: 600; }
+        .toolbar button.primary { background: #2f7d32; border-color: #2f7d32; color: #fff; font-weight: 600; }
         .sheet { width: 210mm; max-width: 100%; margin: 12px auto 24px; padding: 14mm; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, .12); }
         header.doc { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; border-bottom: 2px solid #000; padding-bottom: 12px; }
         header.doc img { display: block; max-height: 64px; max-width: 220px; width: auto; height: auto; object-fit: contain; }
@@ -112,7 +112,7 @@
     <div class="toolbar no-print">
         <button type="button" class="primary" onclick="window.print()">Print</button>
         <button type="button" onclick="window.close()">Close</button>
-        <a href="{{ route('admin.sales.orders.show', $order) }}">Back to order</a>
+        @adminroute('admin.sales.orders.show')<a href="{{ route('admin.sales.orders.show', $order) }}">@endadminroute Back to order @adminroute('admin.sales.orders.show')</a>@endadminroute
     </div>
 
     <main class="sheet">

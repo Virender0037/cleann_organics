@@ -6,10 +6,13 @@ use App\Http\Controllers\Admin\Concerns\HandlesReportFilters;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\CsvExporter;
+use App\Services\Finance\OrderMoney;
+use App\Support\Money;
 use App\Support\StoreTime;
-use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -28,63 +31,41 @@ class SalesReportController extends Controller
         [$from, $to] = $this->dateRange($request, defaultToCurrentMonth: true);
         $method = $request->string('payment_method')->toString() ?: null;
 
-        // Paid orders drive every "revenue" number. The daily table below
-        // is the same paid set, broken out by day.
-        $paid = $this->paidOrdersQuery($from, $to, $method);
+        $totals = $this->money($from, $to, $method)->selectRaw("
+            COALESCE(SUM(CASE WHEN order_status <> 'cancelled' THEN order_paise ELSE 0 END), 0) as placed,
+            COALESCE(SUM(collected_paise), 0) as collected,
+            COALESCE(SUM(refunded_paise), 0) as refunded,
+            COALESCE(SUM(waiting_paise), 0) as waiting
+        ")->first();
+        $net = (int) $totals->collected - (int) $totals->refunded;
 
-        $paidTotals = (clone $paid)->selectRaw('
-            COUNT(*) as paid_orders,
-            COALESCE(SUM(subtotal), 0) as subtotal,
-            COALESCE(SUM(discount_amount), 0) as discount_amount,
-            COALESCE(SUM(shipping_amount), 0) as shipping_amount,
-            COALESCE(SUM(tax_amount), 0) as tax_amount,
-            COALESCE(SUM(grand_total), 0) as grand_total
-        ')->first();
-
-        // Placed order value is an operational figure (everything not
-        // cancelled), NOT revenue — labelled as such in the view.
-        $placedOrderValue = (float) $this->baseOrdersInRange($from, $to, $method)
-            ->where('order_status', '!=', 'cancelled')
-            ->sum('grand_total');
-
-        $refundedValue = (float) $this->baseOrdersInRange($from, $to, $method)
-            ->where('payment_status', 'refunded')
-            ->sum('grand_total');
-
-        $paidRevenue = (float) $paidTotals->grand_total;
-        $paidOrders = (int) $paidTotals->paid_orders;
-
-        $daily = (clone $paid)
-            ->selectRaw(StoreTime::sql('created_at').' as day,
-                COUNT(*) as orders,
-                COALESCE(SUM(subtotal), 0) as subtotal,
-                COALESCE(SUM(discount_amount), 0) as discount_amount,
-                COALESCE(SUM(shipping_amount), 0) as shipping_amount,
-                COALESCE(SUM(tax_amount), 0) as tax_amount,
-                COALESCE(SUM(grand_total), 0) as grand_total
-            ')
-            ->groupByRaw(StoreTime::sql('created_at'))
-            ->orderByDesc('day')
-            ->paginate(31)
-            ->withQueryString();
+        // The breakdown and the daily table cover the same orders: paid, and not refunded in full.
+        $parts = $this->paid($from, $to, $method)->selectRaw(self::PARTS)->first();
+        $paidOrders = (int) $parts->orders;
+        $daily = $this->daily($from, $to, $method)->orderByDesc('day')->paginate(31)->withQueryString();
 
         return view('admin.reports.sales.index', [
             'from' => $from,
             'to' => $to,
             'paymentMethods' => self::PAYMENT_METHODS,
             'metrics' => [
-                'placed_order_value' => $placedOrderValue,
-                'paid_revenue' => $paidRevenue,
+                'placed_order_value' => Money::float($totals->placed),
+                'collected' => Money::float($totals->collected),
+                'refunded_value' => Money::float($totals->refunded),
+                'refunds_waiting' => Money::float($totals->waiting),
+                'paid_revenue' => Money::float($net),
                 'paid_orders' => $paidOrders,
-                'average_order_value' => $paidOrders > 0 ? round($paidRevenue / $paidOrders, 2) : 0.0,
-                'refunded_value' => $refundedValue,
+                'average_order_value' => $paidOrders > 0 ? round($net / $paidOrders / 100, 2) : 0.0,
             ],
             'breakdown' => [
-                'subtotal' => (float) $paidTotals->subtotal,
-                'discount_amount' => (float) $paidTotals->discount_amount,
-                'shipping_amount' => (float) $paidTotals->shipping_amount,
-                'tax_amount' => (float) $paidTotals->tax_amount,
-                'grand_total' => (float) $paidTotals->grand_total,
+                'subtotal' => Money::float($parts->subtotal),
+                'discount_amount' => Money::float($parts->discount),
+                'shipping_amount' => Money::float($parts->shipping),
+                'tax_amount' => Money::float($parts->tax),
+                'grand_total' => Money::float($parts->order_total),
+                'cancelled_items' => Money::float((int) $parts->collected - (int) $parts->order_total),
+                'refunded' => Money::float($parts->refunded),
+                'net' => Money::float($parts->net),
             ],
             'daily' => $daily,
         ]);
@@ -99,48 +80,39 @@ class SalesReportController extends Controller
         [$from, $to] = $this->dateRange($request, defaultToCurrentMonth: true);
         $method = $request->string('payment_method')->toString() ?: null;
 
-        $rows = $this->paidOrdersQuery($from, $to, $method)
-            ->selectRaw(StoreTime::sql('created_at').' as day,
-                COUNT(*) as orders,
-                COALESCE(SUM(subtotal), 0) as subtotal,
-                COALESCE(SUM(discount_amount), 0) as discount_amount,
-                COALESCE(SUM(shipping_amount), 0) as shipping_amount,
-                COALESCE(SUM(tax_amount), 0) as tax_amount,
-                COALESCE(SUM(grand_total), 0) as grand_total
-            ')
-            ->groupByRaw(StoreTime::sql('created_at'))
-            ->orderBy('day')
-            ->get()
-            ->map(fn ($r) => [
-                $r->day,
-                $r->orders,
-                number_format((float) $r->subtotal, 2, '.', ''),
-                number_format((float) $r->discount_amount, 2, '.', ''),
-                number_format((float) $r->shipping_amount, 2, '.', ''),
-                number_format((float) $r->tax_amount, 2, '.', ''),
-                number_format((float) $r->grand_total, 2, '.', ''),
-            ]);
+        $rupees = fn ($paise) => Money::rupees((int) $paise);
+        $rows = $this->daily($from, $to, $method)->orderBy('day')->get()->map(fn ($r) => [
+            $r->day, $r->orders, $rupees($r->subtotal), $rupees($r->discount), $rupees($r->shipping), $rupees($r->tax),
+            $rupees($r->order_total), $rupees($r->collected), $rupees($r->refunded), $rupees($r->net),
+        ]);
 
         return $exporter->stream(
             'sales-report.csv',
-            ['date', 'paid_orders', 'subtotal', 'discount', 'shipping', 'tax', 'paid_revenue'],
+            ['date', 'paid_orders', 'subtotal', 'discount', 'shipping', 'tax', 'order_total', 'collected', 'refunded', 'paid_revenue'],
             $rows,
         );
     }
 
-    /** Base: all genuine orders (never Razorpay Test Mode) in the range, optionally narrowed by payment method. */
-    private function baseOrdersInRange(?Carbon $from, ?Carbon $to, ?string $method): Builder
+    /** Whole paise, whatever the column type. */
+    private const PARTS = 'COUNT(*) as orders, COALESCE(SUM(subtotal_paise), 0) as subtotal, COALESCE(SUM(discount_paise), 0) as discount,
+        COALESCE(SUM(shipping_paise), 0) as shipping, COALESCE(SUM(tax_paise), 0) as tax, COALESCE(SUM(order_paise), 0) as order_total,
+        COALESCE(SUM(collected_paise), 0) as collected, COALESCE(SUM(refunded_paise), 0) as refunded, COALESCE(SUM(net_paise), 0) as net';
+
+    /** Every genuine order placed in the range (never Razorpay Test Mode), with its money. */
+    private function money(?Carbon $from, ?Carbon $to, ?string $method): Builder
     {
-        return $this->applyDateRange(
-            Order::query()->genuine()->when($method, fn ($q) => $q->where('payment_method', $method)),
-            $from,
-            $to,
-        );
+        return OrderMoney::rows($this->applyDateRange(Order::query()->genuine()->when($method, fn ($q) => $q->where('payment_method', $method)), $from, $to, 'orders.created_at'));
     }
 
-    /** The authoritative "paid revenue" set — never redefinable by a filter. */
-    private function paidOrdersQuery(?Carbon $from, ?Carbon $to, ?string $method): Builder
+    private function paid(?Carbon $from, ?Carbon $to, ?string $method): Builder
     {
-        return $this->baseOrdersInRange($from, $to, $method)->where('payment_status', 'paid');
+        return $this->money($from, $to, $method)->whereIn('payment_status', Order::MONEY_RECEIVED);
+    }
+
+    private function daily(?Carbon $from, ?Carbon $to, ?string $method): Builder
+    {
+        $day = StoreTime::sql('created_at');
+
+        return DB::query()->fromSub($this->paid($from, $to, $method)->selectRaw("$day as day, ".self::PARTS)->groupByRaw($day), 'days');
     }
 }

@@ -77,13 +77,13 @@
                             <i class="ph {{ $mp->is_active ? 'ph-eye-slash' : 'ph-eye' }}"></i>
                         </button>
                     </form>
-                    <form action="{{ route('admin.catalog.products.marketplace-prices.destroy', [$product, $mp]) }}" method="POST" class="d-inline" data-confirm="Delete the {{ $mp->label() }} listing?">
+                    @adminroute('admin.catalog.products.marketplace-prices.destroy')<form action="{{ route('admin.catalog.products.marketplace-prices.destroy', [$product, $mp]) }}" method="POST" class="d-inline" data-confirm="Delete the {{ $mp->label() }} listing?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger" title="Delete {{ $mp->label() }} listing" aria-label="Delete {{ $mp->label() }} listing">
                             <i class="ph ph-trash"></i>
                         </button>
-                    </form>
+                    </form>@endadminroute
                 </div>
             </div>
         @empty

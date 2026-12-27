@@ -4,18 +4,18 @@
         <x-admin.breadcrumb :items="[['label' => 'Sales'], ['label' => 'Coupons']]" />
         <x-admin.page-header title="Coupons" subtitle="Manage discount coupons and promotional offers">
             <x-slot:actions>
-                <a href="{{ route('admin.sales.coupons.import') }}" class="btn btn-light-primary me-2">
+                @adminroute('admin.sales.coupons.import')<a href="{{ route('admin.sales.coupons.import') }}" class="btn btn-light-primary me-2">
                     <i class="ph ph-upload-simple"></i>
                     Import
-                </a>
-                <a href="{{ route('admin.sales.coupons.export', request()->query()) }}" class="btn btn-light-secondary me-2">
+                </a>@endadminroute
+                @adminroute('admin.sales.coupons.export')<a href="{{ route('admin.sales.coupons.export', request()->query()) }}" class="btn btn-light-secondary me-2">
                     <i class="ph ph-download-simple"></i>
                     Export
-                </a>
-                <a href="{{ route('admin.sales.coupons.create') }}" class="btn btn-primary">
+                </a>@endadminroute
+                @adminroute('admin.sales.coupons.create')<a href="{{ route('admin.sales.coupons.create') }}" class="btn btn-primary">
                     <i class="ph ph-plus me-1"></i>
                     Add Coupon
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -82,17 +82,17 @@
                         <x-admin.status-badge :status="$displayStatus" :map="['expired' => 'danger']" />
                     </td>
                     <td>
-                        <a href="{{ route('admin.sales.coupons.edit', $coupon) }}" class="btn btn-sm btn-warning" title="Edit Coupon" aria-label="Edit Coupon">
+                        @adminroute('admin.sales.coupons.edit')<a href="{{ route('admin.sales.coupons.edit', $coupon) }}" class="btn btn-sm btn-warning" title="Edit Coupon" aria-label="Edit Coupon">
                             <i class="ph ph-pencil-simple"></i>
-                        </a>
+                        </a>@endadminroute
 
-                        <form action="{{ route('admin.sales.coupons.destroy', $coupon) }}" method="POST" class="d-inline" data-confirm="Delete this coupon?">
+                        @adminroute('admin.sales.coupons.destroy')<form action="{{ route('admin.sales.coupons.destroy', $coupon) }}" method="POST" class="d-inline" data-confirm="Delete this coupon?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-danger" title="Delete Coupon" aria-label="Delete Coupon">
                                 <i class="ph ph-trash"></i>
                             </button>
-                        </form>
+                        </form>@endadminroute
                     </td>
                 </tr>
             @empty

@@ -104,7 +104,8 @@ class ProductController extends Controller
             ->tap(fn ($query) => $this->applyFilters($query, $request))
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->lazy(200);
+            ->orderBy('id')
+            ->lazy(500);
 
         $headers = ['id', 'name', 'slug', 'category_name', 'variants_count', 'status', 'is_featured', 'stock', 'price_range'];
 

@@ -3,6 +3,8 @@
 namespace App\Services\Storefront;
 
 use App\Models\Address;
+use App\Models\Cart;
+use App\Models\CartItem;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -11,6 +13,7 @@ use App\Models\ProductVariant;
 use App\Models\ShippingRate;
 use App\Models\ShippingZone;
 use App\Models\TaxRate;
+use App\Services\Inventory\StockService;
 use App\Services\Payment\RazorpayPaymentService;
 use App\Services\Payment\RazorpayService;
 use App\Services\Shipping\FulfilmentService;
@@ -447,6 +450,10 @@ class CheckoutService
                 return ['success' => false, 'message' => 'That coupon has just reached its usage limit and was removed. Please review your total and place the order again.'];
             }
 
+            if ($e->getMessage() === 'cart_used') {
+                return ['success' => false, 'message' => 'Your cart changed while the order was being placed. Please check it and try again.', 'reason' => 'cart_changed'];
+            }
+
             if ($e->getMessage() !== 'insufficient_stock') {
                 throw $e;
             }
@@ -483,6 +490,24 @@ class CheckoutService
     private function createOrderInTransaction(Collection $lines, Address $address, string $paymentMethod, float $subtotal, ?Coupon $coupon, float $discount, float $shipping, ?string $shippingZoneName, float $tax, float $grandTotal, Collection $lineTaxes): Order
     {
         return DB::transaction(function () use ($lines, $address, $paymentMethod, $subtotal, $coupon, $discount, $shipping, $shippingZoneName, $tax, $grandTotal, $lineTaxes) {
+            // The cart is the ticket for one order. Locked first, so a double click or a second tab waits here and then
+            // finds it used, instead of ordering everything again.
+            $cartId = Cart::where('user_id', Auth::id())->lockForUpdate()->value('id');
+            $inCart = CartItem::where('cart_id', $cartId)->lockForUpdate()->pluck('quantity', 'product_variant_id');
+
+            if ($lines->contains(fn (array $line) => (int) ($inCart[$line['variant']->id] ?? 0) < $line['quantity'])) {
+                throw new \RuntimeException('cart_used');
+            }
+
+            // Before the order row, which refers to the coupon: the other way round two orders would block each other.
+            if ($coupon) {
+                $coupon = Coupon::lockForUpdate()->find($coupon->id);
+
+                if (! $coupon || ($coupon->usage_limit !== null && $coupon->used_count >= $coupon->usage_limit)) {
+                    throw new \RuntimeException('coupon_exhausted');
+                }
+            }
+
             $order = Order::create([
                 'user_id' => Auth::id(),
                 // Kept as an admin back-reference only — never read for
@@ -516,15 +541,16 @@ class CheckoutService
                 'shipping_zone_name' => $shippingZoneName,
             ]);
 
-            foreach ($lines as $line) {
+            // Always in the same order, so two customers with the same products can never wait for each other.
+            foreach ($lines->sortBy(fn (array $line) => $line['variant']->id) as $line) {
                 /** @var ProductVariant $variant */
                 $variant = ProductVariant::lockForUpdate()->find($line['variant']->id);
 
-                if (! $variant || $variant->stock_quantity < $line['quantity']) {
+                if (! $variant || ! $variant->isPurchasable() || $variant->stock_quantity < $line['quantity']) {
                     throw new \RuntimeException('insufficient_stock');
                 }
 
-                $variant->decrement('stock_quantity', $line['quantity']);
+                app(StockService::class)->change($variant->id, -$line['quantity'], 'sale', ['order_id' => $order->id, 'source' => 'storefront', 'reason' => 'Order '.$order->order_number]);
 
                 OrderItem::create([
                     'order_id' => $order->id,
@@ -552,20 +578,11 @@ class CheckoutService
                 'status' => 'pending',
             ]);
 
-            if ($coupon) {
-                // Re-checked under a row lock: the earlier validity check ran outside this transaction, so two
-                // concurrent orders could otherwise both spend the last use of a usage-limited coupon.
-                $locked = Coupon::lockForUpdate()->find($coupon->id);
-
-                if (! $locked || ($locked->usage_limit !== null && $locked->used_count >= $locked->usage_limit)) {
-                    throw new \RuntimeException('coupon_exhausted');
-                }
-
-                $locked->increment('used_count');
-            }
+            $coupon?->increment('used_count');
+            CartItem::where('cart_id', $cartId)->delete();
 
             return $order;
-        });
+        }, 3); // tried again when the database reports a deadlock
     }
 
     /**

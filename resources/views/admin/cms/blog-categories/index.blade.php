@@ -5,10 +5,10 @@
     <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Blog Categories']]" />
     <x-admin.page-header title="Blog Categories" subtitle="Manage blog categories">
         <x-slot:actions>
-            <a href="{{ route('admin.cms.blog-categories.create') }}" class="btn btn-primary">
+            @adminroute('admin.cms.blog-categories.create')<a href="{{ route('admin.cms.blog-categories.create') }}" class="btn btn-primary">
                 <i class="ph ph-plus me-1"></i>
                 Add Category
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -64,18 +64,18 @@
 
                 <td>
 
-                    <a href="{{ route('admin.cms.blog-categories.edit', $blogCategory) }}"
+                    @adminroute('admin.cms.blog-categories.edit')<a href="{{ route('admin.cms.blog-categories.edit', $blogCategory) }}"
                        class="btn btn-sm btn-warning" title="Edit Category" aria-label="Edit Category">
                         <i class="ph ph-pencil-simple"></i>
-                    </a>
+                    </a>@endadminroute
 
-                    <form action="{{ route('admin.cms.blog-categories.destroy', $blogCategory) }}" method="POST" class="d-inline" data-confirm="Delete this category?">
+                    @adminroute('admin.cms.blog-categories.destroy')<form action="{{ route('admin.cms.blog-categories.destroy', $blogCategory) }}" method="POST" class="d-inline" data-confirm="Delete this category?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger" title="Delete Category" aria-label="Delete Category">
                             <i class="ph ph-trash"></i>
                         </button>
-                    </form>
+                    </form>@endadminroute
 
                 </td>
             </tr>

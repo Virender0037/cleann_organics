@@ -8,6 +8,8 @@ use App\Models\ProductVariant;
 use App\Models\ReturnRequest;
 use App\Models\Shipment;
 use App\Models\User;
+use App\Services\Finance\OrderMoney;
+use App\Support\Money;
 use App\Support\StoreTime;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -16,8 +18,8 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * - Razorpay Test Mode orders are never counted (Order::genuine()).
  * - A period selects orders by the day they were PLACED, in store time.
- * - Revenue means money recorded as received; a Cash on Delivery order counts
- *   once its cash is recorded.
+ * - Revenue is money received minus refunds that were processed (OrderMoney). A Cash on Delivery order counts once
+ *   its cash is recorded.
  */
 class DashboardMetrics
 {
@@ -26,39 +28,48 @@ class DashboardMetrics
     /** @return array<string, float|int> */
     public function sales(?DashboardPeriod $period = null): array
     {
-        $row = $this->orders($period)->selectRaw("
+        $received = "payment_status IN ('".implode("', '", Order::MONEY_RECEIVED)."')";
+        $open = "order_status <> 'cancelled' AND payment_status = 'pending'";
+        $row = OrderMoney::rows($this->orders($period))->selectRaw("
             COUNT(*) as orders,
-            COALESCE(SUM(CASE WHEN orders.order_status = 'cancelled' THEN 1 ELSE 0 END), 0) as cancelled,
-            COALESCE(SUM(CASE WHEN orders.order_status <> 'cancelled' THEN orders.grand_total ELSE 0 END), 0) as placed_value,
-            COALESCE(SUM(CASE WHEN orders.payment_status = 'paid' THEN 1 ELSE 0 END), 0) as paid_orders,
-            COALESCE(SUM(CASE WHEN orders.payment_status = 'paid' THEN orders.grand_total ELSE 0 END), 0) as net_revenue,
-            COALESCE(SUM(CASE WHEN orders.payment_status = 'refunded' THEN 1 ELSE 0 END), 0) as refunded_orders,
-            COALESCE(SUM(CASE WHEN orders.payment_status = 'refunded' THEN orders.grand_total ELSE 0 END), 0) as refunded_value,
-            COALESCE(SUM(CASE WHEN orders.payment_method = 'cod' AND orders.order_status <> 'cancelled' THEN 1 ELSE 0 END), 0) as cod_orders,
-            COALESCE(SUM(CASE WHEN orders.payment_method = 'cod' AND orders.order_status <> 'cancelled' AND orders.payment_status = 'pending' THEN orders.grand_total ELSE 0 END), 0) as cod_due,
-            COALESCE(SUM(CASE WHEN orders.payment_method = 'cod' AND orders.payment_status = 'paid' THEN orders.grand_total ELSE 0 END), 0) as cod_collected,
-            COALESCE(SUM(CASE WHEN orders.payment_method <> 'cod' AND orders.order_status <> 'cancelled' AND orders.payment_status = 'pending' THEN 1 ELSE 0 END), 0) as awaiting_payment,
-            COALESCE(SUM(CASE WHEN orders.payment_method <> 'cod' AND orders.order_status <> 'cancelled' AND orders.payment_status = 'pending' THEN orders.grand_total ELSE 0 END), 0) as awaiting_value
-        ")->toBase()->first();
+            COALESCE(SUM(CASE WHEN order_status = 'cancelled' THEN 1 ELSE 0 END), 0) as cancelled,
+            COALESCE(SUM(CASE WHEN order_status = 'cancelled' AND collected_paise = 0 THEN 1 ELSE 0 END), 0) as cancelled_unpaid,
+            COALESCE(SUM(CASE WHEN order_status <> 'cancelled' THEN order_paise ELSE 0 END), 0) as placed_value,
+            COALESCE(SUM(CASE WHEN $received THEN 1 ELSE 0 END), 0) as paid_orders,
+            COALESCE(SUM(collected_paise), 0) as collected,
+            COALESCE(SUM(refunded_paise), 0) as refunded_value,
+            COALESCE(SUM(waiting_paise), 0) as refunds_waiting,
+            COALESCE(SUM(CASE WHEN payment_status = 'refunded' THEN 1 ELSE 0 END), 0) as refunded_orders,
+            COALESCE(SUM(CASE WHEN payment_status = 'partially_refunded' THEN 1 ELSE 0 END), 0) as partly_refunded_orders,
+            COALESCE(SUM(CASE WHEN payment_method = 'cod' AND order_status <> 'cancelled' THEN 1 ELSE 0 END), 0) as cod_orders,
+            COALESCE(SUM(CASE WHEN payment_method = 'cod' AND $open THEN order_paise ELSE 0 END), 0) as cod_due,
+            COALESCE(SUM(CASE WHEN payment_method = 'cod' THEN collected_paise ELSE 0 END), 0) as cod_collected,
+            COALESCE(SUM(CASE WHEN payment_method <> 'cod' AND $open THEN 1 ELSE 0 END), 0) as awaiting_payment,
+            COALESCE(SUM(CASE WHEN payment_method <> 'cod' AND $open THEN order_paise ELSE 0 END), 0) as awaiting_value
+        ")->first();
 
-        $net = (float) $row->net_revenue;
+        $net = (int) $row->collected - (int) $row->refunded_value;
         $paid = (int) $row->paid_orders;
+        $rupees = Money::float(...); // every sum above was made in whole paise
 
         return [
             'orders' => (int) $row->orders,
             'cancelled' => (int) $row->cancelled,
-            'placed_value' => (float) $row->placed_value,
+            'cancelled_unpaid' => (int) $row->cancelled_unpaid,
+            'placed_value' => $rupees($row->placed_value),
             'paid_orders' => $paid,
-            'net_revenue' => $net,
+            'net_revenue' => $rupees($net),
             'refunded_orders' => (int) $row->refunded_orders,
-            'refunded_value' => (float) $row->refunded_value,
-            'total_revenue' => $net + (float) $row->refunded_value,
-            'average_order' => $paid > 0 ? round($net / $paid, 2) : 0.0,
+            'partly_refunded_orders' => (int) $row->partly_refunded_orders,
+            'refunded_value' => $rupees($row->refunded_value),
+            'refunds_waiting' => $rupees($row->refunds_waiting),
+            'total_revenue' => $rupees($row->collected),
+            'average_order' => $paid > 0 ? round($net / $paid / 100, 2) : 0.0,
             'cod_orders' => (int) $row->cod_orders,
-            'cod_due' => (float) $row->cod_due,
-            'cod_collected' => (float) $row->cod_collected,
+            'cod_due' => $rupees($row->cod_due),
+            'cod_collected' => $rupees($row->cod_collected),
             'awaiting_payment' => (int) $row->awaiting_payment,
-            'awaiting_value' => (float) $row->awaiting_value,
+            'awaiting_value' => $rupees($row->awaiting_value),
         ];
     }
 
@@ -104,14 +115,13 @@ class DashboardMetrics
     public function timeline(): array
     {
         $format = $this->period->bucketFormat();
-        $ordersBucket = StoreTime::sql('orders.created_at', $format);
+        $ordersBucket = StoreTime::sql('created_at', $format);
         $usersBucket = StoreTime::sql('users.created_at', $format);
 
-        $orders = $this->orders()
-            ->selectRaw("$ordersBucket as bucket, COUNT(*) as orders,
-                COALESCE(SUM(CASE WHEN orders.payment_status = 'paid' THEN orders.grand_total ELSE 0 END), 0) as revenue")
+        $orders = OrderMoney::rows($this->orders())
+            ->selectRaw("$ordersBucket as bucket, COUNT(*) as orders, COALESCE(SUM(net_paise), 0) as revenue")
             ->groupByRaw($ordersBucket)
-            ->toBase()->get()->keyBy('bucket');
+            ->get()->keyBy('bucket');
 
         $customers = User::where('role', 'customer')
             ->whereBetween('users.created_at', $this->period->range())
@@ -120,7 +130,7 @@ class DashboardMetrics
             ->toBase()->pluck('customers', 'bucket');
 
         return collect($this->period->buckets())->map(fn (array $bucket, string $key) => $bucket + [
-            'revenue' => (float) ($orders[$key]->revenue ?? 0),
+            'revenue' => Money::float($orders[$key]->revenue ?? 0),
             'orders' => (int) ($orders[$key]->orders ?? 0),
             'customers' => (int) ($customers[$key] ?? 0),
         ])->values()->all();
@@ -128,16 +138,15 @@ class DashboardMetrics
 
     public function byPaymentMethod(): array
     {
-        return $this->orders()
-            ->selectRaw("orders.payment_method as name, COUNT(*) as orders,
-                COALESCE(SUM(CASE WHEN orders.payment_status = 'paid' THEN orders.grand_total ELSE 0 END), 0) as revenue")
-            ->groupBy('orders.payment_method')
+        return OrderMoney::rows($this->orders())
+            ->selectRaw('payment_method as name, COUNT(*) as orders, COALESCE(SUM(net_paise), 0) as revenue')
+            ->groupBy('payment_method')
             ->orderByDesc('orders')
-            ->toBase()->get()
+            ->get()
             ->map(fn ($row) => [
                 'label' => (new Order(['payment_method' => $row->name]))->paymentMethodLabel(),
                 'value' => (int) $row->orders,
-                'note' => '₹'.number_format((float) $row->revenue, 2).' received',
+                'note' => Money::show((int) $row->revenue).' received after refunds',
                 'url' => route('admin.sales.orders.index', ['payment_method' => $row->name]),
             ])->all();
     }

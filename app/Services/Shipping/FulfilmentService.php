@@ -8,6 +8,7 @@ use App\Services\Shipping\Exceptions\NimbusPostException;
 use App\Services\Shipping\Exceptions\NimbusPostUnavailable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -210,7 +211,17 @@ class FulfilmentService
         }
 
         try {
-            $shipment = $retry ? tap($retry)->update($attributes) : Shipment::create($attributes);
+            // The order row is locked while the slot is claimed: a cancellation either finished before (then we refuse) or
+            // sees this shipment and waits for it.
+            $shipment = DB::transaction(function () use ($order, $retry, $attributes) {
+                $current = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+                if ($reason = $current->fulfilmentBlockedReason()) {
+                    throw new FulfilmentNotAllowed($reason);
+                }
+
+                return $retry ? tap($retry)->update($attributes) : Shipment::create($attributes);
+            });
         } catch (UniqueConstraintViolationException) {
             throw new FulfilmentNotAllowed('A shipment for this order is already being created or exists.');
         }
@@ -263,7 +274,7 @@ class FulfilmentService
 
         Log::info('shipment.booked', ['order_id' => $order->id, 'shipment_id' => $shipment->id]);
 
-        if (config('nimbuspost.auto_pickup')) {
+        if (app(NimbusPostConfig::class)->get('auto_pickup')) {
             $this->schedulePickup($shipment);
         }
 
@@ -423,7 +434,7 @@ class FulfilmentService
             'order_number' => (string) $order->order_number,
             'order_type' => 'b2c',                                    // documented value for a normal forward order
             'payment_mode' => $shipment->payment_type,                // cod | prepaid
-            'warehouse_id' => (string) config('nimbuspost.warehouse_id'),
+            'warehouse_id' => (string) app(NimbusPostConfig::class)->get('warehouse_id'),
             'shipping_address' => array_filter([
                 'name' => (string) $order->shipping_name,
                 'address' => (string) $order->shipping_address_line_1,

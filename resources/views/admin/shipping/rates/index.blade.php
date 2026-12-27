@@ -5,10 +5,10 @@
     <x-admin.breadcrumb :items="[['label' => 'Shipping'], ['label' => 'Rates']]" />
     <x-admin.page-header title="Shipping Rates" subtitle="Manage shipping charges based on zone and weight range">
         <x-slot:actions>
-            <a href="{{ route('admin.shipping.rates.create') }}" class="btn btn-primary">
+            @adminroute('admin.shipping.rates.create')<a href="{{ route('admin.shipping.rates.create') }}" class="btn btn-primary">
                 <i class="ph ph-plus me-1"></i>
                 Add Rate
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -69,17 +69,17 @@
                     <x-admin.status-badge :status="$rate->status" />
                 </td>
                 <td>
-                    <a href="{{ route('admin.shipping.rates.edit', $rate) }}" class="btn btn-sm btn-warning" title="Edit Rate" aria-label="Edit Rate">
+                    @adminroute('admin.shipping.rates.edit')<a href="{{ route('admin.shipping.rates.edit', $rate) }}" class="btn btn-sm btn-warning" title="Edit Rate" aria-label="Edit Rate">
                         <i class="ph ph-pencil-simple"></i>
-                    </a>
+                    </a>@endadminroute
 
-                    <form action="{{ route('admin.shipping.rates.destroy', $rate) }}" method="POST" class="d-inline" data-confirm="Delete this rate?">
+                    @adminroute('admin.shipping.rates.destroy')<form action="{{ route('admin.shipping.rates.destroy', $rate) }}" method="POST" class="d-inline" data-confirm="Delete this rate?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger" title="Delete Rate" aria-label="Delete Rate">
                             <i class="ph ph-trash"></i>
                         </button>
-                    </form>
+                    </form>@endadminroute
                 </td>
             </tr>
         @empty

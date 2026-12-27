@@ -2,8 +2,10 @@
 
 namespace App\Services\Payment;
 
+use App\Models\DuplicatePayment;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\Orders\RefundService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -216,6 +218,8 @@ class RazorpayPaymentService
         return DB::transaction(function () use ($order, $gatewayPaymentId, $gatewayOrderId, $signature, $paidAmountInPaise, $currency, $meta) {
             /** @var Payment $payment */
             $payment = $order->payment()->lockForUpdate()->firstOrFail();
+            // Read again under the lock: a cancellation may have finished since the caller loaded the order.
+            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if ($payment->status === 'paid') {
                 // A paid record without a Razorpay id (marked paid another way) counts as different, too.
@@ -282,13 +286,18 @@ class RazorpayPaymentService
                 ])->save();
             }
 
+            // The money arrived after the order was cancelled: it has to go back.
+            if ($order->order_status === 'cancelled') {
+                app(RefundService::class)->requestForLatePayment($payment);
+            }
+
             Log::info('razorpay.payment_captured', [
                 'order_id' => $order->id,
                 'gateway_payment_id' => $gatewayPaymentId,
             ]);
 
             return self::CAPTURE_OK;
-        });
+        }, 3);
     }
 
     /**
@@ -379,6 +388,10 @@ class RazorpayPaymentService
 
         // Only meta changes: status, paid_at, transaction id and the order stay exactly as they were.
         $payment->forceFill(['meta' => $meta])->save();
+        DuplicatePayment::firstOrCreate(['gateway_payment_id' => $gatewayPaymentId], [
+            'payment_id' => $payment->id, 'order_id' => $payment->order_id, 'amount_paise' => $amountInPaise,
+            'is_test' => $this->modeOf($payment) === 'test', 'received_at' => now(),
+        ]);
 
         return self::CAPTURE_DUPLICATE;
     }

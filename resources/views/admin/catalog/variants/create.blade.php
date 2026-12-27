@@ -7,17 +7,17 @@
     ]" />
     <x-admin.page-header title="Add Variant" subtitle="Create product variant with price, stock and images">
         <x-slot:actions>
-            <a href="{{ route('admin.catalog.variants.index') }}" class="btn btn-light">
+            @adminroute('admin.catalog.variants.index')<a href="{{ route('admin.catalog.variants.index') }}" class="btn btn-light">
                 <i class="ph ph-arrow-left me-1"></i>
                 Back
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
 
     @include('admin.partials.alerts')
 
-    <form action="{{ route('admin.catalog.variants.store') }}" method="POST" enctype="multipart/form-data">
+    @adminroute('admin.catalog.variants.store')<form action="{{ route('admin.catalog.variants.store') }}" method="POST" enctype="multipart/form-data">
         @csrf
 
         <div class="card mb-4">
@@ -131,7 +131,7 @@
 
             <div class="card-body">
                 <div class="mb-3">
-                    <select name="enable_tiered_pricing" class="form-select @error('enable_tiered_pricing') is-invalid @enderror">
+                    <select name="enable_tiered_pricing" aria-label="Tiered pricing" class="form-select @error('enable_tiered_pricing') is-invalid @enderror">
                         <option value="0" @selected(old('enable_tiered_pricing', '0') === '0')>Disable Tiered Pricing</option>
                         <option value="1" @selected(old('enable_tiered_pricing') === '1')>Enable Tiered Pricing</option>
                     </select>
@@ -236,9 +236,9 @@
         @include('admin.catalog.variants.partials.media-manager', ['variant' => null])
 
         <div class="text-end mb-4">
-            <a href="{{ route('admin.catalog.variants.index') }}" class="btn btn-light">
+            @adminroute('admin.catalog.variants.index')<a href="{{ route('admin.catalog.variants.index') }}" class="btn btn-light">
                 Cancel
-            </a>
+            </a>@endadminroute
 
             <button type="submit" class="btn btn-primary">
                 <i class="ph ph-floppy-disk me-1"></i>
@@ -246,7 +246,7 @@
             </button>
         </div>
 
-    </form>
+    </form>@endadminroute
 
     <script src="{{ admin_asset('assets/js/admin/variant-media-manager.js') }}"></script>
 </main>

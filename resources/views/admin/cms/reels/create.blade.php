@@ -4,11 +4,11 @@
         <x-admin.page-header title="Add Reel" subtitle="A homepage shoppable video linked to a product" />
         @include('admin.partials.alerts')
 
-        <form action="{{ route('admin.cms.reels.store') }}" method="POST" enctype="multipart/form-data">
+        @adminroute('admin.cms.reels.store')<form action="{{ route('admin.cms.reels.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             @include('admin.cms.reels._form')
             <button type="submit" class="btn btn-primary">Save Reel</button>
-            <a href="{{ route('admin.cms.reels.index') }}" class="btn btn-light">Cancel</a>
-        </form>
+            @adminroute('admin.cms.reels.index')<a href="{{ route('admin.cms.reels.index') }}" class="btn btn-light">Cancel</a>@endadminroute
+        </form>@endadminroute
     </main>
 </x-admin-layout>

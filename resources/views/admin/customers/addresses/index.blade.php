@@ -8,10 +8,10 @@
         ]" />
         <x-admin.page-header title="Customer Addresses" subtitle="Manage customer billing and shipping addresses">
             <x-slot:actions>
-                <a href="{{ route('admin.customers.show', $customer) }}" class="btn btn-light">
+                @adminroute('admin.customers.show')<a href="{{ route('admin.customers.show', $customer) }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -34,11 +34,11 @@
                         </h5>
 
                         @if ($billingAddress)
-                            <a href="{{ route('admin.customers.addresses.edit', [$customer, $billingAddress]) }}"
+                            @adminroute('admin.customers.addresses.edit')<a href="{{ route('admin.customers.addresses.edit', [$customer, $billingAddress]) }}"
                              class="btn btn-sm btn-warning"
                              title="Edit Address" aria-label="Edit Address">
                                 <i class="ph ph-pencil-simple"></i>
-                            </a>
+                            </a>@endadminroute
                         @endif
                     </div>
 
@@ -78,11 +78,11 @@
                         </h5>
 
                         @if ($shippingAddress)
-                            <a href="{{ route('admin.customers.addresses.edit', [$customer, $shippingAddress]) }}"
+                            @adminroute('admin.customers.addresses.edit')<a href="{{ route('admin.customers.addresses.edit', [$customer, $shippingAddress]) }}"
                             class="btn btn-sm btn-warning"
                             title="Edit Address" aria-label="Edit Address">
                                 <i class="ph ph-pencil-simple"></i>
-                            </a>
+                            </a>@endadminroute
                         @endif
                     </div>
 
@@ -120,11 +120,11 @@
 
                 <h5 class="mb-0">Saved Addresses</h5>
 
-                <a href="{{ route('admin.customers.addresses.create', $customer) }}"
+                @adminroute('admin.customers.addresses.create')<a href="{{ route('admin.customers.addresses.create', $customer) }}"
                 class="btn btn-primary btn-sm">
                     <i class="ph ph-plus me-1"></i>
                     Add Address
-                </a>
+                </a>@endadminroute
 
             </div>
 
@@ -187,19 +187,19 @@
 
                                 <td>
 
-                                    <a href="{{ route('admin.customers.addresses.edit', [$customer, $address]) }}"
+                                    @adminroute('admin.customers.addresses.edit')<a href="{{ route('admin.customers.addresses.edit', [$customer, $address]) }}"
                                     class="btn btn-sm btn-warning"
                                     title="Edit Address" aria-label="Edit Address">
                                         <i class="ph ph-pencil-simple"></i>
-                                    </a>
+                                    </a>@endadminroute
 
-                                    <form action="{{ route('admin.customers.addresses.destroy', [$customer, $address]) }}" method="POST" class="d-inline" data-confirm="Delete this address?">
+                                    @adminroute('admin.customers.addresses.destroy')<form action="{{ route('admin.customers.addresses.destroy', [$customer, $address]) }}" method="POST" class="d-inline" data-confirm="Delete this address?">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-danger" title="Delete" aria-label="Delete">
                                             <i class="ph ph-trash"></i>
                                         </button>
-                                    </form>
+                                    </form>@endadminroute
 
                                 </td>
 

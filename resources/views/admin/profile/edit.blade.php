@@ -13,17 +13,17 @@
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Role</label>
-                    <input type="text" class="form-control" value="{{ ucfirst($user->role) }}" disabled readonly>
+                    <input aria-label="Role" type="text" class="form-control" value="{{ ucfirst($user->role) }}" disabled readonly>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Status</label>
-                    <input type="text" class="form-control" value="{{ ucfirst($user->status) }}" disabled readonly>
+                    <input aria-label="Status" type="text" class="form-control" value="{{ ucfirst($user->status) }}" disabled readonly>
                 </div>
             </div>
         </div>
     </div>
 
-    <form action="{{ route('admin.profile.update') }}" method="POST" enctype="multipart/form-data">
+    @adminroute('admin.profile.update')<form action="{{ route('admin.profile.update') }}" method="POST" enctype="multipart/form-data">
         @csrf
         @method('PUT')
 
@@ -57,7 +57,7 @@
 
                         @if ($user->avatar)
                             <div class="mt-2" style="position:relative; width:80px;">
-                                <img src="{{ \Illuminate\Support\Facades\Storage::url($user->avatar) }}" width="80" height="80" class="rounded border" style="object-fit: cover;" alt="{{ $user->name }}">
+                                <img src="{{ storage_image_url($user->avatar, asset('images/placeholders/product.svg')) }}" width="80" height="80" class="rounded border" style="object-fit: cover;" alt="{{ $user->name }}">
                                 <button
                                     type="submit"
                                     form="delete-admin-avatar"
@@ -81,16 +81,16 @@
                 </button>
             </div>
         </div>
-    </form>
+    </form>@endadminroute
 
     @if ($user->avatar)
-        <form id="delete-admin-avatar" action="{{ route('admin.profile.avatar.destroy') }}" method="POST">
+        @adminroute('admin.profile.avatar.destroy')<form id="delete-admin-avatar" action="{{ route('admin.profile.avatar.destroy') }}" method="POST">
             @csrf
             @method('DELETE')
-        </form>
+        </form>@endadminroute
     @endif
 
-    <form action="{{ route('admin.profile.password') }}" method="POST">
+    @adminroute('admin.profile.password')<form action="{{ route('admin.profile.password') }}" method="POST">
         @csrf
         @method('PUT')
 
@@ -127,7 +127,7 @@
                 </button>
             </div>
         </div>
-    </form>
+    </form>@endadminroute
 
 </main>
 </x-admin-layout>

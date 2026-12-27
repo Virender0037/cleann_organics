@@ -5,10 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateAdminPasswordRequest;
 use App\Http\Requests\Admin\UpdateAdminProfileRequest;
+use App\Support\ImageSizes;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 /**
@@ -31,15 +32,24 @@ class ProfileController extends Controller
 
         if ($request->hasFile('avatar')) {
             if ($user->avatar) {
-                Storage::disk('public')->delete($user->avatar);
+                ImageSizes::delete($user->avatar);
             }
 
-            $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
+            $data['avatar'] = ImageSizes::store($request->file('avatar'), 'avatars');
         }
 
         $user->update($data);
 
         return back()->with('success', 'Profile updated.');
+    }
+
+    /** The colour scheme of this person's admin panel, on every device they sign in on. */
+    public function updateTheme(Request $request): JsonResponse|RedirectResponse
+    {
+        $theme = $request->validate(['theme' => ['required', 'in:light,dark,system']])['theme'];
+        $request->user()->forceFill(['admin_theme' => $theme])->saveQuietly();
+
+        return $request->expectsJson() ? response()->json(['theme' => $theme]) : back();
     }
 
     public function updatePassword(UpdateAdminPasswordRequest $request): RedirectResponse
@@ -56,7 +66,7 @@ class ProfileController extends Controller
         $user = $request->user();
 
         if ($user->avatar) {
-            Storage::disk('public')->delete($user->avatar);
+            ImageSizes::delete($user->avatar);
             $user->update(['avatar' => null]);
         }
 

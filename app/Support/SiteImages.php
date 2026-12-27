@@ -35,6 +35,12 @@ final class SiteImages
     public const FALLBACK_FAQ_IMAGE = 'images/banner/banner-lg-09.png';
 
     /** @param  array<string, mixed>  $general */
+    public static function headerLogoPath(array $general): ?string
+    {
+        return self::logo($general, 'header_logo')['path'];
+    }
+
+    /** @param  array<string, mixed>  $general */
     public static function headerLogoUrl(array $general): string
     {
         return self::logo($general, 'header_logo')['url'];
@@ -42,7 +48,7 @@ final class SiteImages
 
     /**
      * @param  array<string, mixed>  $general
-     * @return array{url: string, dedicated: bool} dedicated = the footer's own upload (made for the dark footer)
+     * @return array{url: string, dedicated: bool, path: ?string} dedicated = the footer's own upload (made for the dark footer)
      */
     public static function footerLogo(array $general): array
     {
@@ -57,15 +63,15 @@ final class SiteImages
 
     /**
      * @param  array<string, mixed>  $general
-     * @return array{url: string, dedicated: bool}
+     * @return array{url: string, dedicated: bool, path: ?string}
      */
     private static function logo(array $general, string $slotKey): array
     {
         if ($own = self::versioned($general[$slotKey] ?? null)) {
-            return ['url' => $own, 'dedicated' => true];
+            return ['url' => $own, 'dedicated' => true, 'path' => $general[$slotKey]];
         }
 
-        return ['url' => self::versioned($general['logo'] ?? null) ?? asset(self::FALLBACK_LOGO), 'dedicated' => false];
+        return ['url' => self::versioned($general['logo'] ?? null) ?? asset(self::FALLBACK_LOGO), 'dedicated' => false, 'path' => $general['logo'] ?? null];
     }
 
     /**

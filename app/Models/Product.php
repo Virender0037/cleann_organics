@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 class Product extends Model
 {
@@ -108,13 +110,14 @@ class Product extends Model
      * since this reads $this->tags directly; a single extra query here is
      * fine since related products are only computed once per detail page.
      */
-    public function relatedProducts(int $limit = 8)
+    public function relatedProducts(int $limit = 8, array $exclude = [])
     {
         $tagIds = $this->tags->pluck('id');
 
         return static::query()
             ->public()
             ->where('id', '!=', $this->id)
+            ->when($exclude, fn ($query) => $query->whereNotIn('id', $exclude))
             ->where(function ($query) use ($tagIds) {
                 $query->where('category_id', $this->category_id);
 
@@ -122,18 +125,38 @@ class Product extends Model
                     $query->orWhereHas('tags', fn ($q) => $q->whereIn('tags.id', $tagIds));
                 }
             })
-            ->with([
-                'category:id,name,slug',
-                'variants' => fn ($q) => $q->where('status', 'active')->orderByDesc('is_default')->orderBy('sort_order'),
-                'variants.images',
-                'visibleMarketplacePrices',
-            ])
-            ->withCount(['reviews as approved_review_count' => fn ($q) => $q->where('status', 'approved')])
-            ->withAvg(['reviews as approved_average_rating' => fn ($q) => $q->where('status', 'approved')], 'rating')
+            ->forCards()
             ->orderByDesc('is_featured')
             ->orderByDesc('sort_order')
             ->limit($limit)
             ->get();
+    }
+
+    /** Everything a product card shows, loaded with a fixed number of queries. */
+    public function scopeForCards($query)
+    {
+        return $query->with([
+            'category:id,name,slug',
+            'variants' => fn ($q) => $q->where('status', 'active')->orderByDesc('is_default')->orderBy('sort_order'),
+            'variants.images',
+            'visibleMarketplacePrices',
+        ])
+            ->withCount(['reviews as approved_review_count' => fn ($q) => $q->where('status', 'approved')])
+            ->withAvg(['reviews as approved_average_rating' => fn ($q) => $q->where('status', 'approved')], 'rating');
+    }
+
+    /**
+     * Products staff chose for this page (Admin → Products → Related products), by list and in their order. Leaves out
+     * hidden choices and products shoppers cannot open.
+     *
+     * @return Collection<string, EloquentCollection<int, Product>>
+     */
+    public function chosenProducts(): Collection
+    {
+        $relations = ProductRelation::where('product_id', $this->id)->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
+        $products = $relations->isEmpty() ? collect() : static::query()->public()->whereKeyNot($this->id)->whereIn('id', $relations->pluck('related_product_id'))->forCards()->get()->keyBy('id');
+
+        return $relations->groupBy('type')->map(fn ($group) => new EloquentCollection($group->map(fn ($relation) => $products->get($relation->related_product_id))->filter()->values()->all()));
     }
 
     /**

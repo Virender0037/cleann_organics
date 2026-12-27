@@ -39,7 +39,7 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request, AccountDeletionService $accounts): RedirectResponse
     {
-        if ($request->user()->role === 'superadmin') {
+        if ($request->user()->isStaff()) {
             return back()->with('error', 'Administrator accounts cannot be deleted here.');
         }
 

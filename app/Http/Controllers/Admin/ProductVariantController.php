@@ -10,6 +10,10 @@ use App\Models\ProductVariant;
 use App\Models\ProductVariantImage;
 use App\Services\Admin\SpreadsheetImportReader;
 use App\Services\CsvExporter;
+use App\Services\Inventory\StockChanged;
+use App\Services\Inventory\StockService;
+use App\Support\AdminAccess;
+use App\Support\ImageSizes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +21,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -37,7 +41,7 @@ class ProductVariantController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $products = Product::orderBy('name')->get();
+        $products = Product::orderBy('name')->get(['id', 'name']);
 
         return view('admin.catalog.variants.index', compact('variants', 'products'));
     }
@@ -277,7 +281,7 @@ class ProductVariantController extends Controller
                         $variantData['sort_order'] = (int) $data['sort_order'];
                     }
 
-                    $variant = ProductVariant::create($variantData);
+                    $variant = StockService::describe('import', ['source' => 'import', 'reason' => 'Variant import'], fn () => ProductVariant::create($variantData));
 
                     if ($variant->is_default) {
                         $this->enforceSingleDefaultVariant($variant);
@@ -321,7 +325,7 @@ class ProductVariantController extends Controller
 
     public function create(): View
     {
-        $products = Product::orderBy('name')->get();
+        $products = Product::orderBy('name')->get(['id', 'name']);
 
         return view('admin.catalog.variants.create', compact('products'));
     }
@@ -332,7 +336,7 @@ class ProductVariantController extends Controller
             $data = $request->safe()->except(['new_media', 'media_order', 'primary_selector']);
             $data['sort_order'] = $data['sort_order'] ?? 0;
 
-            $variant = ProductVariant::create($data);
+            $variant = StockService::describe('variant_created', ['reason' => 'Starting stock'], fn () => ProductVariant::create($data));
 
             if ($variant->is_default) {
                 $this->enforceSingleDefaultVariant($variant);
@@ -347,7 +351,7 @@ class ProductVariantController extends Controller
     public function edit(ProductVariant $variant): View
     {
         $variant->load('images');
-        $products = Product::orderBy('name')->get();
+        $products = Product::orderBy('name')->get(['id', 'name']);
 
         return view('admin.catalog.variants.edit', compact('variant', 'products'));
     }
@@ -355,8 +359,25 @@ class ProductVariantController extends Controller
     public function update(UpdateProductVariantRequest $request, ProductVariant $variant): RedirectResponse
     {
         DB::transaction(function () use ($request, $variant) {
-            $data = $request->safe()->except(['new_media', 'media_order', 'primary_selector']);
+            $data = $request->safe()->except(['new_media', 'media_order', 'primary_selector', 'stock_quantity', 'stock_was']);
             $data['sort_order'] = $data['sort_order'] ?? 0;
+
+            // Stock goes through its own service. Untouched in the form = not touched here, so an order placed while the
+            // page was open is never undone.
+            $stock = $request->validated('stock_quantity');
+            $seen = $request->validated('stock_was');
+
+            if ($stock !== null && ($seen === null || (int) $stock !== (int) $seen)) {
+                abort_unless(AdminAccess::allows('inventory.update'), 403, 'Your role cannot change stock.');
+
+                try {
+                    app(StockService::class)->set($variant->id, (int) $stock, 'variant_edit', ['reason' => 'Edited on the variant page'], $seen === null ? null : (int) $seen);
+                } catch (StockChanged $e) {
+                    throw ValidationException::withMessages(['stock_quantity' => $e->getMessage()]);
+                }
+
+                $variant->refresh();
+            }
 
             $variant->update($data);
 
@@ -392,7 +413,7 @@ class ProductVariantController extends Controller
         $promoted = null;
 
         DB::transaction(function () use ($variant, $image, $wasPrimary, &$promoted) {
-            Storage::disk('public')->delete($image->image);
+            ImageSizes::delete($image->image);
             $image->delete();
 
             // Re-normalize remaining sort_order to 1..N with no gaps.
@@ -520,7 +541,7 @@ class ProductVariantController extends Controller
                 $folder = "products/{$variant->product_id}/variants/{$variant->id}/".($mediaType === 'video' ? 'videos' : 'images');
 
                 $image = $variant->images()->create([
-                    'image' => $file->store($folder, 'public'),
+                    'image' => ImageSizes::store($file, $folder),
                     'media_type' => $mediaType,
                     'is_primary' => false,
                     'sort_order' => $sortOrder,

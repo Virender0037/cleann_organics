@@ -8,10 +8,10 @@
         ]" />
         <x-admin.page-header title="Add FAQ" subtitle="Create a new frequently asked question">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.faqs.index') }}" class="btn btn-light">
+                @adminroute('admin.cms.faqs.index')<a href="{{ route('admin.cms.faqs.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -63,7 +63,7 @@
             </div>
 
             <x-slot:actions>
-                <a href="{{ route('admin.cms.faqs.index') }}" class="btn btn-light">Cancel</a>
+                @adminroute('admin.cms.faqs.index')<a href="{{ route('admin.cms.faqs.index') }}" class="btn btn-light">Cancel</a>@endadminroute
 
                 <button type="submit" class="btn btn-primary">
                     <i class="ph ph-floppy-disk me-1"></i>

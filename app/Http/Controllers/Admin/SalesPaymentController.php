@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Services\CsvExporter;
+use App\Services\Orders\NotAllowed;
 use App\Services\Payment\ManualUpiPaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -67,8 +69,8 @@ class SalesPaymentController extends Controller
             })
             ->when($request->filled('payment_method'), fn ($query) => $query->where('payment_method', $request->string('payment_method')))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
-            ->latest()
-            ->lazy(200);
+            ->reorder()
+            ->lazyByIdDesc(500);
 
         $headers = ['id', 'order_number', 'customer_name', 'customer_email', 'transaction_id', 'payment_method', 'amount', 'status', 'paid_at'];
 
@@ -101,10 +103,20 @@ class SalesPaymentController extends Controller
         }
 
         $validated = $request->validate([
-            'admin_note' => ['nullable', 'string', 'max:500'],
+            // A cash deposit or an unclear statement line has no reference: then the note has to say how it was checked.
+            'reference' => ['nullable', 'string', 'max:100', Rule::requiredIf(fn () => $payment->payment_method === 'bank_transfer' && blank($request->input('admin_note')))],
+            'admin_note' => ['nullable', 'string', 'max:500', 'required_if_accepted:separate_transfer'],
+            'separate_transfer' => ['nullable', 'boolean'],
+        ], [
+            'reference.required' => 'Enter the reference from the bank statement. If there is none, write in the note how you checked the transfer.',
+            'admin_note.required_if_accepted' => 'Write in the note why this is a separate transfer.',
         ]);
 
-        $this->manualUpi->verify($payment, $validated['admin_note'] ?? null, $request->user());
+        try {
+            $this->manualUpi->verify($payment, $validated['admin_note'] ?? null, $request->user(), $validated['reference'] ?? null, $request->boolean('separate_transfer'));
+        } catch (NotAllowed $e) {
+            return redirect()->route('admin.sales.payments.show', $payment)->withInput()->with('duplicate_reference', true)->withErrors(['reference' => $e->getMessage()]);
+        }
 
         return redirect()
             ->route('admin.sales.payments.show', $payment)

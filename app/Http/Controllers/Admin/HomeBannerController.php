@@ -8,9 +8,9 @@ use App\Models\Category;
 use App\Models\HomeBanner;
 use App\Models\Product;
 use App\Models\Tag;
+use App\Support\ImageSizes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 /**
@@ -80,7 +80,7 @@ class HomeBannerController extends Controller
     {
         foreach ($paths as $path) {
             if ($path) {
-                Storage::disk('public')->delete($path);
+                ImageSizes::delete($path);
             }
         }
     }
@@ -107,7 +107,7 @@ class HomeBannerController extends Controller
         foreach (['image' => 'remove_image', 'mobile_image' => 'remove_mobile_image'] as $field => $removeFlag) {
             if ($request->hasFile($field)) {
                 $this->deleteFiles([$existing?->{$field}]);
-                $data[$field] = $request->file($field)->store('home-banners', 'public');
+                $data[$field] = ImageSizes::store($request->file($field), 'home-banners');
             } elseif ($existing && $request->boolean($removeFlag)) {
                 $this->deleteFiles([$existing->{$field}]);
                 $data[$field] = null;

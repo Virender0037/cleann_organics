@@ -8,10 +8,10 @@
         ]" />
         <x-admin.page-header title="Edit Testimonial" subtitle="Update customer testimonial">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.testimonials.index') }}" class="btn btn-light">
+                @adminroute('admin.cms.testimonials.index')<a href="{{ route('admin.cms.testimonials.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -64,7 +64,7 @@
 
                     @if ($testimonial->image)
                         <div class="mt-2">
-                            <img src="{{ \Illuminate\Support\Facades\Storage::url($testimonial->image) }}"
+                            <img src="{{ storage_image_url($testimonial->image, asset('images/placeholders/product.svg')) }}"
                                  class="rounded-circle border"
                                  width="90"
                                  height="90"
@@ -104,7 +104,7 @@
             </div>
 
             <x-slot:actions>
-                <a href="{{ route('admin.cms.testimonials.index') }}" class="btn btn-light">Cancel</a>
+                @adminroute('admin.cms.testimonials.index')<a href="{{ route('admin.cms.testimonials.index') }}" class="btn btn-light">Cancel</a>@endadminroute
 
                 <button type="submit" class="btn btn-primary">
                     <i class="ph ph-floppy-disk me-1"></i>

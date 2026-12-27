@@ -10,7 +10,9 @@ use App\Services\Storefront\PricePresenter;
 use App\Services\Storefront\ReviewEligibility;
 use App\Services\Storefront\StorefrontSettings;
 use App\Services\Storefront\WishlistService;
+use App\Support\ImageSizes;
 use App\Support\ProductUrls;
+use App\Support\SlugHistory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,16 +33,7 @@ class ProductController extends Controller
     {
         $product = Product::query()
             ->public()
-            ->with([
-                'category:id,name,slug',
-                'taxRate',
-                'specifications' => fn ($q) => $q->orderBy('sort_order'),
-                'tags:id,name,slug',
-                'variants' => fn ($q) => $q->where('status', 'active')->orderByDesc('is_default')->orderBy('sort_order'),
-                'variants.images',
-                'visibleMarketplacePrices',
-                'reviews' => fn ($q) => $q->where('status', 'approved')->latest()->with('user:id,name'),
-            ])
+            ->with($this->pageData())
             ->where('slug', $slug)
             ->first();
 
@@ -48,13 +41,39 @@ class ProductController extends Controller
         // permanent redirect to the product's real URL instead of a 404, so links shared before a slug was tidied
         // keep working. Query string (e.g. ?variant=) is kept.
         if (! $product) {
-            $match = ProductUrls::findLoose($slug);
-            abort_unless($match && $match->slug !== $slug, 404);
+            $current = SlugHistory::target(Product::class, $slug, fn ($query) => $query->public()) ?? ProductUrls::findLoose($slug)?->slug;
+            abort_unless($current !== null && $current !== $slug, 404);
 
-            $query = $request->getQueryString();
-
-            return redirect()->to(route('products.show', $match->slug).($query ? '?'.$query : ''), 301);
+            return SlugHistory::redirect($request, Product::class, $current);
         }
+
+        // MariaDB finds "Bamboo-Diary" under "bamboo-diary": one page, one address.
+        if ($product->slug !== $slug) {
+            return SlugHistory::redirect($request, Product::class, $product->slug);
+        }
+
+        return $this->viewFor($request, $product);
+    }
+
+    /** Everything the page shows, loaded with a fixed number of queries. */
+    private function pageData(): array
+    {
+        return [
+            'category:id,name,slug',
+            'taxRate',
+            'specifications' => fn ($q) => $q->orderBy('sort_order'),
+            'tags:id,name,slug',
+            'variants' => fn ($q) => $q->where('status', 'active')->orderByDesc('is_default')->orderBy('sort_order'),
+            'variants.images',
+            'visibleMarketplacePrices',
+            'reviews' => fn ($q) => $q->where('status', 'approved')->latest()->with('user:id,name'),
+        ];
+    }
+
+    /** The page of a product, also for the admin preview of one that is not published. */
+    public function viewFor(Request $request, Product $product): View
+    {
+        $product->loadMissing($this->pageData());
 
         // Already ordered is_default desc, sort_order asc — first() is the
         // variant to show initially, or null if the product has none (it
@@ -114,7 +133,8 @@ class ProductController extends Controller
             'isWishlisted' => $this->wishlist->isWishlisted($product->id),
             'userReview' => $userReview,
             'canReview' => Auth::check() && app(ReviewEligibility::class)->canReview(Auth::id(), $product->id),
-            'relatedProducts' => $product->relatedProducts(),
+            'chosenProducts' => $chosen = $product->chosenProducts(),
+            'relatedProducts' => $product->relatedProducts(exclude: $chosen->flatten()->pluck('id')->all()),
             'deliveryCheckAvailable' => app(NimbusPostService::class)->isConfigured(),
             'metaTitle' => $product->meta_title ?: $product->name,
             'metaDescription' => $product->meta_description ?: $product->short_description,
@@ -158,6 +178,7 @@ class ProductController extends Controller
                     'url' => $image->media_type === 'video'
                         ? Storage::url($image->image)
                         : storage_image_url($image->image, asset('images/placeholders/product.svg')),
+                    'srcset' => $image->media_type === 'video' ? '' : ImageSizes::srcset($image->image),
                     'type' => $image->media_type,
                     'is_primary' => (bool) $image->is_primary,
                 ])->values(),

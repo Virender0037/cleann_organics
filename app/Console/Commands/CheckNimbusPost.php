@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Shipping\Exceptions\NimbusPostException;
+use App\Services\Shipping\NimbusPostConfig;
 use App\Services\Shipping\NimbusPostService;
 use Illuminate\Console\Command;
 
@@ -17,16 +18,16 @@ class CheckNimbusPost extends Command
 
     protected $description = 'Verify NimbusPost configuration and authentication (read-only; prints no secrets)';
 
-    public function handle(NimbusPostService $nimbus): int
+    public function handle(NimbusPostService $nimbus, NimbusPostConfig $config): int
     {
         $this->line('NIMBUSPOST_ENABLED: '.($nimbus->isEnabled() ? 'true' : 'false'));
         $this->line('Base URL: '.config('nimbuspost.base_url'));
 
         foreach (['NIMBUSPOST_API_KEY' => 'api_key', 'NIMBUSPOST_API_SECRET' => 'api_secret', 'NIMBUSPOST_WAREHOUSE_ID' => 'warehouse_id', 'NIMBUSPOST_PICKUP_PINCODE' => 'pickup_pincode'] as $name => $key) {
-            $this->line(str_pad($name, 28).(filled(config('nimbuspost.'.$key)) ? 'set' : 'MISSING'));
+            $this->line(str_pad($name, 28).(filled($config->get($key)) ? 'set' : 'MISSING'));
         }
 
-        $apiKey = (string) config('nimbuspost.api_key');
+        $apiKey = (string) $config->get('api_key');
         if ($apiKey !== '' && ! str_starts_with($apiKey, 'npk_')) {
             $this->warn('NIMBUSPOST_API_KEY does not start with "npk_" — v2 key ids always do. Check you pasted the key id, not the secret.');
         }
@@ -50,7 +51,7 @@ class CheckNimbusPost extends Command
 
         $this->info('Authentication OK (GET /v2/warehouses succeeded).');
 
-        $configured = (string) config('nimbuspost.warehouse_id');
+        $configured = (string) $config->get('warehouse_id');
         $found = false;
         foreach ($warehouses as $warehouse) {
             $id = (string) ($warehouse['warehouse_id'] ?? '');
@@ -66,7 +67,7 @@ class CheckNimbusPost extends Command
             return self::FAILURE;
         }
 
-        if (blank(config('nimbuspost.pickup_pincode'))) {
+        if (blank($config->get('pickup_pincode'))) {
             $this->warn('NIMBUSPOST_PICKUP_PINCODE is not set — use the pincode of the warehouse marked *.');
 
             return self::FAILURE;

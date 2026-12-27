@@ -7,10 +7,10 @@
     ]" />
     <x-admin.page-header title="Add Category" subtitle="Create a new product category">
         <x-slot:actions>
-            <a href="{{ route('admin.catalog.categories.index') }}" class="btn btn-light">
+            @adminroute('admin.catalog.categories.index')<a href="{{ route('admin.catalog.categories.index') }}" class="btn btn-light">
                 <i class="ph ph-arrow-left me-1"></i>
                 Back
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -140,10 +140,10 @@
         </div>
 
         <x-slot:actions>
-            <a href="{{ route('admin.catalog.categories.index') }}"
+            @adminroute('admin.catalog.categories.index')<a href="{{ route('admin.catalog.categories.index') }}"
                class="btn btn-light">
                 Cancel
-            </a>
+            </a>@endadminroute
 
             <button type="submit" class="btn btn-primary">
                 <i class="ph ph-floppy-disk me-1"></i>

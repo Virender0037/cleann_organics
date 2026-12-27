@@ -8,7 +8,7 @@
 @endphp
 <li class="sf-line" data-cart-line data-item-key="{{ $line['key'] }}">
     <a href="{{ $line['product_url'] ?? route('shop') }}" class="sf-line__img" tabindex="-1" aria-hidden="true">
-        <img src="{{ $line['thumbnail_url'] ?? asset('images/placeholders/product.svg') }}" alt="" width="96" height="96" style="max-width:120px;max-height:120px;" loading="lazy">
+        <img src="{{ $line['thumbnail_url'] ?? asset('images/placeholders/product.svg') }}" {{ image_sizes($line['thumbnail_path'] ?? null, '96px') }} alt="" width="96" height="96" style="max-width:120px;max-height:120px;" loading="lazy">
     </a>
     <div class="sf-line__text">
         <h3><a href="{{ $line['product_url'] ?? route('shop') }}">{{ $name }}</a></h3>

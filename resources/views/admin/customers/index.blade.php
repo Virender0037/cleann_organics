@@ -5,10 +5,10 @@
         <x-admin.breadcrumb :items="[['label' => 'Customers']]" />
         <x-admin.page-header title="Customers" subtitle="Manage registered customers and their accounts">
             <x-slot:actions>
-                <a href="{{ route('admin.customers.export', request()->query()) }}" class="btn btn-light-secondary me-2">
+                @adminroute('admin.customers.export')<a href="{{ route('admin.customers.export', request()->query()) }}" class="btn btn-light-secondary me-2">
                     <i class="ph ph-download-simple me-1"></i>
                     Export
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -96,23 +96,23 @@
 
                     <td>
 
-                        <a href="{{ route('admin.customers.show', $customer) }}"
+                        @adminroute('admin.customers.show')<a href="{{ route('admin.customers.show', $customer) }}"
                            class="btn btn-sm btn-info" title="View Customer" aria-label="View Customer">
                             <i class="ph ph-eye"></i>
-                        </a>
+                        </a>@endadminroute
 
-                        <a href="{{ route('admin.customers.edit', $customer) }}"
+                        @adminroute('admin.customers.edit')<a href="{{ route('admin.customers.edit', $customer) }}"
                         class="btn btn-sm btn-warning" title="Edit Customer" aria-label="Edit Customer">
                             <i class="ph ph-pencil-simple"></i>
-                        </a>
+                        </a>@endadminroute
 
-                        <form action="{{ route('admin.customers.destroy', $customer) }}" method="POST" class="d-inline" data-confirm="Delete this customer?">
+                        @adminroute('admin.customers.destroy')<form action="{{ route('admin.customers.destroy', $customer) }}" method="POST" class="d-inline" data-confirm="Delete this customer?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-danger" title="Delete Customer" aria-label="Delete Customer">
                                 <i class="ph ph-trash"></i>
                             </button>
-                        </form>
+                        </form>@endadminroute
 
                     </td>
 

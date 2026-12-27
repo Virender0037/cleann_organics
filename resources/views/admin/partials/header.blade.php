@@ -1,6 +1,19 @@
 <!doctype html>
-<html lang="en">
+@php($theme = in_array(auth('admin')->user()?->admin_theme, ['dark', 'system'], true) ? auth('admin')->user()->admin_theme : 'light')
+<html lang="en" data-ap-theme="{{ $theme }}" data-bs-theme="{{ $theme === 'dark' ? 'dark' : 'light' }}">
   <head>
+    {{-- Before any style is applied, so a dark page never flashes white. --}}
+    <script>
+      (function (page) {
+        var dark = window.matchMedia('(prefers-color-scheme: dark)');
+        page.apTheme = function () {
+          var chosen = page.getAttribute('data-ap-theme');
+          page.setAttribute('data-bs-theme', chosen === 'dark' || (chosen === 'system' && dark.matches) ? 'dark' : 'light');
+        };
+        page.apTheme();
+        dark.addEventListener('change', page.apTheme);
+      })(document.documentElement);
+    </script>
     <title>{{ filled($title ?? null) ? $title.' · ' : '' }}Cleann Organics admin</title>
     <!-- [Meta] -->
     <meta charset="utf-8" />

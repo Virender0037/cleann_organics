@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Auth\Google\GoogleSignInConfig;
 use App\Services\Payment\RazorpayConfig;
 use App\Services\Shipping\Exceptions\NimbusPostException;
+use App\Services\Shipping\NimbusPostConfig;
 use App\Services\Shipping\NimbusPostService;
 use App\Support\MailDelivery;
 use Illuminate\Http\RedirectResponse;
@@ -61,11 +62,11 @@ class IntegrationStatusController extends Controller
 
         try {
             $warehouses = $nimbus->warehouses();
-            $wanted = (string) config('nimbuspost.warehouse_id');
+            $wanted = (string) app(NimbusPostConfig::class)->get('warehouse_id');
             $found = collect($warehouses)->contains(fn ($warehouse) => (string) data_get($warehouse, 'warehouse_id', data_get($warehouse, 'id')) === $wanted);
             [$ok, $message] = $found
                 ? [true, 'NimbusPost accepted the API key, and your pickup warehouse was found.']
-                : [false, 'NimbusPost accepted the API key, but the warehouse in NIMBUSPOST_WAREHOUSE_ID was not found in the account.'];
+                : [false, 'NimbusPost accepted the API key, but the chosen pickup warehouse was not found in the account.'];
         } catch (\Throwable $e) {
             report($e);
             [$ok, $message] = [false, $e instanceof NimbusPostException ? $e->getMessage() : 'NimbusPost could not be reached. Try again in a few minutes.'];

@@ -5,15 +5,19 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateOrderStatusRequest;
 use App\Models\Order;
+use App\Models\OrderCancellation;
 use App\Models\Setting;
 use App\Models\Shipment;
 use App\Services\CsvExporter;
+use App\Services\Orders\CancellationService;
+use App\Services\Orders\OrderPolicies;
 use App\Services\Shipping\FulfilmentService;
 use App\Services\Shipping\NimbusPostService;
 use App\Support\StoreTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -75,8 +79,8 @@ class SalesOrderController extends Controller
     public function export(Request $request, CsvExporter $exporter): StreamedResponse
     {
         $orders = $this->filtered($request)
-            ->latest()
-            ->lazy(200);
+            ->reorder()
+            ->lazyByIdDesc(500);
 
         $headers = ['id', 'order_number', 'customer_name', 'customer_email', 'total', 'payment_status', 'payment_method', 'order_status', 'date', 'shipping_status', 'courier', 'awb_number'];
 
@@ -102,13 +106,15 @@ class SalesOrderController extends Controller
     {
         $order->load(['user', 'address', 'items', 'payment', 'returns']);
 
-        $order->load(['earnedVoucher', 'shipments', 'activeShipment']);
+        $order->load(['earnedVoucher', 'shipments', 'activeShipment', 'cancellations', 'refunds.events']);
 
         $fulfilment = app(FulfilmentService::class);
         $nimbus = app(NimbusPostService::class);
 
         return view('admin.sales.orders.show', [
             'order' => $order,
+            'cancelBlocked' => app(CancellationService::class)->blockedReason($order),
+            'partialCancellation' => app(OrderPolicies::class)->on('partial_cancellation'),
             'shipmentBlockers' => $fulfilment->blockers($order),
             'packageSuggestion' => $fulfilment->packageSuggestion($order),
             'nimbusConfigured' => $nimbus->isConfigured(),
@@ -156,10 +162,20 @@ class SalesOrderController extends Controller
             return back()->with('error', 'This order cannot be marked "'.$target.'" yet: '.$blocked);
         }
 
-        $order->update([
-            'order_status' => $target,
-            $target.'_at' => $order->{$target.'_at'} ?? now(),
-        ]);
+        // Decided on the row as it is now: a cancellation or another admin may have been faster.
+        $moved = DB::transaction(function () use ($order, $target) {
+            $current = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if ($current->order_status !== $order->order_status || OrderCancellation::where('open_order_id', $order->id)->where('status', OrderCancellation::PROCESSING)->exists()) {
+                return false;
+            }
+
+            return $current->update(['order_status' => $target, $target.'_at' => $current->{$target.'_at'} ?? now()]);
+        });
+
+        if (! $moved) {
+            return back()->with('error', 'This order changed or is being cancelled. Reload the page and check it.');
+        }
 
         return back()->with('success', 'Order marked as '.$target.'.');
     }

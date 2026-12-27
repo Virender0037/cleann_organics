@@ -4,20 +4,20 @@
     <x-admin.breadcrumb :items="[['label' => 'Catalog'], ['label' => 'Variants']]" />
     <x-admin.page-header title="Product Variants" subtitle="Manage product variant pricing, stock and images">
         <x-slot:actions>
-            <a href="{{ route('admin.catalog.variants.import') }}" class="btn btn-light-primary me-2">
+            @adminroute('admin.catalog.variants.import')<a href="{{ route('admin.catalog.variants.import') }}" class="btn btn-light-primary me-2">
                 <i class="ph ph-upload-simple me-1"></i>
                 Import
-            </a>
+            </a>@endadminroute
 
-            <a href="{{ route('admin.catalog.variants.export', request()->query()) }}" class="btn btn-light-secondary me-2">
+            @adminroute('admin.catalog.variants.export')<a href="{{ route('admin.catalog.variants.export', request()->query()) }}" class="btn btn-light-secondary me-2">
                 <i class="ph ph-download-simple me-1"></i>
                 Export
-            </a>
+            </a>@endadminroute
 
-            <a href="{{ route('admin.catalog.variants.create') }}" class="btn btn-primary">
+            @adminroute('admin.catalog.variants.create')<a href="{{ route('admin.catalog.variants.create') }}" class="btn btn-primary">
                 <i class="ph ph-plus me-1"></i>
                 Add Variant
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -75,7 +75,7 @@
                 <td>{{ $variant->id }}</td>
 
                 <td>
-                    <img src="{{ $variant->primaryImage ? \Illuminate\Support\Facades\Storage::url($variant->primaryImage->image) : asset('images/placeholders/product.svg') }}"
+                    <img src="{{ $variant->primaryImage ? storage_image_url($variant->primaryImage->image, asset('images/placeholders/product.svg')) : asset('images/placeholders/product.svg') }}"
                          width="50"
                          height="50"
                          class="rounded"
@@ -109,19 +109,19 @@
                 </td>
 
                 <td>
-                    <a href="{{ route('admin.catalog.variants.edit', $variant) }}"
+                    @adminroute('admin.catalog.variants.edit')<a href="{{ route('admin.catalog.variants.edit', $variant) }}"
                        class="btn btn-sm btn-warning"
                        title="Edit Variant" aria-label="Edit Variant">
                         <i class="ph ph-pencil-simple"></i>
-                    </a>
+                    </a>@endadminroute
 
-                    <form action="{{ route('admin.catalog.variants.destroy', $variant) }}" method="POST" class="d-inline" data-confirm="Delete this variant?">
+                    @adminroute('admin.catalog.variants.destroy')<form action="{{ route('admin.catalog.variants.destroy', $variant) }}" method="POST" class="d-inline" data-confirm="Delete this variant?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger" title="Delete Variant" aria-label="Delete Variant">
                             <i class="ph ph-trash"></i>
                         </button>
-                    </form>
+                    </form>@endadminroute
                 </td>
             </tr>
         @empty

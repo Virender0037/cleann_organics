@@ -16,7 +16,7 @@
                 {{-- A dedicated footer logo is made for the dark footer; the shared logo is dark artwork, so it gets a light card. --}}
                 <div @class(['footer__brand-info-logo', 'footer__brand-info-logo--own' => $footerLogo['dedicated']])>
                 <a href="{{ route('home') }}" aria-label="{{ $generalSettings['site_name'] ?? 'Cleann Organics' }} — Home">
-                <img src="{{ $footerLogo['url'] }}"
+                <img src="{{ $footerLogo['url'] }}" {{ image_sizes($footerLogo['path'], '240px') }} loading="lazy"
                 alt="{{ $generalSettings['site_name'] ?? 'Cleann Organics' }}"
                 style="max-width:min(240px,100%);max-height:72px;">
                 </a>

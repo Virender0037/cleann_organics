@@ -21,7 +21,7 @@ class InventoryController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $products = Product::orderBy('name')->get();
+        $products = Product::orderBy('name')->get(['id', 'name']);
 
         return view('admin.inventory.stock-levels.index', compact('variants', 'products'));
     }
@@ -31,7 +31,8 @@ class InventoryController extends Controller
         $variants = $this->baseVariantQuery($request)
             ->when($request->filled('status'), fn ($query) => $query->where('stock_status', $request->string('status')))
             ->orderBy('stock_quantity')
-            ->lazy(200);
+            ->orderBy('id')
+            ->lazy(500);
 
         $headers = ['id', 'product_name', 'variant_name', 'sku', 'current_stock', 'low_stock_limit', 'stock_status', 'last_updated'];
 
@@ -65,7 +66,7 @@ class InventoryController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $products = Product::orderBy('name')->get();
+        $products = Product::orderBy('name')->get(['id', 'name']);
 
         return view('admin.inventory.low-stock.index', compact('variants', 'products'));
     }
@@ -77,7 +78,8 @@ class InventoryController extends Controller
             ->whereColumn('stock_quantity', '<=', 'low_stock_quantity')
             ->where('stock_status', '!=', 'out_of_stock')
             ->orderBy('stock_quantity')
-            ->lazy(200);
+            ->orderBy('id')
+            ->lazy(500);
 
         $headers = ['id', 'product_name', 'variant_name', 'sku', 'current_stock', 'low_stock_limit', 'required_stock', 'status'];
 
@@ -103,7 +105,7 @@ class InventoryController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $products = Product::orderBy('name')->get();
+        $products = Product::orderBy('name')->get(['id', 'name']);
 
         return view('admin.inventory.out-of-stock.index', compact('variants', 'products'));
     }
@@ -113,7 +115,8 @@ class InventoryController extends Controller
         $variants = $this->baseVariantQuery($request)
             ->where(fn ($query) => $query->where('stock_quantity', 0)->orWhere('stock_status', 'out_of_stock'))
             ->orderBy('updated_at', 'desc')
-            ->lazy(200);
+            ->orderBy('id')
+            ->lazy(500);
 
         $headers = ['id', 'product_name', 'variant_name', 'sku', 'current_stock', 'status', 'last_updated'];
 

@@ -8,10 +8,10 @@
         ]" />
         <x-admin.page-header title="Add Testimonial" subtitle="Create a new customer testimonial">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.testimonials.index') }}" class="btn btn-light">
+                @adminroute('admin.cms.testimonials.index')<a href="{{ route('admin.cms.testimonials.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -94,7 +94,7 @@
             </div>
 
             <x-slot:actions>
-                <a href="{{ route('admin.cms.testimonials.index') }}" class="btn btn-light">Cancel</a>
+                @adminroute('admin.cms.testimonials.index')<a href="{{ route('admin.cms.testimonials.index') }}" class="btn btn-light">Cancel</a>@endadminroute
 
                 <button type="submit" class="btn btn-primary">
                     <i class="ph ph-floppy-disk me-1"></i>

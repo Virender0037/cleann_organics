@@ -16,7 +16,7 @@ class ImageDownscaler
      * resized copy, so 16 MP stays well inside a 128–256 MB memory_limit (a fatal out-of-memory error can't be caught).
      * Same limit as LogoTrimmer; the upload rules cap images at 4000×4000 to match.
      */
-    private const MAX_PIXELS = 16_000_000;
+    public const MAX_PIXELS = 16_000_000;
 
     /** @return bool true when the file was rewritten */
     public static function fit(string $path, int $maxWidth, int $maxHeight): bool
@@ -84,6 +84,12 @@ class ImageDownscaler
         }
 
         return true;
+    }
+
+    /** The decoded picture of a phone JPEG, turned the way browsers show it. */
+    public static function upright(\GdImage $image, string $path, int $type): \GdImage
+    {
+        return $type === IMAGETYPE_JPEG ? self::applyOrientation($image, self::exifOrientation($path)) : $image;
     }
 
     private static function exifOrientation(string $path): int

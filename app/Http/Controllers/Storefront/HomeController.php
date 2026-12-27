@@ -10,6 +10,7 @@ use App\Models\Page;
 use App\Models\Reel;
 use App\Models\Testimonial;
 use App\Services\News\EnvironmentalNewsService;
+use App\Services\Storefront\HomeSeo;
 use App\Services\Storefront\ProductCatalogService;
 use App\Services\Storefront\StorefrontSettings;
 use Illuminate\View\View;
@@ -33,12 +34,12 @@ class HomeController extends Controller
 
     private const NEWS_LIMIT = 9;
 
-    public function index(ProductCatalogService $catalog, EnvironmentalNewsService $news, StorefrontSettings $settings): View
+    public function index(ProductCatalogService $catalog, EnvironmentalNewsService $news, StorefrontSettings $settings, HomeSeo $seo): View
     {
         // Sections an admin switched off (Settings → Storefront & Offers) are not queried at all.
         $when = fn (string $section, callable $load) => $settings->showHomeSection($section) ? $load() : collect();
 
-        return view('home', [
+        return view('home', $seo->data() + [
             // One slideshow, fully admin-managed (Admin → CMS → Homepage
             // Banners); every slide resolves its own click-through.
             'banners' => HomeBanner::query()->section(HomeBanner::SECTION_HERO)->active()->ordered()->with(['product:id,slug', 'category:id,slug', 'tag:id,slug'])->get(),

@@ -8,17 +8,17 @@
         ]" />
         <x-admin.page-header title="Edit Team Member" subtitle="Update team member profile information">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.team-members.index') }}" class="btn btn-light">
+                @adminroute('admin.cms.team-members.index')<a href="{{ route('admin.cms.team-members.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
 
         @include('admin.partials.alerts')
 
-        <form action="{{ route('admin.cms.team-members.update', $teamMember) }}" method="POST" enctype="multipart/form-data">
+        @adminroute('admin.cms.team-members.update')<form action="{{ route('admin.cms.team-members.update', $teamMember) }}" method="POST" enctype="multipart/form-data">
             @csrf
             @method('PUT')
 
@@ -61,7 +61,7 @@
 
                             @if ($teamMember->image)
                                 <div class="mt-2">
-                                    <img src="{{ \Illuminate\Support\Facades\Storage::url($teamMember->image) }}"
+                                    <img src="{{ storage_image_url($teamMember->image, asset('images/placeholders/product.svg')) }}"
                                          class="rounded-circle border"
                                          width="90"
                                          height="90"
@@ -132,7 +132,7 @@
             </div>
 
             <div class="text-end mb-4">
-                <a href="{{ route('admin.cms.team-members.index') }}" class="btn btn-light">Cancel</a>
+                @adminroute('admin.cms.team-members.index')<a href="{{ route('admin.cms.team-members.index') }}" class="btn btn-light">Cancel</a>@endadminroute
 
                 <button type="submit" class="btn btn-primary">
                     <i class="ph ph-floppy-disk me-1"></i>
@@ -140,7 +140,7 @@
                 </button>
             </div>
 
-        </form>
+        </form>@endadminroute
 
     </main>
 </x-admin-layout>

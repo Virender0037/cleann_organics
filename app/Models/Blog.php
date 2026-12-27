@@ -2,12 +2,18 @@
 
 namespace App\Models;
 
+use App\Services\Content\ContentDrafts;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Blog extends Model
 {
     use SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::saved(fn (self $content) => app(ContentDrafts::class)->record($content));
+    }
 
     protected $fillable = [
         'blog_category_id',

@@ -3,10 +3,10 @@
     <x-admin.breadcrumb :items="[['label' => 'Catalog'], ['label' => 'Reviews']]" />
     <x-admin.page-header title="Product Reviews" subtitle="Manage customer product reviews and ratings">
         <x-slot:actions>
-            <a href="{{ route('admin.catalog.reviews.export', request()->query()) }}" class="btn btn-light-secondary">
+            @adminroute('admin.catalog.reviews.export')<a href="{{ route('admin.catalog.reviews.export', request()->query()) }}" class="btn btn-light-secondary">
                 <i class="ph ph-download-simple me-1"></i>
                 Export
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -94,25 +94,25 @@
                 <td>
 
                     @if ($review->status !== 'approved')
-                        <form action="{{ route('admin.catalog.reviews.status', $review) }}" method="POST" class="d-inline">
+                        @adminroute('admin.catalog.reviews.status')<form action="{{ route('admin.catalog.reviews.status', $review) }}" method="POST" class="d-inline">
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="status" value="approved">
                             <button type="submit" class="btn btn-sm btn-success" title="Approve" aria-label="Approve">
                                 <i class="ph ph-check"></i>
                             </button>
-                        </form>
+                        </form>@endadminroute
                     @endif
 
                     @if ($review->status !== 'rejected')
-                        <form action="{{ route('admin.catalog.reviews.status', $review) }}" method="POST" class="d-inline">
+                        @adminroute('admin.catalog.reviews.status')<form action="{{ route('admin.catalog.reviews.status', $review) }}" method="POST" class="d-inline">
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="status" value="rejected">
                             <button type="submit" class="btn btn-sm btn-warning" title="Reject" aria-label="Reject">
                                 <i class="ph ph-x"></i>
                             </button>
-                        </form>
+                        </form>@endadminroute
                     @endif
 
                     <button type="button"
@@ -123,13 +123,13 @@
                         <i class="ph ph-eye"></i>
                     </button>
 
-                    <form action="{{ route('admin.catalog.reviews.destroy', $review) }}" method="POST" class="d-inline" data-confirm="Delete this review?">
+                    @adminroute('admin.catalog.reviews.destroy')<form action="{{ route('admin.catalog.reviews.destroy', $review) }}" method="POST" class="d-inline" data-confirm="Delete this review?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger" title="Delete" aria-label="Delete">
                             <i class="ph ph-trash"></i>
                         </button>
-                    </form>
+                    </form>@endadminroute
 
                 </td>
 

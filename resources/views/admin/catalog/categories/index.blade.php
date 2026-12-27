@@ -4,19 +4,19 @@
     <x-admin.breadcrumb :items="[['label' => 'Catalog'], ['label' => 'Categories']]" />
     <x-admin.page-header title="Categories" subtitle="Manage product categories">
         <x-slot:actions>
-            <a href="{{ route('admin.catalog.categories.import') }}" class="btn btn-light-primary me-2">
+            @adminroute('admin.catalog.categories.import')<a href="{{ route('admin.catalog.categories.import') }}" class="btn btn-light-primary me-2">
                 <i class="ph ph-upload-simple"></i>
                 Import
-            </a>
-            <a href="{{ route('admin.catalog.categories.export', request()->query()) }}" class="btn btn-light-secondary me-2">
+            </a>@endadminroute
+            @adminroute('admin.catalog.categories.export')<a href="{{ route('admin.catalog.categories.export', request()->query()) }}" class="btn btn-light-secondary me-2">
                 <i class="ph ph-download-simple"></i>
                 Export
-            </a>
-            <a href="{{ route('admin.catalog.categories.create') }}"
+            </a>@endadminroute
+            @adminroute('admin.catalog.categories.create')<a href="{{ route('admin.catalog.categories.create') }}"
             class="btn btn-primary">
                 <i class="ph ph-plus"></i>
                 Add Category
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -54,7 +54,7 @@
                 <td>{{ $category->id }}</td>
 
                 <td>
-                    <img src="{{ $category->image ? \Illuminate\Support\Facades\Storage::url($category->image) : asset('assets/images/placeholder.png') }}" width="40" height="40" class="rounded" alt="Category">
+                    <img src="{{ $category->image ? storage_image_url($category->image, asset('images/placeholders/product.svg')) : asset('assets/images/placeholder.png') }}" width="40" height="40" class="rounded" alt="Category">
                 </td>
 
                 <td>{{ $category->name }}</td>
@@ -74,17 +74,17 @@
                 <td>{{ $category->products_count }}</td>
 
                 <td>
-                    <a href="{{ route('admin.catalog.categories.edit', $category) }}" class="btn btn-sm btn-warning" title="Edit Category" aria-label="Edit Category">
+                    @adminroute('admin.catalog.categories.edit')<a href="{{ route('admin.catalog.categories.edit', $category) }}" class="btn btn-sm btn-warning" title="Edit Category" aria-label="Edit Category">
                         <i class="ph ph-pencil-simple"></i>
-                    </a>
+                    </a>@endadminroute
 
-                    <form action="{{ route('admin.catalog.categories.destroy', $category) }}" method="POST" class="d-inline" data-confirm="Delete this category?">
+                    @adminroute('admin.catalog.categories.destroy')<form action="{{ route('admin.catalog.categories.destroy', $category) }}" method="POST" class="d-inline" data-confirm="Delete this category?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger" title="Delete Category" aria-label="Delete Category">
                             <i class="ph ph-trash"></i>
                         </button>
-                    </form>
+                    </form>@endadminroute
                 </td>
             </tr>
         @empty

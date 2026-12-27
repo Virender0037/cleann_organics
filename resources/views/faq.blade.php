@@ -1,4 +1,5 @@
-<x-layouts.app>
+<x-layouts.app meta-title="Frequently asked questions | Cleann Organics" meta-description="Answers about products, orders, payment, delivery and returns at Cleann Organics." :canonical-url="route('faq')">
+    <x-frontend.breadcrumb-data :items="[['FAQ', route('faq')]]" />
     <!-- breedcrumb section start  -->
     <section class="section breedcrumb">
       <div class="breedcrumb__img-wrapper">
@@ -102,7 +103,7 @@
             <div class="faq__img-wrapper">
               {{-- Admin → Settings → General → FAQ Page Image; the frame keeps the same 4:5 area whatever is uploaded. --}}
               <div class="faq__img-frame">
-                <img src="{{ $faqImage }}" alt="Fresh organic produce" width="800" height="1000" loading="lazy" decoding="async" />
+                <img src="{{ $faqImage }}" {{ image_sizes($faqImagePath ?? null, '(max-width: 991px) 92vw, 500px') }} alt="Fresh organic produce" width="800" height="1000" loading="lazy" decoding="async" />
               </div>
             </div>
           </div>

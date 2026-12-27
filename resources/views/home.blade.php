@@ -1,4 +1,7 @@
-<x-layouts.app>
+<x-layouts.app :meta-title="$metaTitle" :meta-description="$metaDescription" :canonical-url="$canonicalUrl">
+    @foreach ($structuredData as $data)
+        <script type="application/ld+json">{!! json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+    @endforeach
     @php($tagUrl = fn (string $slug) => route('shop', ['tag' => $slug]))
     <h1 class="visually-hidden">{{ \App\Models\Setting::cached('general')['site_name'] ?? 'Cleann Organics' }}</h1>
 
@@ -15,7 +18,7 @@
             <div class="sf-cats">
                 @foreach ($homeCategories as $homeCategory)
                     <a href="{{ route('category.show', $homeCategory->slug) }}" class="sf-cat">
-                        <span class="sf-cat__img"><img src="{{ storage_image_url($homeCategory->image, asset('images/placeholders/product.svg')) }}" alt="" width="200" height="200" loading="lazy" decoding="async" style="max-width:100%;"></span>
+                        <span class="sf-cat__img"><img src="{{ storage_image_url($homeCategory->image, asset('images/placeholders/product.svg')) }}" {{ image_sizes($homeCategory->image, '160px') }} alt="" width="200" height="200" loading="lazy" decoding="async" style="max-width:100%;"></span>
                         <span class="sf-cat__name">{{ $homeCategory->name }}</span>
                         @if ($homeCategory->public_products_count > 0)
                             <span class="sf-cat__count">{{ $homeCategory->public_products_count }} {{ \Illuminate\Support\Str::plural('product', $homeCategory->public_products_count) }}</span>
@@ -36,7 +39,8 @@
     <x-frontend.home-product-row title="Featured Products" section-class="section section--lg featured" :products="$featuredProducts" :view-all-url="route('shop')" />
 
     @php($storyText = $storyPage ? \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(preg_replace('/<(br|\/p|\/h[1-6]|\/li)[^>]*>/i', ' ', (string) $storyPage->content)), ENT_QUOTES | ENT_HTML5))), 320) : '')
-    @if ($storyText !== '')
+    {{-- A stand-in text is for the owner, not for shoppers (Admin → Content review lists it). --}}
+    @if ($storyText !== '' && ! str_contains(strtoupper($storyText), 'PLACEHOLDER'))
     <section class="sf-story section section--lg">
         <div class="container">
             <div class="sf-story__in">

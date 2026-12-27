@@ -5,18 +5,18 @@
     <x-admin.breadcrumb :items="[['label' => 'Shipping'], ['label' => 'Zones']]" />
     <x-admin.page-header title="Shipping Zones" subtitle="Manage delivery zones by state, city and pincode">
         <x-slot:actions>
-            <a href="{{ route('admin.shipping.zones.import') }}" class="btn btn-light-primary me-2">
+            @adminroute('admin.shipping.zones.import')<a href="{{ route('admin.shipping.zones.import') }}" class="btn btn-light-primary me-2">
                 <i class="ph ph-upload-simple"></i>
                 Import
-            </a>
-            <a href="{{ route('admin.shipping.zones.export', request()->query()) }}" class="btn btn-light-secondary me-2">
+            </a>@endadminroute
+            @adminroute('admin.shipping.zones.export')<a href="{{ route('admin.shipping.zones.export', request()->query()) }}" class="btn btn-light-secondary me-2">
                 <i class="ph ph-download-simple"></i>
                 Export
-            </a>
-            <a href="{{ route('admin.shipping.zones.create') }}" class="btn btn-primary">
+            </a>@endadminroute
+            @adminroute('admin.shipping.zones.create')<a href="{{ route('admin.shipping.zones.create') }}" class="btn btn-primary">
                 <i class="ph ph-plus me-1"></i>
                 Add Zone
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -68,17 +68,17 @@
                     <x-admin.status-badge :status="$zone->status" />
                 </td>
                 <td>
-                    <a href="{{ route('admin.shipping.zones.edit', $zone) }}" class="btn btn-sm btn-warning" title="Edit Zone" aria-label="Edit Zone">
+                    @adminroute('admin.shipping.zones.edit')<a href="{{ route('admin.shipping.zones.edit', $zone) }}" class="btn btn-sm btn-warning" title="Edit Zone" aria-label="Edit Zone">
                         <i class="ph ph-pencil-simple"></i>
-                    </a>
+                    </a>@endadminroute
 
-                    <form action="{{ route('admin.shipping.zones.destroy', $zone) }}" method="POST" class="d-inline" data-confirm="Delete this zone?">
+                    @adminroute('admin.shipping.zones.destroy')<form action="{{ route('admin.shipping.zones.destroy', $zone) }}" method="POST" class="d-inline" data-confirm="Delete this zone?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger" title="Delete Zone" aria-label="Delete Zone">
                             <i class="ph ph-trash"></i>
                         </button>
-                    </form>
+                    </form>@endadminroute
                 </td>
             </tr>
         @empty

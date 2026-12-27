@@ -1,4 +1,4 @@
-<x-layouts.app meta-title="Checkout">
+<x-layouts.app meta-title="Checkout" :noindex="true">
     <x-frontend.breadcrumb :items="[['Shopping cart', route('shopping-cart')], ['Checkout', route('checkout')]]" />
     @php
         $total = $grandTotal ?? ($subtotal - $discountAmount + $shippingAmount);

@@ -4,9 +4,9 @@
     <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Payments Report']]" />
     <x-admin.page-header title="Payments Report" subtitle="Payment transactions and collection totals for the selected period">
         <x-slot:actions>
-            <a href="{{ route('admin.reports.payments.export', request()->query()) }}" class="btn btn-light-secondary">
+            @adminroute('admin.reports.payments.export')<a href="{{ route('admin.reports.payments.export', request()->query()) }}" class="btn btn-light-secondary">
                 <i class="ph ph-download-simple me-1"></i>Export
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -23,31 +23,17 @@
         </div>
     @endif
 
-    <div class="row mb-4">
-        <div class="col-md-3"><div class="card"><div class="card-body">
-            <p class="text-muted mb-1">Collected</p>
-            <h4 class="mb-0 text-success">₹{{ number_format($metrics['collected'], 2) }}</h4>
-            <small class="text-muted">Payments with status paid</small>
-        </div></div></div>
-
-        <div class="col-md-3"><div class="card"><div class="card-body">
-            <p class="text-muted mb-1">Pending</p>
-            <h4 class="mb-0 text-warning">₹{{ number_format($metrics['pending'], 2) }}</h4>
-        </div></div></div>
-
-        <div class="col-md-3"><div class="card"><div class="card-body">
-            <p class="text-muted mb-1">Failed</p>
-            <h4 class="mb-0 text-danger">₹{{ number_format($metrics['failed'], 2) }}</h4>
-            <small class="text-muted">{{ number_format($metrics['failed_count']) }} transaction(s)</small>
-        </div></div></div>
-
-        <div class="col-md-3"><div class="card"><div class="card-body">
-            <p class="text-muted mb-1">Refunded</p>
-            <h4 class="mb-0 text-danger">₹{{ number_format($metrics['refunded'], 2) }}</h4>
-        </div></div></div>
+    @php $rupee = fn ($value) => '₹'.number_format((float) $value, 2); @endphp
+    <div class="ap-kpis">
+        <x-admin.kpi label="Collected" :value="$rupee($metrics['collected'])">Payments received, before refunds</x-admin.kpi>
+        <x-admin.kpi label="Refunded" :value="$rupee($metrics['refunded'])">Paid back on these payments</x-admin.kpi>
+        <x-admin.kpi label="Net" :value="$rupee($metrics['net'])">Collected minus processed refunds</x-admin.kpi>
+        <x-admin.kpi label="Refunds waiting" :value="$rupee($metrics['refunds_waiting'])">Not taken off yet. {{ $rupee($metrics['refunds_failed']) }} failed</x-admin.kpi>
+        <x-admin.kpi label="Pending" :value="$rupee($metrics['pending'])">Not received yet</x-admin.kpi>
+        <x-admin.kpi label="Failed" :value="$rupee($metrics['failed'])">{{ number_format($metrics['failed_count']) }} {{ $metrics['failed_count'] === 1 ? 'payment' : 'payments' }}</x-admin.kpi>
     </div>
 
-    <p class="text-muted small">Razorpay Test Mode payments are listed below but never counted in these totals: no real money moved.</p>
+    <p class="text-muted small">Razorpay Test Mode payments are listed below but never counted in these totals: no real money moved. Dates are the day the payment record was made; for the day the money moved, see money in and out.</p>
 
     <x-admin.table-card title="Payment Transactions">
         <x-slot:toolbar>
@@ -99,6 +85,7 @@
             <th>Customer</th>
             <th>Method</th>
             <th class="text-end">Amount</th>
+            <th class="text-end">Refunded</th>
             <th>Status</th>
             <th>Paid At</th>
             <th>Date</th>
@@ -114,13 +101,14 @@
                 </td>
                 <td>{{ ucwords(str_replace('_', ' ', (string) $payment->payment_method)) }}</td>
                 <td class="text-end">₹{{ number_format((float) $payment->amount, 2) }}</td>
+                <td class="text-end">{{ $payment->refundedPaise() > 0 ? \App\Support\Money::show($payment->refundedPaise()) : '—' }}</td>
                 <td><x-admin.status-badge :status="$payment->status" /> <x-admin.test-payment-badge :payment="$payment" /></td>
                 <td>{{ $payment->paid_at?->inStoreTime()->format('d M Y H:i') ?? '—' }}</td>
                 <td>{{ $payment->created_at->inStoreTime()->format('d M Y') }}</td>
             </tr>
         @empty
             <tr>
-                <td colspan="8">
+                <td colspan="9">
                     <x-admin.empty-state>No payments found for this period.</x-admin.empty-state>
                 </td>
             </tr>

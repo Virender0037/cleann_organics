@@ -9,6 +9,7 @@
     @include('admin.partials.alerts')
 
     <form action="{{ route('admin.settings.storefront.update') }}" method="POST">
+    <fieldset @disabled(! \App\Support\AdminAccess::allowsRoute('admin.settings.storefront.update'))>
         @csrf
         @method('PUT')
 
@@ -109,11 +110,12 @@
                         </div>
                     @endforeach
                 </div>
-                <p class="form-text mb-0">What each section shows: <a href="{{ route('admin.catalog.products.index') }}">Featured, Latest and Best Seller</a> are set on the product; collections follow the product's tags.</p>
+                <p class="form-text mb-0">What each section shows: @adminroute('admin.catalog.products.index')<a href="{{ route('admin.catalog.products.index') }}">@endadminroute Featured, Latest and Best Seller @adminroute('admin.catalog.products.index')</a>@endadminroute are set on the product; collections follow the product's tags.</p>
             </div>
         </div>
 
         <div class="ap-savebar"><button type="submit" class="btn btn-primary">Save Changes</button></div>
+    </fieldset>
     </form>
 
 </main>

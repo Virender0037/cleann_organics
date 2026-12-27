@@ -101,13 +101,13 @@
             <div class="row g-3">
                 <div class="col-lg-6">
                     @if ($enabled)
-                        <form method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.disable') }}" data-confirm="Switch Razorpay OFF? Customers will no longer be able to pay online.">
+                        @adminroute('admin.settings.payment-gateway.razorpay.disable')<form method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.disable') }}" data-confirm="Switch Razorpay OFF? Customers will no longer be able to pay online.">
                             @csrf
                             <input type="hidden" name="revision" value="{{ $revision }}">
                             <button type="submit" class="btn btn-outline-danger"><i class="ph ph-power" aria-hidden="true"></i> Disable Razorpay</button>
-                        </form>
+                        </form>@endadminroute
                     @else
-                        <form method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.enable') }}">
+                        @adminroute('admin.settings.payment-gateway.razorpay.enable')<form method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.enable') }}">
                             @csrf
                             <input type="hidden" name="revision" value="{{ $revision }}">
                             @if ($mode === 'live')
@@ -122,20 +122,20 @@
                             @unless ($status[$mode]['complete'])
                                 <small class="d-block text-muted mt-1">Save the {{ ucfirst($mode) }} Key ID, Key Secret and Webhook Secret first.</small>
                             @endunless
-                        </form>
+                        </form>@endadminroute
                     @endif
                 </div>
 
                 <div class="col-lg-6">
                     @if ($mode === 'live')
-                        <form method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.mode') }}">
+                        @adminroute('admin.settings.payment-gateway.razorpay.mode')<form method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.mode') }}">
                             @csrf
                             <input type="hidden" name="revision" value="{{ $revision }}">
                             <input type="hidden" name="mode" value="test">
                             <button type="submit" class="btn btn-outline-warning"><i class="ph ph-flask" aria-hidden="true"></i> Switch to Test Mode</button>
-                        </form>
+                        </form>@endadminroute
                     @else
-                        <form method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.mode') }}" data-switch-live>
+                        @adminroute('admin.settings.payment-gateway.razorpay.mode')<form method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.mode') }}" data-switch-live>
                             @csrf
                             <input type="hidden" name="revision" value="{{ $revision }}">
                             <input type="hidden" name="mode" value="live">
@@ -149,7 +149,7 @@
                             @unless ($status['live']['complete'])
                                 <small class="d-block text-muted mt-1">Save the Live Key ID, Key Secret and Webhook Secret first.</small>
                             @endunless
-                        </form>
+                        </form>@endadminroute
                     @endif
                 </div>
             </div>
@@ -157,7 +157,7 @@
     </div>
 
     {{-- Credentials --}}
-    <form method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.update') }}" autocomplete="off" data-razorpay-credentials>
+    @adminroute('admin.settings.payment-gateway.razorpay.update')<form method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.update') }}" autocomplete="off" data-razorpay-credentials>
         @csrf
         @method('PUT')
         <input type="hidden" name="revision" value="{{ $revision }}">
@@ -209,13 +209,13 @@
                 <small class="d-block text-muted mt-2">Secrets are encrypted before they are stored and are never shown again. Leave a secret blank to keep the saved one; type a new value to replace it.</small>
             </div>
         </div>
-    </form>
+    </form>@endadminroute
 
     @foreach (['test', 'live'] as $credMode)
-        <form id="test-{{ $credMode }}" method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.test') }}" class="d-none">
+        @adminroute('admin.settings.payment-gateway.razorpay.test')<form id="test-{{ $credMode }}" method="POST" action="{{ route('admin.settings.payment-gateway.razorpay.test') }}" class="d-none">
             @csrf
             <input type="hidden" name="mode" value="{{ $credMode }}">
-        </form>
+        </form>@endadminroute
     @endforeach
 
     {{-- Webhook --}}

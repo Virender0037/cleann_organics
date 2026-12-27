@@ -12,6 +12,9 @@ class ReturnItem extends Model
         'quantity',
         'reason',
         'refund_amount',
+        'accepted_quantity',
+        'restocked_quantity',
+        'condition_note',
     ];
 
     protected $casts = [

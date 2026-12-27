@@ -4,9 +4,9 @@
     <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Inventory Report']]" />
     <x-admin.page-header title="Inventory Report" subtitle="Current stock snapshot across product variants">
         <x-slot:actions>
-            <a href="{{ route('admin.reports.inventory.export', request()->query()) }}" class="btn btn-light-secondary">
+            @adminroute('admin.reports.inventory.export')<a href="{{ route('admin.reports.inventory.export', request()->query()) }}" class="btn btn-light-secondary">
                 <i class="ph ph-download-simple me-1"></i>Export
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 

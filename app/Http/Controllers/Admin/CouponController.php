@@ -48,8 +48,8 @@ class CouponController extends Controller
                     $query->where('status', $request->string('status'));
                 }
             })
-            ->latest()
-            ->lazy(200);
+            ->reorder()
+            ->lazyByIdDesc(500);
 
         $headers = ['id', 'code', 'type', 'value', 'minimum_order_amount', 'maximum_discount_amount', 'usage_limit', 'used_count', 'start_date', 'end_date', 'status'];
 

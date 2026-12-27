@@ -1,4 +1,5 @@
-<x-layouts.app>
+<x-layouts.app meta-title="Blog | Cleann Organics" meta-description="Tips and news from Cleann Organics about cleaning and caring for your home." :canonical-url="route('bloglist')" :noindex="request()->filled('search')">
+    <x-frontend.breadcrumb-data :items="[['Blog', route('bloglist')]]" />
     <!-- breedcrumb section start  -->
     <div class="section breedcrumb">
       <div class="breedcrumb__img-wrapper">
@@ -91,7 +92,8 @@
                           <div class="blog__recent-product__img-wrapper">
                             <img
                               src="{{ storage_image_url($recent->featured_image, asset('images/blogs/blog-recent-1.png')) }}"
-                              alt="{{ $recent->title }}"
+                              {{ image_sizes($recent->featured_image, '100px') }}
+                              alt="{{ $recent->title }}" loading="lazy"
                             />
                           </div>
                           <div class="blog__recent-product__item-info">

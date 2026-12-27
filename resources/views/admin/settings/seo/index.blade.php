@@ -65,7 +65,7 @@
                 @error('og_image') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 @if (! empty($settings['og_image']))
                     <div class="mt-2">
-                        <img src="{{ \Illuminate\Support\Facades\Storage::url($settings['og_image']) }}" class="rounded border" width="80" height="80" alt="OG Image">
+                        <img src="{{ storage_image_url($settings['og_image'], asset('images/placeholders/product.svg')) }}" class="rounded border" width="80" height="80" alt="OG Image">
                     </div>
                 @endif
             </div>

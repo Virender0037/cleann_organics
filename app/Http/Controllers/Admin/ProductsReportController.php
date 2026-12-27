@@ -9,6 +9,8 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Services\CsvExporter;
+use App\Services\Finance\ItemSales;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -42,6 +44,9 @@ class ProductsReportController extends Controller
             'active_products' => Product::where('status', 'active')->count(),
             'products_with_sales' => $rows->count(),
             'units_sold' => (int) $rows->sum('units_sold'),
+            'gross' => (float) $rows->sum('gross'),
+            'refunded' => (float) $rows->sum('refunded'),
+            'revenue' => (float) $rows->sum('revenue'),
         ];
 
         return view('admin.reports.products.index', [
@@ -62,12 +67,15 @@ class ProductsReportController extends Controller
             $r['product_status'] ?? 'deleted',
             $r['units_sold'],
             $r['order_count'],
+            number_format($r['gross'], 2, '.', ''),
+            $r['units_returned'],
+            number_format($r['refunded'], 2, '.', ''),
             number_format($r['revenue'], 2, '.', ''),
         ]);
 
         return $exporter->stream(
             'products-report.csv',
-            ['product_id', 'product', 'category', 'product_status', 'units_sold', 'distinct_orders', 'revenue'],
+            ['product_id', 'product', 'category', 'product_status', 'units_sold', 'distinct_orders', 'sales_before_refunds', 'units_returned', 'refunded', 'revenue'],
             $rows,
         );
     }
@@ -111,6 +119,7 @@ class ProductsReportController extends Controller
             ->orderByDesc('revenue');
 
         $aggregates = $query->get();
+        $back = ItemSales::givenBack($this->applyDateRange(Order::query()->revenue(), $from, $to, 'orders.created_at'));
 
         // Current metadata (category, status) for the products that still exist.
         $liveProducts = Product::whereIn('id', $aggregates->pluck('product_id')->filter()->unique())
@@ -118,8 +127,11 @@ class ProductsReportController extends Controller
             ->get()
             ->keyBy('id');
 
-        return $aggregates->map(function ($row) use ($liveProducts) {
+        return $aggregates->map(function ($row) use ($liveProducts, $back) {
             $product = $row->product_id ? $liveProducts->get($row->product_id) : null;
+
+            $gross = Money::paise(round((float) $row->revenue, 2));
+            $given = $back[$row->product_id.'|'.$row->product_name] ?? ['paise' => 0, 'units' => 0];
 
             return [
                 'product_id' => $row->product_id,
@@ -128,8 +140,11 @@ class ProductsReportController extends Controller
                 'product_status' => $product?->status,
                 'units_sold' => (int) $row->units_sold,
                 'order_count' => (int) $row->order_count,
-                'revenue' => (float) $row->revenue,
+                'gross' => Money::float($gross),
+                'refunded' => Money::float($given['paise']),
+                'units_returned' => $given['units'],
+                'revenue' => Money::float($gross - $given['paise']),
             ];
-        })->values();
+        })->sortByDesc('revenue')->values();
     }
 }

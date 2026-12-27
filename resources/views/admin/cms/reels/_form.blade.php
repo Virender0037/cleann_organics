@@ -26,7 +26,7 @@
                 <input id="fld-thumbnail" type="file" name="thumbnail" accept="image/jpeg,image/png,image/webp" class="form-control @error('thumbnail') is-invalid @enderror">
                 @error('thumbnail') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 <div class="form-text">Vertical (9:16) works best. Shown until the video is played.</div>
-                @if ($r?->thumbnail) <img src="{{ Storage::url($r->thumbnail) }}" alt="" class="mt-2 rounded border" style="height:80px"> @endif
+                @if ($r?->thumbnail) <img src="{{ storage_image_url($r->thumbnail, asset('images/placeholders/product.svg')) }}" alt="" class="mt-2 rounded border" style="height:80px"> @endif
             </div>
             <div class="col-md-6 mb-3">
                 <label for="fld-video" class="form-label">Video file (MP4/WebM)</label>
@@ -54,8 +54,8 @@
     <div class="card-body">
         <div class="row">
             <div class="col-md-6 mb-3">
-                <label for="fld-product-id" class="form-label">Product</label>
-                <select id="fld-product-id" name="product_id" id="reel_product" class="form-select @error('product_id') is-invalid @enderror" required>
+                <label for="reel_product" class="form-label">Product</label>
+                <select name="product_id" id="reel_product" class="form-select @error('product_id') is-invalid @enderror" required>
                     <option value="">— choose —</option>
                     @foreach ($products as $p)
                         <option value="{{ $p->id }}" @selected((int) old('product_id', $r?->product_id) === $p->id)>{{ $p->name }}</option>
@@ -64,8 +64,8 @@
                 @error('product_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
             <div class="col-md-6 mb-3">
-                <label for="fld-product-variant-id" class="form-label">Variant (optional)</label>
-                <select id="fld-product-variant-id" name="product_variant_id" id="reel_variant" class="form-select @error('product_variant_id') is-invalid @enderror">
+                <label for="reel_variant" class="form-label">Variant (optional)</label>
+                <select name="product_variant_id" id="reel_variant" class="form-select @error('product_variant_id') is-invalid @enderror">
                     <option value="">Default variant</option>
                     @foreach ($products as $p)
                         @foreach ($p->variants as $v)

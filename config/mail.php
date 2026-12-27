@@ -99,6 +99,9 @@ return [
 
     ],
 
+    // Send notifications through the queue instead of right after the page response. Only with a running queue worker.
+    'notifications_queue' => (bool) env('MAIL_NOTIFICATIONS_QUEUE', false),
+
     /*
     |--------------------------------------------------------------------------
     | Global "From" Address

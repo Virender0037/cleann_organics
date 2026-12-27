@@ -29,7 +29,7 @@ class GoogleVerification
     {
         $admin = Auth::guard(GuardSession::ADMIN)->user();
 
-        if (! $admin || (int) $admin->id !== $flow['user_id'] || $admin->role !== 'superadmin' || $admin->status === 'inactive') {
+        if (! $admin || (int) $admin->id !== $flow['user_id'] || ! $admin->canAdmin('integrations.manage')) {
             return redirect()->route('admin.login')->with('error', 'Please sign in to the admin panel and verify Google Sign-In again.');
         }
 

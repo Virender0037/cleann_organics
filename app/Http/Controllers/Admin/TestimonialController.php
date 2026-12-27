@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTestimonialRequest;
 use App\Http\Requests\Admin\UpdateTestimonialRequest;
 use App\Models\Testimonial;
+use App\Support\ImageSizes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class TestimonialController extends Controller
@@ -37,7 +37,7 @@ class TestimonialController extends Controller
         $data['is_featured'] = $request->boolean('is_featured');
 
         if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('testimonials', 'public');
+            $data['image'] = ImageSizes::store($request->file('image'), 'testimonials');
         }
 
         Testimonial::create($data);
@@ -58,10 +58,10 @@ class TestimonialController extends Controller
 
         if ($request->hasFile('image')) {
             if ($testimonial->image) {
-                Storage::disk('public')->delete($testimonial->image);
+                ImageSizes::delete($testimonial->image);
             }
 
-            $data['image'] = $request->file('image')->store('testimonials', 'public');
+            $data['image'] = ImageSizes::store($request->file('image'), 'testimonials');
         }
 
         $testimonial->update($data);
@@ -72,7 +72,7 @@ class TestimonialController extends Controller
     public function destroy(Testimonial $testimonial): RedirectResponse
     {
         if ($testimonial->image) {
-            Storage::disk('public')->delete($testimonial->image);
+            ImageSizes::delete($testimonial->image);
         }
 
         $testimonial->delete();

@@ -5,10 +5,10 @@
         <x-admin.breadcrumb :items="[['label' => 'Sales'], ['label' => 'Payments']]" />
         <x-admin.page-header title="Payments" subtitle="Manage customer payment transactions">
             <x-slot:actions>
-                <a href="{{ route('admin.sales.payments.export', request()->query()) }}" class="btn btn-light-secondary">
+                @adminroute('admin.sales.payments.export')<a href="{{ route('admin.sales.payments.export', request()->query()) }}" class="btn btn-light-secondary">
                     <i class="ph ph-download-simple me-1"></i>
                     Export Payments
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -117,16 +117,16 @@
 
                     <td>
 
-                        <a href="{{ route('admin.sales.payments.show', $payment) }}"
+                        @adminroute('admin.sales.payments.show')<a href="{{ route('admin.sales.payments.show', $payment) }}"
                         class="btn btn-info btn-sm"
                         title="View Payment" aria-label="View Payment">
                             <i class="ph ph-eye"></i>
-                        </a>
+                        </a>@endadminroute
 
                         @if ($payment->order)
-                            <a href="{{ route('admin.sales.orders.print', [$payment->order, 'auto' => 1]) }}" target="_blank" rel="noopener" class="btn btn-success btn-sm" title="Print receipt" aria-label="Print receipt for order {{ $payment->order->order_number }}">
+                            @adminroute('admin.sales.orders.print')<a href="{{ route('admin.sales.orders.print', [$payment->order, 'auto' => 1]) }}" target="_blank" rel="noopener" class="btn btn-success btn-sm" title="Print receipt" aria-label="Print receipt for order {{ $payment->order->order_number }}">
                                 <i class="ph ph-printer"></i>
-                            </a>
+                            </a>@endadminroute
                         @endif
 
                     </td>

@@ -36,8 +36,8 @@
                 data-delete-url-template="{{ route('admin.catalog.variants.images.destroy', [$variant, '__IMAGE_ID__']) }}"
             @endif
         >
-            <div class="vmm-dropzone" id="vmmDropzone" tabindex="0" role="button" aria-label="Upload variant images or videos">
-                <i class="ph ph-upload-simple"></i>
+            <div class="vmm-dropzone" id="vmmDropzone" tabindex="0" role="button">
+                <i class="ph ph-upload-simple" aria-hidden="true"></i>
                 <p>Drag &amp; drop images or videos here, or click to browse</p>
                 <small>
                     Images: jpeg, jpg, png, webp (max {{ (int) ($mediaConfig['max_image_kb'] / 1024) }}MB) &middot;

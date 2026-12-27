@@ -14,25 +14,25 @@
                 @if ($results['orders']->isNotEmpty())
                     <section class="card"><h2>Orders</h2>
                         @foreach ($results['orders'] as $order)
-                            <a href="{{ route('admin.sales.orders.show', $order) }}"><span><strong>#{{ $order->order_number }}</strong><small>{{ $order->user->name ?? '—' }} · {{ $order->created_at->inStoreTime()->format('d M Y') }}</small></span><x-admin.status-badge :status="$order->order_status" /></a>
+                            @adminroute('admin.sales.orders.show')<a href="{{ route('admin.sales.orders.show', $order) }}">@endadminroute<span><strong>#{{ $order->order_number }}</strong><small>{{ $order->user->name ?? '—' }} · {{ $order->created_at->inStoreTime()->format('d M Y') }}</small></span><x-admin.status-badge :status="$order->order_status" />@adminroute('admin.sales.orders.show')</a>@endadminroute
                         @endforeach
-                        <a class="ap-results__more" href="{{ route('admin.sales.orders.index', ['search' => $q]) }}">All matching orders</a>
+                        @adminroute('admin.sales.orders.index')<a class="ap-results__more" href="{{ route('admin.sales.orders.index', ['search' => $q]) }}">All matching orders</a>@endadminroute
                     </section>
                 @endif
                 @if ($results['customers']->isNotEmpty())
                     <section class="card"><h2>Customers</h2>
                         @foreach ($results['customers'] as $customer)
-                            <a href="{{ route('admin.customers.show', $customer) }}"><span><strong>{{ $customer->name }}</strong><small>{{ $customer->email }}</small></span></a>
+                            @adminroute('admin.customers.show')<a href="{{ route('admin.customers.show', $customer) }}">@endadminroute<span><strong>{{ $customer->name }}</strong><small>{{ $customer->email }}</small></span>@adminroute('admin.customers.show')</a>@endadminroute
                         @endforeach
-                        <a class="ap-results__more" href="{{ route('admin.customers.index', ['search' => $q]) }}">All matching customers</a>
+                        @adminroute('admin.customers.index')<a class="ap-results__more" href="{{ route('admin.customers.index', ['search' => $q]) }}">All matching customers</a>@endadminroute
                     </section>
                 @endif
                 @if ($results['products']->isNotEmpty())
                     <section class="card"><h2>Products</h2>
                         @foreach ($results['products'] as $product)
-                            <a href="{{ route('admin.catalog.products.edit', $product) }}"><span><strong>{{ $product->name }}</strong><small>{{ $product->category->name ?? 'No category' }}</small></span><x-admin.status-badge :status="$product->status" /></a>
+                            @adminroute('admin.catalog.products.edit')<a href="{{ route('admin.catalog.products.edit', $product) }}">@endadminroute<span><strong>{{ $product->name }}</strong><small>{{ $product->category->name ?? 'No category' }}</small></span><x-admin.status-badge :status="$product->status" />@adminroute('admin.catalog.products.edit')</a>@endadminroute
                         @endforeach
-                        <a class="ap-results__more" href="{{ route('admin.catalog.products.index', ['search' => $q]) }}">All matching products</a>
+                        @adminroute('admin.catalog.products.index')<a class="ap-results__more" href="{{ route('admin.catalog.products.index', ['search' => $q]) }}">All matching products</a>@endadminroute
                     </section>
                 @endif
                 @if ($results['pages']->isNotEmpty())

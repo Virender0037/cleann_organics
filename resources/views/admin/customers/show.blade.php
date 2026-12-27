@@ -10,9 +10,9 @@
         ]" />
         <x-admin.page-header :title="$customer->name" :subtitle="$customer->anonymized_at ? 'This account was deleted. Only order records remain.' : 'Customer since '.$on($customer->created_at)">
             <x-slot:actions>
-                <a href="{{ route('admin.customers.addresses.index', $customer) }}" class="btn btn-light-secondary"><i class="ph ph-map-pin me-1" aria-hidden="true"></i> Addresses</a>
+                @adminroute('admin.customers.addresses.index')<a href="{{ route('admin.customers.addresses.index', $customer) }}" class="btn btn-light-secondary"><i class="ph ph-map-pin me-1" aria-hidden="true"></i> Addresses</a>@endadminroute
                 @unless ($customer->anonymized_at)
-                    <a href="{{ route('admin.customers.edit', $customer) }}" class="btn btn-primary"><i class="ph ph-pencil-simple me-1" aria-hidden="true"></i> Edit</a>
+                    @adminroute('admin.customers.edit')<a href="{{ route('admin.customers.edit', $customer) }}" class="btn btn-primary"><i class="ph ph-pencil-simple me-1" aria-hidden="true"></i> Edit</a>@endadminroute
                 @endunless
             </x-slot:actions>
         </x-admin.page-header>
@@ -37,7 +37,7 @@
                     </x-slot:head>
                     @forelse ($orders as $order)
                         <tr>
-                            <td><a href="{{ route('admin.sales.orders.show', $order) }}"><strong>#{{ $order->order_number }}</strong></a><br><small class="text-muted">{{ $on($order->created_at, 'd M Y, g:i A') }}</small></td>
+                            <td>@adminroute('admin.sales.orders.show')<a href="{{ route('admin.sales.orders.show', $order) }}">@endadminroute<strong>#{{ $order->order_number }}</strong>@adminroute('admin.sales.orders.show')</a>@endadminroute<br><small class="text-muted">{{ $on($order->created_at, 'd M Y, g:i A') }}</small></td>
                             <td>{{ $money($order->grand_total) }}</td>
                             <td><x-admin.status-badge :status="$order->payment_status" /> <x-admin.test-payment-badge :payment="$order->payment" /><br><small class="text-muted">{{ $order->paymentMethodLabel() }}</small></td>
                             <td><x-admin.status-badge :status="$order->order_status" /></td>
@@ -62,7 +62,7 @@
                             <td>{{ $money($payment->amount) }}</td>
                             <td><x-admin.status-badge :status="$payment->status" /> <x-admin.test-payment-badge :payment="$payment" /></td>
                             <td>{{ $on($payment->paid_at, 'd M Y, g:i A') }}</td>
-                            <td class="text-end"><a href="{{ route('admin.sales.payments.show', $payment) }}">Details</a></td>
+                            <td class="text-end">@adminroute('admin.sales.payments.show')<a href="{{ route('admin.sales.payments.show', $payment) }}">@endadminroute Details @adminroute('admin.sales.payments.show')</a>@endadminroute</td>
                         </tr>
                     @empty
                         <tr><td colspan="5"><x-admin.empty-state>No payments yet.</x-admin.empty-state></td></tr>
@@ -73,7 +73,7 @@
                     <x-slot:head><th>Return</th><th>Requested</th><th>Refund</th><th>Status</th></x-slot:head>
                     @forelse ($customer->returns as $return)
                         <tr>
-                            <td><a href="{{ route('admin.sales.returns.show', $return) }}">#{{ $return->return_number }}</a></td>
+                            <td>@adminroute('admin.sales.returns.show')<a href="{{ route('admin.sales.returns.show', $return) }}">@endadminroute#{{ $return->return_number }}@adminroute('admin.sales.returns.show')</a>@endadminroute</td>
                             <td>{{ $on($return->created_at) }}</td>
                             <td>{{ $money($return->refund_amount) }}</td>
                             <td><x-admin.status-badge :status="$return->status" /></td>

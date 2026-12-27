@@ -48,7 +48,7 @@ class PageSeeder extends Seeder
         Page::where('id', 4)->where('slug', 'disclaimer')->update([
             'sort_order' => 7,
             'status' => 'active',
-            'meta_title' => 'Disclaimer | CleannOrganics',
+            'meta_title' => 'Disclaimer | Cleann Organics',
             'canonical_url' => 'https://cleannorganics.com/disclaimer',
         ]);
 
@@ -65,8 +65,8 @@ class PageSeeder extends Seeder
                 'featured_image' => 'pages/about-us.jpg',
                 'sort_order' => 8,
                 'status' => 'active',
-                'meta_title' => 'About Us | CleannOrganics',
-                'meta_description' => "Learn about CleannOrganics — India's trusted organic home cleaning & personal care brand. Founded in 2022 by Himanshu Garg with a mission to make natural living accessible for every Indian home.",
+                'meta_title' => 'About Us | Cleann Organics',
+                'meta_description' => "Learn about Cleann Organics — India's trusted organic home cleaning & personal care brand. Founded in 2022 by Himanshu Garg with a mission to make natural living accessible for every Indian home.",
                 'canonical_url' => 'https://cleannorganics.com/about-us',
             ]
         );
@@ -75,15 +75,15 @@ class PageSeeder extends Seeder
     private function aboutUsContent(): string
     {
         return <<<'CONTENT'
-Welcome to CleannOrganics — Where Nature Meets Your Home.
+Welcome to Cleann Organics — Where Nature Meets Your Home.
 
-At CleannOrganics, we believe that the products you use every day should be as pure and honest as the values you live by. Founded in 2022 by Himanshu Garg, CleannOrganics was born from a simple but powerful realisation — most household and personal care products on the market are filled with harsh chemicals, synthetic fragrances, and toxic ingredients that silently harm our families, our homes, and our planet.
+At Cleann Organics, we believe that the products you use every day should be as pure and honest as the values you live by. Founded in 2022 by Himanshu Garg, Cleann Organics was born from a simple but powerful realisation — most household and personal care products on the market are filled with harsh chemicals, synthetic fragrances, and toxic ingredients that silently harm our families, our homes, and our planet.
 
 We set out to change that.
 
 Inspired by the wisdom of Ayurveda, the power of bio-enzymes, and an unwavering commitment to sustainability, we created a range of products that are 100% natural, plant-based, and completely safe for the people you love and the world you live in.
 
-Today, CleannOrganics proudly offers a thoughtfully curated range of organic home cleaning and personal care products — from bio-enzyme floor cleaners and Ayurvedic dental care to plastic-free alternatives for everyday living.
+Today, Cleann Organics proudly offers a thoughtfully curated range of organic home cleaning and personal care products — from bio-enzyme floor cleaners and Ayurvedic dental care to plastic-free alternatives for everyday living.
 
 OUR PROMISE TO YOU:
 ✔ No harsh chemicals. No synthetic dyes. No toxic additives.
@@ -92,7 +92,7 @@ OUR PROMISE TO YOU:
 ✔ Safe for your family, children, pets & the environment.
 ✔ Made in India — with love and purpose.
 
-At CleannOrganics, we are not just selling products. We are building a movement — one household at a time — towards a cleaner, greener, and healthier India. Join us on this journey.
+At Cleann Organics, we are not just selling products. We are building a movement — one household at a time — towards a cleaner, greener, and healthier India. Join us on this journey.
 CONTENT;
     }
 
@@ -106,17 +106,17 @@ CONTENT;
                 'slug' => 'privacy-policy',
                 'title' => 'Privacy Policy',
                 'sort_order' => 1,
-                'meta_title' => 'Privacy Policy | CleannOrganics',
-                'meta_description' => "Read CleannOrganics' Privacy Policy to understand how we collect, use, and protect your personal information when you shop with us.",
+                'meta_title' => 'Privacy Policy | Cleann Organics',
+                'meta_description' => "Read Cleann Organics' Privacy Policy to understand how we collect, use, and protect your personal information when you shop with us.",
                 'canonical_url' => 'https://cleannorganics.com/privacy-policy',
                 'content' => <<<'CONTENT'
-Privacy Policy — CleannOrganics
+Privacy Policy — Cleann Organics
 Last Updated: January 2025
 
-At CleannOrganics, we are committed to protecting your privacy and the security of your personal information. This Privacy Policy explains how we collect, use, store, and protect your data when you visit our website or place an order with us.
+At Cleann Organics, we are committed to protecting your privacy and the security of your personal information. This Privacy Policy explains how we collect, use, store, and protect your data when you visit our website or place an order with us.
 
 1. INFORMATION WE COLLECT
-We collect the following information when you interact with CleannOrganics:
+We collect the following information when you interact with Cleann Organics:
 - Personal Information: Name, phone number, and delivery address provided at checkout.
 - Order Information: Products purchased, payment method, and order history.
 - Device & Usage Data: IP address, browser type, and pages visited (via cookies and analytics).
@@ -154,14 +154,14 @@ CONTENT,
                 'slug' => 'terms-and-conditions',
                 'title' => 'Terms & Conditions',
                 'sort_order' => 2,
-                'meta_title' => 'Terms & Conditions | CleannOrganics',
-                'meta_description' => "Read CleannOrganics' Terms & Conditions before using our website or placing an order. Governs purchases, cancellations, and use of our platform.",
+                'meta_title' => 'Terms & Conditions | Cleann Organics',
+                'meta_description' => "Read Cleann Organics' Terms & Conditions before using our website or placing an order. Governs purchases, cancellations, and use of our platform.",
                 'canonical_url' => 'https://cleannorganics.com/terms-and-conditions',
                 'content' => <<<'CONTENT'
-Terms & Conditions — CleannOrganics
+Terms & Conditions — Cleann Organics
 Last Updated: January 2025
 
-Welcome to CleannOrganics. By accessing our website and placing orders with us, you agree to the following Terms & Conditions. Please read them carefully before using our website or making a purchase.
+Welcome to Cleann Organics. By accessing our website and placing orders with us, you agree to the following Terms & Conditions. Please read them carefully before using our website or making a purchase.
 
 1. GENERAL
 These Terms & Conditions govern your use of cleannorganics.com. By using our website, you confirm that you are at least 18 years of age or accessing the website under parental supervision.
@@ -176,16 +176,16 @@ All prices are listed in Indian Rupees (INR) and are inclusive of applicable tax
 Orders enter our processing system immediately upon placement. Cancellations or modifications may not be possible once an order has been dispatched. To request a cancellation, please contact us immediately on WhatsApp at +91 9999667014.
 
 5. SHIPPING & DELIVERY
-We deliver pan-India. Delivery timelines and charges are as outlined in our Shipping Policy. CleannOrganics is not responsible for delays caused by courier partners or unforeseen circumstances.
+We deliver pan-India. Delivery timelines and charges are as outlined in our Shipping Policy. Cleann Organics is not responsible for delays caused by courier partners or unforeseen circumstances.
 
 6. RETURNS & REFUNDS
 Our return and refund process is governed by our Refund & Return Policy. Returns are accepted within 4 days of delivery for eligible products only.
 
 7. INTELLECTUAL PROPERTY
-All website content — including text, images, logos, and product descriptions — is the intellectual property of CleannOrganics and may not be copied or used without prior written permission.
+All website content — including text, images, logos, and product descriptions — is the intellectual property of Cleann Organics and may not be copied or used without prior written permission.
 
 8. LIMITATION OF LIABILITY
-CleannOrganics shall not be liable for any indirect or consequential damages arising from the use of our products or website. Our maximum liability shall not exceed the value of the order placed.
+Cleann Organics shall not be liable for any indirect or consequential damages arising from the use of our products or website. Our maximum liability shall not exceed the value of the order placed.
 
 9. GOVERNING LAW
 These Terms & Conditions are governed by the laws of India. Any disputes shall be subject to the exclusive jurisdiction of the courts in India.
@@ -197,15 +197,15 @@ CONTENT,
                 'slug' => 'refund-return-policy',
                 'title' => 'Refund & Return Policy',
                 'sort_order' => 3,
-                'meta_title' => 'Refund & Return Policy | CleannOrganics',
-                'meta_description' => 'Read the CleannOrganics Refund & Return Policy for information about returns, refunds, replacements, and order cancellations.',
+                'meta_title' => 'Refund & Return Policy | Cleann Organics',
+                'meta_description' => 'Read the Cleann Organics Refund & Return Policy for information about returns, refunds, replacements, and order cancellations.',
                 'canonical_url' => 'https://cleannorganics.com/refund-return-policy',
                 'content' => <<<'CONTENT'
-Refund & Return Policy — CleannOrganics
+Refund & Return Policy — Cleann Organics
 Last Updated: January 2025
 [PLACEHOLDER CONTENT — REPLACE BEFORE PRODUCTION]
 
-At CleannOrganics, customer satisfaction is important to us. This Refund & Return Policy explains the general process for requesting a return, replacement, or refund for products purchased through our website.
+At Cleann Organics, customer satisfaction is important to us. This Refund & Return Policy explains the general process for requesting a return, replacement, or refund for products purchased through our website.
 
 1. RETURN ELIGIBILITY
 Customers may request a return for eligible products within the applicable return period after delivery.
@@ -213,7 +213,7 @@ Customers may request a return for eligible products within the applicable retur
 Products should be unused, unopened, and returned in their original packaging unless the product was received damaged, defective, or incorrect.
 
 2. DAMAGED OR INCORRECT PRODUCTS
-If you receive a damaged, defective, or incorrect product, please contact CleannOrganics customer support with your order details and supporting photographs.
+If you receive a damaged, defective, or incorrect product, please contact Cleann Organics customer support with your order details and supporting photographs.
 
 Our team will review the request and provide further instructions.
 
@@ -238,7 +238,7 @@ Order cancellation requests should be submitted as soon as possible.
 Orders that have already been processed or dispatched may not be eligible for cancellation.
 
 7. CONTACT US
-For questions regarding returns, refunds, replacements, or cancellations, please contact CleannOrganics customer support.
+For questions regarding returns, refunds, replacements, or cancellations, please contact Cleann Organics customer support.
 
 [END OF PLACEHOLDER CONTENT]
 CONTENT,
@@ -247,18 +247,18 @@ CONTENT,
                 'slug' => 'shipping-policy',
                 'title' => 'Shipping Policy',
                 'sort_order' => 4,
-                'meta_title' => 'Shipping Policy | CleannOrganics',
-                'meta_description' => 'Read the CleannOrganics Shipping Policy for information about order processing, shipping charges, delivery timelines, and order tracking.',
+                'meta_title' => 'Shipping Policy | Cleann Organics',
+                'meta_description' => 'Read the Cleann Organics Shipping Policy for information about order processing, shipping charges, delivery timelines, and order tracking.',
                 'canonical_url' => 'https://cleannorganics.com/shipping-policy',
                 'content' => <<<'CONTENT'
-Shipping Policy — CleannOrganics
+Shipping Policy — Cleann Organics
 Last Updated: January 2025
 [PLACEHOLDER CONTENT — REPLACE BEFORE PRODUCTION]
 
-At CleannOrganics, we aim to process and deliver your orders safely and efficiently. This Shipping Policy provides general information regarding order processing, shipping, and delivery.
+At Cleann Organics, we aim to process and deliver your orders safely and efficiently. This Shipping Policy provides general information regarding order processing, shipping, and delivery.
 
 1. SHIPPING COVERAGE
-CleannOrganics ships products to eligible locations across India.
+Cleann Organics ships products to eligible locations across India.
 
 Availability of delivery may depend on the customer's location, PIN code, courier service availability, and other logistical factors.
 
@@ -283,7 +283,7 @@ Where tracking information is available, customers may receive tracking details 
 6. DELIVERY DELAYS
 Delivery may occasionally be delayed due to weather conditions, courier delays, public holidays, operational issues, or other unforeseen circumstances.
 
-CleannOrganics will make reasonable efforts to assist customers with delivery-related concerns.
+Cleann Organics will make reasonable efforts to assist customers with delivery-related concerns.
 
 7. INCORRECT DELIVERY INFORMATION
 Customers are responsible for providing complete and accurate shipping information when placing an order.
@@ -291,7 +291,7 @@ Customers are responsible for providing complete and accurate shipping informati
 Incorrect or incomplete delivery details may result in delays or failed delivery attempts.
 
 8. CONTACT US
-For shipping or delivery-related queries, please contact CleannOrganics customer support.
+For shipping or delivery-related queries, please contact Cleann Organics customer support.
 
 [END OF PLACEHOLDER CONTENT]
 CONTENT,
@@ -300,15 +300,15 @@ CONTENT,
                 'slug' => 'our-mission',
                 'title' => 'Our Mission',
                 'sort_order' => 5,
-                'meta_title' => 'Our Mission | CleannOrganics',
-                'meta_description' => 'Learn about the CleannOrganics mission and our commitment to quality products, transparency, customer trust, and thoughtful everyday choices.',
+                'meta_title' => 'Our Mission | Cleann Organics',
+                'meta_description' => 'Learn about the Cleann Organics mission and our commitment to quality products, transparency, customer trust, and thoughtful everyday choices.',
                 'canonical_url' => 'https://cleannorganics.com/our-mission',
                 'content' => <<<'CONTENT'
-Our Mission — CleannOrganics
+Our Mission — Cleann Organics
 
 [PLACEHOLDER CONTENT — REPLACE BEFORE PRODUCTION]
 
-At CleannOrganics, our mission is to make clean, thoughtfully selected products accessible to customers who care about what they bring into their homes and everyday lives.
+At Cleann Organics, our mission is to make clean, thoughtfully selected products accessible to customers who care about what they bring into their homes and everyday lives.
 
 We believe that making better choices should be simple, transparent, and convenient.
 
@@ -330,9 +330,9 @@ We believe in:
 
 OUR COMMITMENT
 
-We are committed to continuously improving the CleannOrganics experience by listening to our customers, improving our product selection, and making our platform easier to use.
+We are committed to continuously improving the Cleann Organics experience by listening to our customers, improving our product selection, and making our platform easier to use.
 
-As CleannOrganics grows, our mission remains focused on creating a reliable destination for customers looking to make thoughtful everyday choices.
+As Cleann Organics grows, our mission remains focused on creating a reliable destination for customers looking to make thoughtful everyday choices.
 
 [END OF PLACEHOLDER CONTENT]
 CONTENT,
@@ -341,32 +341,32 @@ CONTENT,
                 'slug' => 'our-story',
                 'title' => 'Our Story',
                 'sort_order' => 6,
-                'meta_title' => 'Our Story | CleannOrganics',
-                'meta_description' => 'Learn about the story behind CleannOrganics, our journey, what we are building, and our commitment to creating a simple, transparent, and reliable shopping experience.',
+                'meta_title' => 'Our Story | Cleann Organics',
+                'meta_description' => 'Learn about the story behind Cleann Organics, our journey, what we are building, and our commitment to creating a simple, transparent, and reliable shopping experience.',
                 'canonical_url' => 'https://cleannorganics.com/our-story',
                 'content' => <<<'CONTENT'
-Our Story – CleannOrganics
+Our Story – Cleann Organics
 [PLACEHOLDER CONTENT – REPLACE BEFORE PRODUCTION]
 
-CleannOrganics was created with the goal of bringing carefully selected products together in one place.
+Cleann Organics was created with the goal of bringing carefully selected products together in one place.
 
 Our focus is on creating a shopping experience where customers can explore products, understand their options, and make informed purchasing decisions with confidence.
 
 HOW IT STARTED
 
-CleannOrganics started with a simple idea: make everyday shopping easier, more transparent, and more convenient.
+Cleann Organics started with a simple idea: make everyday shopping easier, more transparent, and more convenient.
 
 We wanted to create a platform where customers could discover useful products while having clear access to product information, pricing, and purchasing options.
 
 WHAT WE ARE BUILDING
 
-We are building CleannOrganics as more than just an online store.
+We are building Cleann Organics as more than just an online store.
 
 Our aim is to create a trusted platform where product quality, transparency, convenience, and customer experience remain at the centre of everything we do.
 
 OUR JOURNEY
 
-Our journey is focused on continuously improving the CleannOrganics shopping experience.
+Our journey is focused on continuously improving the Cleann Organics shopping experience.
 
 As the platform grows, we plan to expand our product selection, improve the way customers discover and evaluate products, and continue making the overall shopping experience simple and reliable.
 

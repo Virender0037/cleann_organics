@@ -4,7 +4,7 @@
         <x-slot:toolbar>
             <p class="ap-count">
                 Price, MRP, stock, pictures, weight and parcel size are set per variant.
-                <a href="{{ route('admin.catalog.variants.create', ['product_id' => $product->id]) }}">Add a variant</a>
+                @adminroute('admin.catalog.variants.create')<a href="{{ route('admin.catalog.variants.create', ['product_id' => $product->id]) }}">@endadminroute Add a variant @adminroute('admin.catalog.variants.create')</a>@endadminroute
             </p>
         </x-slot:toolbar>
         <x-slot:head>
@@ -42,10 +42,10 @@
                 </td>
                 <td>{{ $variant->images->count() }}</td>
                 <td><x-admin.status-badge :status="$variant->status" /></td>
-                <td class="text-end"><a href="{{ route('admin.catalog.variants.edit', $variant) }}" class="btn btn-sm btn-warning" title="Edit variant" aria-label="Edit variant {{ $variant->sku }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i></a></td>
+                <td class="text-end">@adminroute('admin.catalog.variants.edit')<a href="{{ route('admin.catalog.variants.edit', $variant) }}" class="btn btn-sm btn-warning" title="Edit variant" aria-label="Edit variant {{ $variant->sku }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i></a>@endadminroute</td>
             </tr>
         @empty
-            <tr><td colspan="8"><x-admin.empty-state icon="ph ph-cube">This product has no variants, so customers cannot buy it yet. <a href="{{ route('admin.catalog.variants.create', ['product_id' => $product->id]) }}">Add the first one</a>.</x-admin.empty-state></td></tr>
+            <tr><td colspan="8"><x-admin.empty-state icon="ph ph-cube">This product has no variants, so customers cannot buy it yet. @adminroute('admin.catalog.variants.create')<a href="{{ route('admin.catalog.variants.create', ['product_id' => $product->id]) }}">@endadminroute Add the first one @adminroute('admin.catalog.variants.create')</a>@endadminroute.</x-admin.empty-state></td></tr>
         @endforelse
     </x-admin.table-card>
 </div>

@@ -4,7 +4,9 @@
         <a href="{{ route('singleblog', $blog->slug) }}">
             <img
                 src="{{ storage_image_url($blog->featured_image, asset('images/blogs/blog-01.png')) }}"
+                {{ image_sizes($blog->featured_image, '(max-width: 767px) 92vw, 424px') }}
                 alt="{{ $blog->title }}"
+                loading="lazy" decoding="async"
             />
         </a>
         @if ($blog->published_at)

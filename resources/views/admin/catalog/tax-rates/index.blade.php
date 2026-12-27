@@ -3,10 +3,10 @@
     <x-admin.breadcrumb :items="[['label' => 'Catalog'], ['label' => 'Tax Rates']]" />
     <x-admin.page-header title="Tax Rates" subtitle="Manage GST / tax rates for products">
         <x-slot:actions>
-            <a href="{{ route('admin.catalog.tax-rates.create') }}" class="btn btn-primary">
+            @adminroute('admin.catalog.tax-rates.create')<a href="{{ route('admin.catalog.tax-rates.create') }}" class="btn btn-primary">
                 <i class="ph ph-plus me-1"></i>
                 Add Tax Rate
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -61,17 +61,17 @@
                 <td>{{ $taxRate->products_count }}</td>
 
                 <td>
-                    <a href="{{ route('admin.catalog.tax-rates.edit', $taxRate) }}" class="btn btn-sm btn-warning" title="Edit Tax Rate" aria-label="Edit Tax Rate">
+                    @adminroute('admin.catalog.tax-rates.edit')<a href="{{ route('admin.catalog.tax-rates.edit', $taxRate) }}" class="btn btn-sm btn-warning" title="Edit Tax Rate" aria-label="Edit Tax Rate">
                         <i class="ph ph-pencil-simple"></i>
-                    </a>
+                    </a>@endadminroute
 
-                    <form action="{{ route('admin.catalog.tax-rates.destroy', $taxRate) }}" method="POST" class="d-inline" data-confirm="Delete this tax rate?">
+                    @adminroute('admin.catalog.tax-rates.destroy')<form action="{{ route('admin.catalog.tax-rates.destroy', $taxRate) }}" method="POST" class="d-inline" data-confirm="Delete this tax rate?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger" title="Delete Tax Rate" aria-label="Delete Tax Rate">
                             <i class="ph ph-trash"></i>
                         </button>
-                    </form>
+                    </form>@endadminroute
                 </td>
             </tr>
         @empty

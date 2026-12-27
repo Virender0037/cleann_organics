@@ -35,7 +35,8 @@ class TagController extends Controller
             ->when($request->filled('search'), fn ($query) => $query->where('name', 'like', '%'.$request->string('search').'%'))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
             ->orderBy('name')
-            ->lazy(200);
+            ->orderBy('id')
+            ->lazy(500);
 
         $headers = ['id', 'name', 'slug', 'status', 'products_count'];
 

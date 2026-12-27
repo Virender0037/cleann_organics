@@ -3,9 +3,9 @@
 namespace App\Services\Customers;
 
 use App\Models\User;
+use App\Support\ImageSizes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use LogicException;
 
@@ -25,7 +25,7 @@ class AccountDeletionService
     /** @return bool True when order records were kept on an anonymous account, false when the account row is gone. */
     public function delete(User $customer): bool
     {
-        if ($customer->role === 'superadmin') {
+        if ($customer->isStaff()) {
             throw new LogicException('Administrator accounts are not deleted through customer account deletion.');
         }
 
@@ -64,7 +64,7 @@ class AccountDeletionService
         });
 
         if (is_string($avatar) && $avatar !== '' && ! Str::startsWith($avatar, ['http://', 'https://'])) {
-            Storage::disk('public')->delete($avatar);
+            ImageSizes::delete($avatar);
         }
 
         return $kept;

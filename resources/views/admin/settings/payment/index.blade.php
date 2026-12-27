@@ -40,11 +40,12 @@
                 </div>
             </div>
 
-            <p class="mb-0">Credentials, Test / Live Mode and switching Razorpay on or off: <a href="{{ route('admin.settings.payment-gateway.razorpay') }}">Settings → Payment Gateway → Razorpay</a>.</p>
+            <p class="mb-0">Credentials, Test / Live Mode and switching Razorpay on or off: @adminroute('admin.settings.payment-gateway.razorpay')<a href="{{ route('admin.settings.payment-gateway.razorpay') }}">@endadminroute Settings → Payment Gateway → Razorpay @adminroute('admin.settings.payment-gateway.razorpay')</a>@endadminroute.</p>
         </div>
     </div>
 
     <form action="{{ route('admin.settings.payment.update') }}" method="POST">
+    <fieldset @disabled(! \App\Support\AdminAccess::allowsRoute('admin.settings.payment.update'))>
         @csrf
         @method('PUT')
 
@@ -119,6 +120,7 @@
             </button>
         </div>
 
+    </fieldset>
     </form>
 
 </main>

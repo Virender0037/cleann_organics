@@ -43,7 +43,8 @@ class UpdateProductVariantRequest extends FormRequest
             'standard_price' => ['nullable', 'numeric', 'min:0', 'required_if:enable_tiered_pricing,1'],
             'discount_quantity' => ['nullable', 'integer', 'min:0', 'required_if:enable_tiered_pricing,1'],
             'discount_price' => ['nullable', 'numeric', 'min:0', 'required_if:enable_tiered_pricing,1'],
-            'stock_quantity' => ['nullable', 'integer', 'min:0'],
+            'stock_quantity' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+            'stock_was' => ['nullable', 'integer', 'min:0'], // the figure the form was opened with
             'low_stock_quantity' => ['nullable', 'integer', 'min:0'],
             'stock_status' => ['required', 'in:in_stock,out_of_stock'],
             'is_default' => ['required', 'boolean'],

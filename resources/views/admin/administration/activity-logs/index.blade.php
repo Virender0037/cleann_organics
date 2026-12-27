@@ -1,114 +1,35 @@
-<x-admin-layout title="Activity Logs">
+<x-admin-layout title="Activity logs">
 <main id="ap-main" class="pc-container-edit">
+    <x-admin.breadcrumb :items="[['label' => 'Administration'], ['label' => 'Activity logs']]" />
+    <x-admin.page-header title="Activity logs" subtitle="What was done in this panel, by whom. Entries cannot be edited or deleted.">
+        <x-slot:actions>
+            @adminroute('admin.administration.activity-logs.export')
+                <a href="{{ route('admin.administration.activity-logs.export', request()->query()) }}" class="btn btn-light-secondary"><i class="ph ph-download-simple me-1" aria-hidden="true"></i> Export CSV</a>
+            @endadminroute
+        </x-slot:actions>
+    </x-admin.page-header>
+    @include('admin.partials.alerts')
 
-<x-admin.not-implemented what="Activity Logs" />
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="admin-page-title mb-1">Activity Logs</h1>
-        <p class="text-muted mb-0">Track admin user actions across the system</p>
-    </div>
-
-    <button class="btn btn-light-secondary" disabled aria-disabled="true" title="Not implemented yet">
-        <i class="ph ph-download-simple me-1"></i>
-        Export
-    </button>
-</div>
-
-<div class="card">
-    <div class="card-header">
-        <h5>Activity Log List</h5>
-    </div>
-
-    <div class="card-body">
-
-        <div class="row mb-4">
-            <div class="col-md-4">
-                <input type="text" class="form-control" placeholder="Search user, module or action">
-            </div>
-
+    <section class="card"><div class="card-body">
+        <x-admin.filter-toolbar action="{{ route('admin.administration.activity-logs.index') }}">
+            <div class="col-md-3"><input type="search" name="search" class="form-control" aria-label="Search person, record or action" placeholder="Person, record or action" maxlength="100" value="{{ is_string(request('search')) ? request('search') : '' }}"></div>
             <div class="col-md-3">
-                <select class="form-select">
-                    <option>All Modules</option>
-                    <option>Catalog</option>
-                    <option>Sales</option>
-                    <option>Customers</option>
-                    <option>CMS</option>
-                    <option>Settings</option>
+                <select name="module" class="form-select" aria-label="Area">
+                    <option value="">All areas</option>
+                    @foreach ($modules as $key => $label)<option value="{{ $key }}" @selected(request('module') === $key)>{{ $label }}</option>@endforeach
                 </select>
             </div>
-
-            <div class="col-md-3">
-                <select class="form-select">
-                    <option>All Actions</option>
-                    <option>Created</option>
-                    <option>Updated</option>
-                    <option>Deleted</option>
-                    <option>Login</option>
-                    <option>Exported</option>
+            <div class="col-md-2">
+                <select name="outcome" class="form-select" aria-label="Result">
+                    <option value="">Any result</option>
+                    @foreach (['success' => 'Success', 'failed' => 'Failed', 'denied' => 'Refused'] as $key => $label)<option value="{{ $key }}" @selected(request('outcome') === $key)>{{ $label }}</option>@endforeach
                 </select>
             </div>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>User</th>
-                        <th>Module</th>
-                        <th>Action</th>
-                        <th>Description</th>
-                        <th>IP Address</th>
-                        <th>Date & Time</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    <tr>
-                        <td>1</td>
-                        <td>
-                            <strong>Admin User</strong><br>
-                            <small class="text-muted">admin@example.com</small>
-                        </td>
-                        <td>Products</td>
-                        <td><span class="badge bg-primary">Updated</span></td>
-                        <td>Updated product Organic Honey</td>
-                        <td>127.0.0.1</td>
-                        <td>09 Jul 2026, 11:30 AM</td>
-                    </tr>
-
-                    <tr>
-                        <td>2</td>
-                        <td>
-                            <strong>Store Manager</strong><br>
-                            <small class="text-muted">manager@example.com</small>
-                        </td>
-                        <td>Orders</td>
-                        <td><span class="badge bg-success">Created</span></td>
-                        <td>Created manual order #ORD-1005</td>
-                        <td>127.0.0.1</td>
-                        <td>09 Jul 2026, 10:45 AM</td>
-                    </tr>
-
-                    <tr>
-                        <td>3</td>
-                        <td>
-                            <strong>Admin User</strong><br>
-                            <small class="text-muted">admin@example.com</small>
-                        </td>
-                        <td>Authentication</td>
-                        <td><span class="badge bg-info">Login</span></td>
-                        <td>User logged into admin panel</td>
-                        <td>127.0.0.1</td>
-                        <td>09 Jul 2026, 09:15 AM</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-    </div>
-</div>
-
+            <div class="col-md-2"><input type="date" name="from" class="form-control" aria-label="From date" value="{{ is_string(request('from')) ? request('from') : '' }}"></div>
+            <div class="col-md-2"><input type="date" name="to" class="form-control" aria-label="To date" value="{{ is_string(request('to')) ? request('to') : '' }}"></div>
+        </x-admin.filter-toolbar>
+        @include('admin.administration.activity-logs._table')
+        <div class="d-flex justify-content-end">{{ $logs->links() }}</div>
+    </div></section>
 </main>
 </x-admin-layout>

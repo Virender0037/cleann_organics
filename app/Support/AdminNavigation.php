@@ -27,12 +27,15 @@ class AdminNavigation
                 ['Stock levels', 'admin.inventory.stock-levels.index'],
                 ['Low stock', 'admin.inventory.low-stock.index'],
                 ['Out of stock', 'admin.inventory.out-of-stock.index'],
+                ['Stock movements', 'admin.inventory.movements.index'],
             ]],
             ['Sales', 'ph-shopping-cart', [
                 ['Orders', 'admin.sales.orders.index'],
                 ['Payments', 'admin.sales.payments.index'],
                 ['Coupons', 'admin.sales.coupons.index'],
+                ['Cancellations', 'admin.sales.cancellations.index'],
                 ['Returns', 'admin.sales.returns.index'],
+                ['Refunds', 'admin.sales.refunds.index'],
             ]],
             ['Customers', 'ph-users-three', [
                 ['All customers', 'admin.customers.index'],
@@ -59,6 +62,7 @@ class AdminNavigation
                 ['FAQs', 'admin.cms.faqs.index'],
                 ['Team members', 'admin.cms.team-members.index'],
                 ['Contact messages', 'admin.cms.contact-messages.index'],
+                ['Content review', 'admin.cms.review.index'],
             ]],
             ['Reports', 'ph-chart-bar', [
                 ['Sales', 'admin.reports.sales.index'],
@@ -68,26 +72,41 @@ class AdminNavigation
                 ['Customers', 'admin.reports.customers.index'],
                 ['Inventory', 'admin.reports.inventory.index'],
                 ['Payments', 'admin.reports.payments.index'],
+                ['Money in and out', 'admin.reports.collections.index'],
+                ['Refunds', 'admin.reports.refunds.index'],
+                ['Cash on Delivery', 'admin.reports.cod-collections.index'],
+                ['Bank transfers', 'admin.reports.bank-transfers.index'],
+                ['Reconciliation', 'admin.reports.reconciliation.index'],
                 ['Shipments', 'admin.reports.shipments.index'],
-                ['Coupons', 'admin.reports.coupons.index'],
+                ['Returned to origin', 'admin.reports.returns-to-origin.index'],
+                ['Cancellation requests', 'admin.reports.cancellations.index'],
+                ['Cancelled orders', 'admin.reports.cancelled-orders.index'],
                 ['Returns', 'admin.reports.returns.index'],
+                ['Return inspections', 'admin.reports.return-inspections.index'],
+                ['Coupons', 'admin.reports.coupons.index'],
             ]],
             ['Settings', 'ph-gear-six', [
                 ['Integrations', 'admin.settings.integrations.index'],
                 ['Payment methods', 'admin.settings.payment.index'],
                 ['Razorpay', 'admin.settings.payment-gateway.razorpay'],
+                ['Order policies', 'admin.settings.order-policies.index'],
+                ['NimbusPost', 'admin.settings.nimbuspost.index'],
                 ['Google Sign-In', 'admin.settings.authentication.google'],
                 ['SEO', 'admin.settings.seo.index'],
                 ['Email', 'admin.settings.email.index'],
-                ['Admin users', 'admin.administration.users.index'],
-                ['Roles', 'admin.administration.roles.index', [], 'Not in use'],
-                ['Permissions', 'admin.administration.permissions.index', [], 'Not in use'],
+                ['Email notifications', 'admin.settings.email.notifications.index'],
+            ]],
+            ['Administration', 'ph-shield-check', [
+                ['Staff', 'admin.administration.users.index'],
+                ['Roles', 'admin.administration.roles.index'],
+                ['Permissions', 'admin.administration.permissions.index'],
+                ['Activity logs', 'admin.administration.activity-logs.index'],
             ]],
         ];
 
         return collect($groups)->map(function (array $group) {
             $items = collect($group[2])
-                ->filter(fn (array $item) => Route::has($item[1]))
+                ->filter(fn (array $item) => Route::has($item[1]) && AdminAccess::allowsRoute($item[1]))
                 ->map(fn (array $item) => [
                     'label' => $item[0],
                     'url' => route($item[1], $item[2] ?? []),
@@ -101,7 +120,7 @@ class AdminNavigation
                 'items' => $items,
                 'active' => collect($items)->contains('active', true),
             ];
-        })->all();
+        })->filter(fn (array $group) => $group['items'] !== [])->values()->all();
     }
 
     private static function isActive(string $route, array $query): bool
@@ -109,6 +128,11 @@ class AdminNavigation
         $pattern = str_ends_with($route, '.index') ? substr($route, 0, -6).'.*' : $route.'*';
 
         if (! request()->routeIs($pattern)) {
+            return false;
+        }
+
+        // "Email" must not stay highlighted on its own sub-pages, which have their own entry.
+        if ($route === 'admin.settings.email.index' && request()->routeIs('admin.settings.email.notifications.*', 'admin.settings.email.deliveries.*')) {
             return false;
         }
 

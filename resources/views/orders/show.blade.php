@@ -14,7 +14,7 @@
             ['Delivered', $order->delivered_at],
         ];
         $cancelled = $order->order_status === 'cancelled';
-        $unpaid = $order->payment_status !== 'paid';
+        $unpaid = ! in_array($order->payment_status, ['paid', 'partially_refunded', 'refunded'], true);
         $ship = $order->shippingSnapshot();
         $shipment = $order->activeShipment ?? $order->shipments->first(fn ($s) => $s->isVisibleToCustomer());
         $shipment = $shipment?->isVisibleToCustomer() ? $shipment : null;
@@ -26,17 +26,19 @@
         <p class="sf-account__who"><strong>#{{ $order->order_number }}</strong> placed on {{ $order->created_at->inStoreTime()->format('d M Y') }} <x-frontend.order-status :status="$order->order_status" /></p>
 
         @if ($cancelled)
-            <p class="alert alert-danger">This order was cancelled.</p>
+            <p class="alert alert-danger">This order was cancelled{{ $order->cancelled_at ? ' on '.$order->cancelled_at->inStoreTime()->format('d M Y') : '' }}.</p>
         @else
             <ol class="sf-track" aria-label="Order progress">
                 @foreach ($steps as $index => [$label, $at])
                     <li @class(['is-done' => $index + 1 <= $currentStep]) @if ($index + 1 === $currentStep) aria-current="step" @endif>
                         <span class="sf-track__dot" aria-hidden="true">@if ($index + 1 <= $currentStep)<x-frontend.icon name="check" :size="16" />@endif</span>
-                        <span>{{ $label }}@if ($at && $index + 1 <= $currentStep)<small>{{ $at->format('d M Y') }}</small>@endif</span>
+                        <span>{{ $label }}@if ($at && $index + 1 <= $currentStep)<small>{{ $at->inStoreTime()->format('d M Y') }}</small>@endif</span>
                     </li>
                 @endforeach
             </ol>
         @endif
+
+        @include('orders._after-order')
 
         <div class="sf-checkout sf-checkout--order">
             <div>
@@ -87,11 +89,12 @@
                             ]);
                         @endphp
                         <li class="sf-line">
-                            <span class="sf-line__img"><img src="{{ storage_image_url($item->product?->thumbnailImage()?->image, asset('images/placeholders/product.svg')) }}" alt="" width="64" height="64" loading="lazy"></span>
+                            <span class="sf-line__img"><img src="{{ storage_image_url($item->product?->thumbnailImage()?->image, asset('images/placeholders/product.svg')) }}" {{ image_sizes($item->product?->thumbnailImage()?->image, '64px') }} alt="" width="64" height="64" loading="lazy"></span>
                             <div class="sf-line__text">
                                 <h3>@if ($link)<a href="{{ $link }}">{{ $item->product_name }}</a>@else{{ $item->product_name }}@endif</h3>
                                 @if ($bits)<p>{{ implode(' · ', $bits) }}</p>@endif
                                 <p>₹{{ number_format($item->unit_price, 2) }} × {{ $item->quantity }}</p>
+                                @if ($item->cancelled_quantity)<p class="sf-inline-error">{{ $item->cancelled_quantity }} cancelled</p>@endif
                                 @if ($link && in_array($item->product_id, $reviewableProductIds, true))
                                     <a href="{{ $link }}#write-review" class="sf-link order-item-review-link">Write a Review</a>
                                 @endif
@@ -135,9 +138,16 @@
                         <div><dt>Includes GST:</dt><dd>₹{{ number_format($order->tax_amount, 2) }}</dd></div>
                     @endif
                     <div class="sf-totals__grand"><dt>Total:</dt><dd>₹{{ number_format($order->grand_total, 2) }}</dd></div>
+                    @if ($order->original_totals)
+                        <div><dt>Before items were cancelled:</dt><dd>₹{{ number_format((float) $order->original_totals['grand_total'], 2) }}</dd></div>
+                    @endif
+                    @php $refunded = (int) $order->refunds->where('status', 'processed')->where('is_test', false)->sum('amount_paise'); @endphp
+                    @if ($refunded)
+                        <div class="sf-totals__save"><dt>Refunded:</dt><dd>{{ \App\Support\Money::show($refunded) }}</dd></div>
+                    @endif
                 </dl>
 
-                @if ($order->payment_method === 'razorpay' && $unpaid)
+                @if ($order->payment_method === 'razorpay' && $unpaid && ! $cancelled)
                     @if ($order->payment_status === 'failed')
                         <p class="sf-inline-error">Your last payment attempt didn't go through. Please try again.</p>
                     @endif
@@ -162,7 +172,7 @@
                             <p class="sf-inline-error">We couldn't verify your transfer{{ $note ? ': '.$note : '.' }} Please contact us.</p>
                         @endif
                     </div>
-                @elseif ($order->payment_method === 'manual_upi' && $unpaid)
+                @elseif ($order->payment_method === 'manual_upi' && $unpaid && ! $cancelled)
                     @if ($order->payment?->status === 'rejected')
                         <p class="sf-inline-error">Your payment could not be verified{{ $note ? ': '.$note : '.' }} Please resubmit.</p>
                     @elseif ($order->payment?->submitted_at)

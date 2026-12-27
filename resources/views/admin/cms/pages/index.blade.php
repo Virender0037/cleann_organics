@@ -5,10 +5,10 @@
         <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Pages']]" />
         <x-admin.page-header title="CMS Pages" subtitle="Manage website static pages like About, Privacy Policy and Terms">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.pages.create') }}" class="btn btn-primary">
+                @adminroute('admin.cms.pages.create')<a href="{{ route('admin.cms.pages.create') }}" class="btn btn-primary">
                     <i class="ph ph-plus me-1"></i>
                     Add Page
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -56,17 +56,17 @@
                     </td>
                     <td>{{ $page->updated_at->inStoreTime()->format('d M Y') }}</td>
                     <td>
-                        <a href="{{ route('admin.cms.pages.edit', $page) }}" class="btn btn-sm btn-warning" title="Edit Page" aria-label="Edit Page">
+                        @adminroute('admin.cms.pages.edit')<a href="{{ route('admin.cms.pages.edit', $page) }}" class="btn btn-sm btn-warning" title="Edit Page" aria-label="Edit Page">
                             <i class="ph ph-pencil-simple"></i>
-                        </a>
+                        </a>@endadminroute
 
-                        <form action="{{ route('admin.cms.pages.destroy', $page) }}" method="POST" class="d-inline" data-confirm="Delete this page?">
+                        @adminroute('admin.cms.pages.destroy')<form action="{{ route('admin.cms.pages.destroy', $page) }}" method="POST" class="d-inline" data-confirm="Delete this page?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-danger" title="Delete Page" aria-label="Delete Page">
                                 <i class="ph ph-trash"></i>
                             </button>
-                        </form>
+                        </form>@endadminroute
                     </td>
                 </tr>
             @empty

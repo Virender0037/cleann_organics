@@ -4,9 +4,9 @@
     <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Returns Report']]" />
     <x-admin.page-header title="Returns Report" subtitle="Track returned orders and refund requests">
         <x-slot:actions>
-            <a href="{{ route('admin.reports.returns.export', request()->query()) }}" class="btn btn-light-secondary">
+            @adminroute('admin.reports.returns.export')<a href="{{ route('admin.reports.returns.export', request()->query()) }}" class="btn btn-light-secondary">
                 <i class="ph ph-download-simple me-1"></i>Export
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -50,7 +50,7 @@
                 <div class="col-md-3">
                     <select name="status" class="form-select" aria-label="Filter by Status">
                         <option value="">All Status</option>
-                        @foreach (['requested' => 'Requested', 'approved' => 'Approved', 'rejected' => 'Rejected', 'picked_up' => 'Picked Up', 'received' => 'Received', 'refunded' => 'Refunded'] as $value => $label)
+                        @foreach (\App\Models\ReturnRequest::STATUSES as $value => $label)
                             <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
                         @endforeach
                     </select>

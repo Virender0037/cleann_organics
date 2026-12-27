@@ -8,15 +8,15 @@
         ]" />
         <x-admin.page-header title="Add Coupon" subtitle="Create a new discount coupon">
             <x-slot:actions>
-                <a href="{{ route('admin.sales.coupons.index') }}" class="btn btn-light">
+                @adminroute('admin.sales.coupons.index')<a href="{{ route('admin.sales.coupons.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
 
-        <form action="{{ route('admin.sales.coupons.store') }}" method="POST">
+        @adminroute('admin.sales.coupons.store')<form action="{{ route('admin.sales.coupons.store') }}" method="POST">
             @csrf
 
             <div class="card">
@@ -90,9 +90,9 @@
                     </div>
 
                     <div class="text-end">
-                        <a href="{{ route('admin.sales.coupons.index') }}" class="btn btn-light">
+                        @adminroute('admin.sales.coupons.index')<a href="{{ route('admin.sales.coupons.index') }}" class="btn btn-light">
                             Cancel
-                        </a>
+                        </a>@endadminroute
 
                         <button type="submit" class="btn btn-primary">
                             <i class="ph ph-floppy-disk me-1"></i>
@@ -102,7 +102,7 @@
                 </div>
             </div>
 
-        </form>
+        </form>@endadminroute
 
     </main>
 </x-admin-layout>

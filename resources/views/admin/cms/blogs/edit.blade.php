@@ -9,17 +9,17 @@
         ]" />
         <x-admin.page-header title="Edit Blog" subtitle="Update blog article details">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.blogs.index') }}" class="btn btn-light">
+                @adminroute('admin.cms.blogs.index')<a href="{{ route('admin.cms.blogs.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
 
         @include('admin.partials.alerts')
 
-        <form action="{{ route('admin.cms.blogs.update', $blog) }}" method="POST" enctype="multipart/form-data">
+        @adminroute('admin.cms.blogs.update')<form action="{{ route('admin.cms.blogs.update', $blog) }}" method="POST" enctype="multipart/form-data">
             @csrf
             @method('PUT')
 
@@ -73,7 +73,7 @@
 
                             @if ($blog->featured_image)
                                 <div class="mt-2">
-                                    <img src="{{ \Illuminate\Support\Facades\Storage::url($blog->featured_image) }}"
+                                    <img src="{{ storage_image_url($blog->featured_image, asset('images/placeholders/product.svg')) }}"
                                          class="rounded border"
                                          width="100"
                                          height="70"
@@ -159,15 +159,18 @@
             </div>
 
             <div class="text-end mb-4">
-                <a href="{{ route('admin.cms.blogs.index') }}" class="btn btn-light">Cancel</a>
+                @adminroute('admin.cms.blogs.index')<a href="{{ route('admin.cms.blogs.index') }}" class="btn btn-light">Cancel</a>@endadminroute
 
+                <button type="submit" name="save" value="draft" class="btn btn-light-secondary">Save draft</button>
                 <button type="submit" class="btn btn-primary">
-                    <i class="ph ph-floppy-disk me-1"></i>
-                    Update Blog
+                    <i class="ph ph-floppy-disk me-1" aria-hidden="true"></i>
+                    {{ $draft ? 'Publish draft' : 'Save and publish' }}
                 </button>
             </div>
 
-        </form>
+        </form>@endadminroute
+
+        @include('admin.cms._versions', ['base' => 'blogs', 'content' => $blog])
 
     </main>
 

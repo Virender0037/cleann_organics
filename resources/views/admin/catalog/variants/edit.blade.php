@@ -7,17 +7,17 @@
     ]" />
     <x-admin.page-header title="Edit Variant" subtitle="Update product variant details">
         <x-slot:actions>
-            <a href="{{ route('admin.catalog.variants.index') }}" class="btn btn-light">
+            @adminroute('admin.catalog.variants.index')<a href="{{ route('admin.catalog.variants.index') }}" class="btn btn-light">
                 <i class="ph ph-arrow-left me-1"></i>
                 Back
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
 
     @include('admin.partials.alerts')
 
-    <form action="{{ route('admin.catalog.variants.update', $variant) }}" method="POST" enctype="multipart/form-data">
+    @adminroute('admin.catalog.variants.update')<form action="{{ route('admin.catalog.variants.update', $variant) }}" method="POST" enctype="multipart/form-data">
         @csrf
         @method('PUT')
 
@@ -195,7 +195,8 @@
 
                     <div class="col-md-4 mb-3">
                         <label for="fld-stock-quantity" class="form-label">Stock Quantity</label>
-                        <input id="fld-stock-quantity" type="number" name="stock_quantity" class="form-control @error('stock_quantity') is-invalid @enderror" value="{{ old('stock_quantity', $variant->stock_quantity) }}">
+                        <input id="fld-stock-quantity" type="number" name="stock_quantity" class="form-control @error('stock_quantity') is-invalid @enderror" value="{{ old('stock_quantity', $variant->stock_quantity) }}" @readonly(! \App\Support\AdminAccess::allows('inventory.update'))>
+                        <input type="hidden" name="stock_was" value="{{ $variant->stock_quantity }}">
                         @error('stock_quantity') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
@@ -239,9 +240,9 @@
         @include('admin.catalog.variants.partials.media-manager', ['variant' => $variant])
 
         <div class="text-end mb-4">
-            <a href="{{ route('admin.catalog.variants.index') }}" class="btn btn-light">
+            @adminroute('admin.catalog.variants.index')<a href="{{ route('admin.catalog.variants.index') }}" class="btn btn-light">
                 Cancel
-            </a>
+            </a>@endadminroute
 
             <button type="submit" class="btn btn-primary">
                 <i class="ph ph-floppy-disk me-1"></i>
@@ -249,7 +250,7 @@
             </button>
         </div>
 
-    </form>
+    </form>@endadminroute
 
     <script src="{{ admin_asset('assets/js/admin/variant-media-manager.js') }}"></script>
 </main>

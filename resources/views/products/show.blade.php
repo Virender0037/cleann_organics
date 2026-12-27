@@ -20,6 +20,7 @@
         $tiersForPanel = $defaultVariant?->hasMultipleTiers() ? $defaultVariant->pricingTiers() : [];
         $placeholder = asset('images/placeholders/product.svg');
         $media = $galleryMedia->map(fn ($item) => [
+            'srcset' => $item->media_type === 'video' ? '' : \App\Support\ImageSizes::srcset($item->image),
             'type' => $item->media_type,
             // Videos have no sensible image fallback, so only pictures are protected against a missing file.
             'url' => $item->media_type === 'video' ? \Illuminate\Support\Facades\Storage::url($item->image) : storage_image_url($item->image, $placeholder),
@@ -48,23 +49,24 @@
         </div>
     </div>
 
+    <x-frontend.breadcrumb-data :items="array_values(array_filter([['Shop', route('shop')], $product->category ? [$product->category->name, route('category.show', $product->category->slug)] : null, [$product->name, route('products.show', $product->slug)]]))" />
     <section class="products sf-pdp">
         <div class="container">
             <div class="sf-pdp__layout">
                 <div class="sf-gallery {{ $media->count() < 2 ? 'sf-gallery--single' : '' }}">
                     <div class="sf-gallery__rail" id="gallery-thumbs" role="group" aria-label="Product pictures">
                         @foreach ($media as $index => $item)
-                            <button type="button" class="gallery-item {{ $index === 0 ? 'active' : '' }}" data-type="{{ $item['type'] }}" data-url="{{ $item['url'] }}" aria-label="Show {{ $item['type'] === 'video' ? 'video' : 'picture' }} {{ $index + 1 }}" aria-current="{{ $index === 0 ? 'true' : 'false' }}">
+                            <button type="button" class="gallery-item {{ $index === 0 ? 'active' : '' }}" data-type="{{ $item['type'] }}" data-url="{{ $item['url'] }}" data-srcset="{{ $item['srcset'] ?? '' }}" aria-label="Show {{ $item['type'] === 'video' ? 'video' : 'picture' }} {{ $index + 1 }}" aria-current="{{ $index === 0 ? 'true' : 'false' }}">
                                 @if ($item['type'] === 'video')
                                     <video src="{{ $item['url'] }}" muted playsinline preload="metadata"></video>
                                 @else
-                                    <img src="{{ $item['url'] }}" alt="" loading="lazy" />
+                                    <img src="{{ $item['url'] }}" @if (! empty($item['srcset'])) srcset="{{ $item['srcset'] }}" sizes="96px" @endif alt="" loading="lazy" />
                                 @endif
                             </button>
                         @endforeach
                     </div>
                     <div class="sf-gallery__main {{ $firstIsVideo ? 'is-video' : '' }}" id="gallery-main-viewer">
-                        <img class="product-main-image" id="main-viewer-image" src="{{ $firstIsVideo ? $placeholder : $media[0]['url'] }}" alt="{{ $product->name }}" fetchpriority="high" @if ($firstIsVideo) hidden @endif />
+                        <img class="product-main-image" id="main-viewer-image" src="{{ $firstIsVideo ? $placeholder : $media[0]['url'] }}" @if (! $firstIsVideo && ! empty($media[0]['srcset'])) srcset="{{ $media[0]['srcset'] }}" @endif sizes="(max-width: 991px) 92vw, 560px" alt="{{ $product->name }}" fetchpriority="high" @if ($firstIsVideo) hidden @endif />
                         <video id="main-viewer-video" controls playsinline @if ($firstIsVideo) src="{{ $media[0]['url'] }}" @else hidden @endif></video>
                         <button type="button" class="sf-gallery__nav sf-gallery__nav--prev" data-gallery-step="-1" aria-label="Previous picture"><x-frontend.icon name="chevron-left" /></button>
                         <button type="button" class="sf-gallery__nav sf-gallery__nav--next" data-gallery-step="1" aria-label="Next picture"><x-frontend.icon name="chevron-right" /></button>
@@ -407,6 +409,9 @@
         </div>
     </section>
 
+    @foreach (\App\Models\ProductRelation::TYPES as $relationType => $relationTitle)
+        <x-frontend.home-product-row :title="$relationTitle" section-class="section section--lg related" :products="$chosenProducts->get($relationType, collect())" source="chosen_products" />
+    @endforeach
     <x-frontend.home-product-row title="Related Products" section-class="section section--lg related" :products="$relatedProducts" source="related_products" />
 
     <div class="sf-buybar" role="region" aria-label="Buy this product">

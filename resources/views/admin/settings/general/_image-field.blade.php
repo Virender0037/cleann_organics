@@ -14,7 +14,7 @@
         @if ($exists)
             <div class="border rounded p-2 d-inline-flex align-items-center justify-content-center"
                 style="background: {{ $previewBg ?? '#fff' }}; width: 220px; height: 96px;">
-                <img src="{{ \Illuminate\Support\Facades\Storage::url($current) }}" alt="Current {{ strtolower($label) }}"
+                <img src="{{ storage_image_url($current, asset('images/placeholders/product.svg')) }}" alt="Current {{ strtolower($label) }}"
                     style="max-width: 100%; max-height: 100%; object-fit: contain;">
             </div>
             @if ($removable ?? false)

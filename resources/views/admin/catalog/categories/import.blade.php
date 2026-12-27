@@ -9,10 +9,10 @@
         ]" />
         <x-admin.page-header title="Import Categories" subtitle="Bulk create categories from a CSV or XLSX file">
             <x-slot:actions>
-                <a href="{{ route('admin.catalog.categories.index') }}" class="btn btn-light">
+                @adminroute('admin.catalog.categories.index')<a href="{{ route('admin.catalog.categories.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -58,10 +58,10 @@
             @enderror
 
             <div class="mb-3">
-                <a href="{{ route('admin.catalog.categories.import.template') }}" class="btn btn-light-secondary">
+                @adminroute('admin.catalog.categories.import.template')<a href="{{ route('admin.catalog.categories.import.template') }}" class="btn btn-light-secondary">
                     <i class="ph ph-download-simple me-1"></i>
                     Download Sample Template
-                </a>
+                </a>@endadminroute
             </div>
 
             <div class="mb-3">

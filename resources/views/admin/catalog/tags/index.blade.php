@@ -5,18 +5,18 @@
         <x-admin.breadcrumb :items="[['label' => 'Catalog'], ['label' => 'Tags']]" />
         <x-admin.page-header title="Product Tags" subtitle="Manage tags used for products">
             <x-slot:actions>
-                <a href="{{ route('admin.catalog.tags.import') }}" class="btn btn-light-primary me-2">
+                @adminroute('admin.catalog.tags.import')<a href="{{ route('admin.catalog.tags.import') }}" class="btn btn-light-primary me-2">
                     <i class="ph ph-upload-simple"></i>
                     Import
-                </a>
-                <a href="{{ route('admin.catalog.tags.export', request()->query()) }}" class="btn btn-light-secondary me-2">
+                </a>@endadminroute
+                @adminroute('admin.catalog.tags.export')<a href="{{ route('admin.catalog.tags.export', request()->query()) }}" class="btn btn-light-secondary me-2">
                     <i class="ph ph-download-simple"></i>
                     Export
-                </a>
-                <a href="{{ route('admin.catalog.tags.create') }}" class="btn btn-primary">
+                </a>@endadminroute
+                @adminroute('admin.catalog.tags.create')<a href="{{ route('admin.catalog.tags.create') }}" class="btn btn-primary">
                     <i class="ph ph-plus me-1"></i>
                     Add Tag
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -64,19 +64,19 @@
                         <x-admin.status-badge :status="$tag->status" />
                     </td>
                     <td>
-                        <a href="{{ route('admin.catalog.tags.edit', $tag) }}"
+                        @adminroute('admin.catalog.tags.edit')<a href="{{ route('admin.catalog.tags.edit', $tag) }}"
                            class="btn btn-sm btn-warning"
                            title="Edit Tag" aria-label="Edit Tag">
                             <i class="ph ph-pencil-simple"></i>
-                        </a>
+                        </a>@endadminroute
 
-                        <form action="{{ route('admin.catalog.tags.destroy', $tag) }}" method="POST" class="d-inline" data-confirm="Delete this tag?">
+                        @adminroute('admin.catalog.tags.destroy')<form action="{{ route('admin.catalog.tags.destroy', $tag) }}" method="POST" class="d-inline" data-confirm="Delete this tag?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-danger" title="Delete Tag" aria-label="Delete Tag">
                                 <i class="ph ph-trash"></i>
                             </button>
-                        </form>
+                        </form>@endadminroute
                     </td>
                 </tr>
             @empty

@@ -37,7 +37,7 @@
                     <div class="cards-tm__info d-flex align-items-center justify-content-between">
                         <div class="cards-tm__info-left d-flex align-items-center">
                             <div class="cards-tm__info--user-img">
-                                <img src="{{ $hasImage ? Storage::disk('public')->url($testimonial->image) : $placeholderImage }}" alt="{{ $testimonial->name }}">
+                                <img src="{{ $hasImage ? Storage::disk('public')->url($testimonial->image) : $placeholderImage }}" {{ image_sizes($testimonial->image, '80px') }} alt="{{ $testimonial->name }}" loading="lazy">
                             </div>
                             <div class="cards-tm__info-left--designation">
                                 <h2 class="font-body--lg-500">{{ $testimonial->name }}</h2>

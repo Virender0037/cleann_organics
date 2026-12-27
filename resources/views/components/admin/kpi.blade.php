@@ -1,5 +1,7 @@
-@props(['label', 'value', 'now' => null, 'before' => null, 'href' => null, 'tone' => null])
-{{-- One headline figure. With now/before it also shows the change against the previous period of equal length. --}}
+@props(['label', 'value', 'now' => null, 'before' => null, 'href' => null, 'tone' => null, 'money' => false])
+{{-- One headline figure. With now/before it also shows the change against the previous period of equal length.
+    Not shown to staff who may not open the page behind it, or (money) who may not see revenue. --}}
+@if (($href === null || \App\Support\AdminAccess::allowsUrl($href)) && (! $money || \App\Support\AdminAccess::allows('financial_reports.view')))
 @php
     $change = null;
     if ($now !== null && $before !== null && (float) $before > 0) {
@@ -23,3 +25,4 @@
         <span class="ap-kpi__note">{{ $slot }}</span>
     @endif
 </{{ $href ? 'a' : 'div' }}>
+@endif

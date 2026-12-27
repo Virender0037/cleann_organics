@@ -20,7 +20,7 @@ class SyncNimbusPostTracking extends Command
 
     public function handle(FulfilmentService $fulfilment, NimbusPostService $nimbus): int
     {
-        if (! $nimbus->isConfigured()) {
+        if (! $nimbus->canReachExisting()) {
             $this->info('NimbusPost is not configured; nothing to sync.');
 
             return self::SUCCESS;

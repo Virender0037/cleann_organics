@@ -8,15 +8,15 @@
         ]" />
         <x-admin.page-header title="Order #{{ $order->order_number }}" :subtitle="'Placed '.$order->created_at->inStoreTime()->format('d M Y, g:i A').' · '.$order->paymentMethodLabel()">
             <x-slot:actions>
-                <a href="{{ route('admin.sales.orders.print', $order) }}" target="_blank" rel="noopener" class="btn btn-light-secondary me-2" title="Opens the printable invoice — choose &quot;Save as PDF&quot; in the print dialog">
+                @adminroute('admin.sales.orders.print')<a href="{{ route('admin.sales.orders.print', $order) }}" target="_blank" rel="noopener" class="btn btn-light-secondary me-2" title="Opens the printable invoice — choose &quot;Save as PDF&quot; in the print dialog">
                     <i class="ph ph-download-simple me-1"></i>
                     Invoice
-                </a>
+                </a>@endadminroute
 
-                <a href="{{ route('admin.sales.orders.print', [$order, 'auto' => 1]) }}" target="_blank" rel="noopener" class="btn btn-success me-2">
+                @adminroute('admin.sales.orders.print')<a href="{{ route('admin.sales.orders.print', [$order, 'auto' => 1]) }}" target="_blank" rel="noopener" class="btn btn-success me-2">
                     <i class="ph ph-printer me-1"></i>
                     Print
-                </a>
+                </a>@endadminroute
 
                 @if (! in_array($order->order_status, ['delivered', 'cancelled'], true))
                     <a href="#update-status" class="btn btn-primary">
@@ -42,7 +42,7 @@
                     <div class="card mb-4" id="update-status">
                         <div class="card-header"><h5>Update Fulfilment Status</h5></div>
                         <div class="card-body">
-                            <form action="{{ route('admin.sales.orders.status.update', $order) }}" method="POST" class="d-flex flex-wrap align-items-center gap-2">
+                            @adminroute('admin.sales.orders.status.update')<form action="{{ route('admin.sales.orders.status.update', $order) }}" method="POST" class="d-flex flex-wrap align-items-center gap-2">
                                 @csrf
                                 @method('PATCH')
                                 <span class="me-2">Current: <strong>{{ ucfirst($order->order_status) }}</strong></span>
@@ -52,7 +52,7 @@
                                     @endforeach
                                 </select>
                                 <button type="submit" class="btn btn-primary">Update</button>
-                            </form>
+                            </form>@endadminroute
                             <p class="text-muted small mb-0 mt-2">Marking an order Delivered unlocks customer reviews and, for orders that qualify, issues the earned voucher.</p>
                             @if ($order->payment_method !== 'cod' && $order->fulfilmentBlockedReason())
                                 <div class="alert alert-warning small mb-0 mt-2">Payment gate: {{ $order->fulfilmentBlockedReason() }} Status changes are blocked until then.</div>
@@ -103,7 +103,7 @@
                                             {{ $timestamp ? '✓' : '○' }}
                                         </span>
                                         <p class="mb-0 fw-bold">{{ $label }}</p>
-                                        <small>{{ $timestamp ? $timestamp->format('d M Y') : 'Pending' }}</small>
+                                        <small>{{ $timestamp ? $timestamp->inStoreTime()->format('d M Y') : 'Pending' }}</small>
                                     </div>
                                 @endforeach
                             </div>
@@ -129,7 +129,7 @@
                             </td>
                             <td>{{ $item->variant_size ?? $item->variant_color ?? $item->variant_pack_quantity ?? '—' }}</td>
                             <td>{{ $item->variant_sku ?? '—' }}</td>
-                            <td>{{ $item->quantity }}</td>
+                            <td>{{ $item->quantity }}@if ($item->cancelled_quantity)<br><small class="text-danger">{{ $item->cancelled_quantity }} cancelled</small>@endif</td>
                             <td>₹{{ number_format((float) $item->unit_price, 2) }}</td>
                             <td>₹{{ number_format((float) $item->tax_amount, 2) }}</td>
                             <td>₹{{ number_format((float) $item->total_price, 2) }}</td>
@@ -146,7 +146,7 @@
                 <div class="card mb-4">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h5>Payment</h5>
-                        @if ($order->payment)<a href="{{ route('admin.sales.payments.show', $order->payment) }}">Payment details</a>@endif
+                        @if ($order->payment)@adminroute('admin.sales.payments.show')<a href="{{ route('admin.sales.payments.show', $order->payment) }}">@endadminroute Payment details @adminroute('admin.sales.payments.show')</a>@endadminroute @endif
                     </div>
                     <div class="card-body">
                         @if ($order->payment)
@@ -175,25 +175,25 @@
                             @foreach ($order->history() as $event)
                                 <li>
                                     <time datetime="{{ $event['at']->toIso8601String() }}">{{ $event['at']->inStoreTime()->format('d M Y, g:i A') }}</time>
-                                    <span><strong>{{ $event['text'] }}</strong>@if (filled($event['detail']))<small>{{ $event['detail'] }}</small>@endif</span>
+                                    <span><strong>{{ $event['text'] }}</strong>@if (filled($event['detail']))<small>{{ $event['detail'] }}</small>@endif @if (filled($event['by']))<small>{{ $event['by'] }}</small>@endif</span>
                                 </li>
                             @endforeach
                         </ol>
-                        <p class="ap-note">Built from dates saved on the order, payment and shipments. Who made each change is not recorded.</p>
+                        <p class="ap-note">Built from saved dates only. For older steps "Staff" means that the person's name was not recorded; Activity logs has the names from now on.</p>
                     </div>
                 </div>
 
                 <div class="card mb-4">
                     <div class="card-header"><h5>Internal note</h5></div>
                     <div class="card-body">
-                        <form action="{{ route('admin.sales.orders.note.update', $order) }}" method="POST">
+                        @adminroute('admin.sales.orders.note.update')<form action="{{ route('admin.sales.orders.note.update', $order) }}" method="POST">
                             @csrf
                             @method('PATCH')
                             <label class="form-label" for="order-notes">Only staff can see this</label>
                             <textarea id="order-notes" name="notes" rows="3" maxlength="2000" class="form-control mb-2 @error('notes') is-invalid @enderror">{{ old('notes', $order->notes) }}</textarea>
                             @error('notes')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
                             <button type="submit" class="btn btn-light-secondary">Save note</button>
-                        </form>
+                        </form>@endadminroute
                     </div>
                 </div>
 
@@ -244,7 +244,7 @@
                     </div>
 
                     <div class="card-body">
-                        <p class="mb-1"><strong>@if ($order->user && $order->user->role === 'customer')<a href="{{ route('admin.customers.show', $order->user) }}">{{ $order->user->name }}</a>@else{{ $order->user->name ?? '—' }}@endif</strong></p>
+                        <p class="mb-1"><strong>@if ($order->user && $order->user->role === 'customer')@adminroute('admin.customers.show')<a href="{{ route('admin.customers.show', $order->user) }}">@endadminroute{{ $order->user->name }}@adminroute('admin.customers.show')</a>@endadminroute @else{{ $order->user->name ?? '—' }}@endif</strong></p>
                         <p class="mb-1">{{ $order->user->email ?? '—' }}</p>
                         <p class="mb-0">{{ $order->user->phone ?? '—' }}</p>
                     </div>
@@ -307,10 +307,10 @@
                             <strong>Invoice Date:</strong> {{ $order->invoice_date ? $order->invoice_date->format('d M Y') : '—' }}
                         </p>
                         <div class="d-grid gap-2">
-                            <a href="{{ route('admin.sales.orders.print', $order) }}" target="_blank" rel="noopener" class="btn btn-light-primary" title="Opens the printable invoice — choose &quot;Save as PDF&quot; in the print dialog">
+                            @adminroute('admin.sales.orders.print')<a href="{{ route('admin.sales.orders.print', $order) }}" target="_blank" rel="noopener" class="btn btn-light-primary" title="Opens the printable invoice — choose &quot;Save as PDF&quot; in the print dialog">
                                 <i class="ph ph-file-pdf me-1"></i>
                                 Invoice (Print / Save as PDF)
-                            </a>
+                            </a>@endadminroute
 
                             <button class="btn btn-light-secondary" disabled aria-disabled="true" title="Not available yet — no packing-slip document has been built">
                                 <i class="ph ph-package me-1"></i>
@@ -332,25 +332,50 @@
                     </div>
                 </div>
 
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <h5>Return & Refund History</h5>
-                    </div>
-
+                <div class="card mb-4" id="after-order">
+                    <div class="card-header"><h2 class="h5">Cancellations, returns and refunds</h2></div>
                     <div class="card-body">
-                        @forelse ($order->returns as $return)
-                            <p class="{{ ! $loop->last ? 'border-bottom pb-2 mb-2' : 'mb-0' }}">
-                                <a href="{{ route('admin.sales.returns.show', $return) }}"><strong>#{{ $return->return_number }}</strong></a> —
-                                <x-admin.status-badge :status="$return->status" /><br>
-                                <small class="text-muted">Refund: ₹{{ number_format((float) $return->refund_amount, 2) }}</small>
-                            </p>
-                        @empty
-                            <p class="text-muted mb-0">No return or refund request found.</p>
-                        @endforelse
+                        @if ($order->original_totals)
+                            <p>Originally ordered for ₹{{ number_format((float) $order->original_totals['grand_total'], 2) }}. Items were cancelled since.</p>
+                        @endif
+                        <ul class="list-unstyled mb-0">
+                            @foreach ($order->cancellations as $cancellation)
+                                <li class="mb-2">Cancellation ({{ $cancellation->scope === 'partial' ? 'some items' : 'whole order' }}) <x-admin.status-badge :status="$cancellation->status" :map="['processing' => 'warning']" /> @adminroute('admin.sales.cancellations.show')<a href="{{ route('admin.sales.cancellations.show', $cancellation) }}">Open</a>@endadminroute</li>
+                            @endforeach
+                            @foreach ($order->returns as $return)
+                                <li class="mb-2">Return #{{ $return->return_number }} <x-admin.status-badge :status="$return->status" :label="$return->statusLabel()" /> @adminroute('admin.sales.returns.show')<a href="{{ route('admin.sales.returns.show', $return) }}">Open</a>@endadminroute</li>
+                            @endforeach
+                            @foreach ($order->refunds as $refund)
+                                <li class="mb-2">Refund {{ \App\Support\Money::show($refund->amount_paise) }} <x-admin.status-badge :status="$refund->status" :label="$refund->statusLabel()" :map="['pending_approval' => 'warning', 'processing' => 'info', 'processed' => 'success']" /> @adminroute('admin.sales.refunds.show')<a href="{{ route('admin.sales.refunds.show', $refund) }}">Open</a>@endadminroute</li>
+                            @endforeach
+                        </ul>
+                        @if ($order->cancellations->isEmpty() && $order->returns->isEmpty() && $order->refunds->isEmpty())
+                            <p class="text-muted mb-0">Nothing was cancelled, returned or refunded.</p>
+                        @endif
+                        @if ($cancelBlocked === null)
+                            @adminroute('admin.sales.cancellations.store')
+                            <details class="mt-3" @if ($errors->has('reason') || old('units')) open @endif>
+                                <summary>Ask to cancel this order{{ $partialCancellation ? ' or some items' : '' }}</summary>
+                                <form method="POST" action="{{ route('admin.sales.cancellations.store', $order) }}" class="mt-3">@csrf
+                                    @if ($partialCancellation)
+                                        <p class="ap-note">Leave every quantity at 0 to cancel the whole order.</p>
+                                        @foreach ($order->items->where('quantity', '>', 0) as $item)
+                                            <div class="d-flex gap-2 align-items-center mb-2"><input type="number" class="form-control" style="width:5.5rem" id="cancel-{{ $item->id }}" name="units[{{ $item->id }}]" min="0" max="{{ $item->quantity }}" value="{{ old('units.'.$item->id, 0) }}"><label for="cancel-{{ $item->id }}">of {{ $item->quantity }} × {{ $item->product_name }}</label></div>
+                                        @endforeach
+                                    @endif
+                                    <label for="cancel-reason" class="form-label">Reason</label>
+                                    <textarea id="cancel-reason" name="reason" class="form-control mb-2 @error('reason') is-invalid @enderror" rows="2" maxlength="500" required>{{ old('reason') }}</textarea>
+                                    @error('reason') <div class="invalid-feedback" role="alert">{{ $message }}</div> @enderror
+                                    <button type="submit" class="btn btn-light-secondary">Open cancellation request</button>
+                                </form>
+                            </details>
+                            @endadminroute
+                        @endif
+                        @if ($order->order_status === 'delivered')
+                            @adminroute('admin.sales.returns.create')<a class="btn btn-light-secondary mt-3" href="{{ route('admin.sales.returns.create', ['order' => $order->id]) }}">Open a return for the customer</a>@endadminroute
+                        @endif
                     </div>
                 </div>
-
-
 
             </div>
 

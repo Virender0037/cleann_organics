@@ -5,10 +5,11 @@
         <x-admin.breadcrumb :items="[['label' => 'Sales'], ['label' => 'Returns']]" />
         <x-admin.page-header title="Returns" subtitle="Manage customer return requests and refunds">
             <x-slot:actions>
-                <a href="{{ route('admin.sales.returns.export', request()->query()) }}" class="btn btn-light-secondary">
+                @adminroute('admin.sales.returns.create')<a href="{{ route('admin.sales.returns.create') }}" class="btn btn-primary me-2">Open a return</a>@endadminroute
+                @adminroute('admin.sales.returns.export')<a href="{{ route('admin.sales.returns.export', request()->query()) }}" class="btn btn-light-secondary">
                     <i class="ph ph-download-simple me-1"></i>
                     Export
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -28,7 +29,7 @@
                     <div class="col-md-3">
                         <select name="status" class="form-select" aria-label="Filter by Status">
                             <option value="">All Status</option>
-                            @foreach (['requested' => 'Requested', 'approved' => 'Approved', 'rejected' => 'Rejected', 'picked_up' => 'Picked Up', 'received' => 'Received', 'refunded' => 'Refunded'] as $value => $label)
+                            @foreach (\App\Models\ReturnRequest::STATUSES as $value => $label)
                                 <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
@@ -75,10 +76,10 @@
 
                     <td>
 
-                        <a href="{{ route('admin.sales.returns.show', $return) }}"
+                        @adminroute('admin.sales.returns.show')<a href="{{ route('admin.sales.returns.show', $return) }}"
                            class="btn btn-sm btn-info" title="View Return" aria-label="View Return">
                             <i class="ph ph-eye"></i>
-                        </a>
+                        </a>@endadminroute
 
                     </td>
 

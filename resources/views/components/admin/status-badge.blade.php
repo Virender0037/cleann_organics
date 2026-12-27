@@ -22,6 +22,13 @@
         'out_of_stock' => 'danger',
 
         'refunded' => 'secondary',
+        'partially_refunded' => 'warning',
+        'under_review' => 'warning',
+        'pickup_pending' => 'info',
+        'in_transit' => 'info',
+        'quality_inspection' => 'info',
+        'refund_pending' => 'warning',
+        'closed' => 'secondary',
         'inactive' => 'secondary',
 
         'shipped' => 'info',

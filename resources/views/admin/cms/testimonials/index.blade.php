@@ -4,10 +4,10 @@
         <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Testimonials']]" />
         <x-admin.page-header title="Testimonials" subtitle="Manage customer testimonials shown on website">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.testimonials.create') }}" class="btn btn-primary">
+                @adminroute('admin.cms.testimonials.create')<a href="{{ route('admin.cms.testimonials.create') }}" class="btn btn-primary">
                     <i class="ph ph-plus me-1"></i>
                     Add Testimonial
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -53,7 +53,7 @@
                     <td>{{ $testimonial->id }}</td>
 
                     <td>
-                        <img src="{{ $testimonial->image ? \Illuminate\Support\Facades\Storage::url($testimonial->image) : asset('images/placeholders/product.svg') }}"
+                        <img src="{{ $testimonial->image ? storage_image_url($testimonial->image, asset('images/placeholders/product.svg')) : asset('images/placeholders/product.svg') }}"
                              class="rounded-circle border"
                              width="60"
                              height="60"
@@ -89,19 +89,19 @@
                     </td>
 
                     <td>
-                        <a href="{{ route('admin.cms.testimonials.edit', $testimonial) }}"
+                        @adminroute('admin.cms.testimonials.edit')<a href="{{ route('admin.cms.testimonials.edit', $testimonial) }}"
                            class="btn btn-sm btn-warning"
                            title="Edit Testimonial" aria-label="Edit Testimonial">
                             <i class="ph ph-pencil-simple"></i>
-                        </a>
+                        </a>@endadminroute
 
-                        <form action="{{ route('admin.cms.testimonials.destroy', $testimonial) }}" method="POST" class="d-inline" data-confirm="Delete this testimonial?">
+                        @adminroute('admin.cms.testimonials.destroy')<form action="{{ route('admin.cms.testimonials.destroy', $testimonial) }}" method="POST" class="d-inline" data-confirm="Delete this testimonial?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-danger" title="Delete Testimonial" aria-label="Delete Testimonial">
                                 <i class="ph ph-trash"></i>
                             </button>
-                        </form>
+                        </form>@endadminroute
                     </td>
                 </tr>
             @empty

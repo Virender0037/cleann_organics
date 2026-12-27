@@ -2,11 +2,11 @@
 <main id="ap-main" class="pc-container-edit admin-content-padded">
 
     <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Sales Report']]" />
-    <x-admin.page-header title="Sales Report" subtitle="Paid revenue, order value and refunds for the selected period">
+    <x-admin.page-header title="Sales Report" subtitle="Order value, money received, refunds and net revenue for the selected period">
         <x-slot:actions>
-            <a href="{{ route('admin.reports.sales.export', request()->query()) }}" class="btn btn-light-secondary">
+            @adminroute('admin.reports.sales.export')<a href="{{ route('admin.reports.sales.export', request()->query()) }}" class="btn btn-light-secondary">
                 <i class="ph ph-download-simple me-1"></i>Export
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -54,62 +54,43 @@
 
     <p class="text-muted">
         Period:
-        {{ $from ? $from->format('d M Y') : 'Beginning' }}
+        {{ $from ? $from->inStoreTime()->format('d M Y') : 'Beginning' }}
         &ndash;
-        {{ $to ? $to->format('d M Y') : 'Today' }}
+        {{ $to ? $to->inStoreTime()->format('d M Y') : 'Today' }}
     </p>
 
-    <div class="row mb-4">
-        <div class="col-md-3"><div class="card"><div class="card-body">
-            <p class="text-muted mb-1">Placed Order Value</p>
-            <h4 class="mb-0">₹{{ number_format($metrics['placed_order_value'], 2) }}</h4>
-            <small class="text-muted">Non-cancelled orders (operational)</small>
-        </div></div></div>
-
-        <div class="col-md-3"><div class="card"><div class="card-body">
-            <p class="text-muted mb-1">Paid Revenue</p>
-            <h4 class="mb-0 text-success">₹{{ number_format($metrics['paid_revenue'], 2) }}</h4>
-            <small class="text-muted">Orders with payment status paid</small>
-        </div></div></div>
-
-        <div class="col-md-3"><div class="card"><div class="card-body">
-            <p class="text-muted mb-1">Paid Orders</p>
-            <h4 class="mb-0">{{ number_format($metrics['paid_orders']) }}</h4>
-        </div></div></div>
-
-        <div class="col-md-3"><div class="card"><div class="card-body">
-            <p class="text-muted mb-1">Average Order Value</p>
-            <h4 class="mb-0">₹{{ number_format($metrics['average_order_value'], 2) }}</h4>
-            <small class="text-muted">Paid revenue / paid orders</small>
-        </div></div></div>
-    </div>
-
-    <div class="row mb-4">
-        <div class="col-md-3"><div class="card"><div class="card-body">
-            <p class="text-muted mb-1">Refunded Value</p>
-            <h4 class="mb-0 text-danger">₹{{ number_format($metrics['refunded_value'], 2) }}</h4>
-            <small class="text-muted">Orders with payment status refunded</small>
-        </div></div></div>
+    @php $rupee = fn ($value) => '₹'.number_format((float) $value, 2); @endphp
+    <div class="ap-kpis">
+        <x-admin.kpi label="Placed order value" :value="$rupee($metrics['placed_order_value'])">Orders not cancelled, paid or not</x-admin.kpi>
+        <x-admin.kpi label="Collected" :value="$rupee($metrics['collected'])">Received for these orders</x-admin.kpi>
+        <x-admin.kpi label="Refunded" :value="$rupee($metrics['refunded_value'])">Processed refunds. {{ $rupee($metrics['refunds_waiting']) }} waiting</x-admin.kpi>
+        <x-admin.kpi label="Net revenue" :value="$rupee($metrics['paid_revenue'])">Collected minus refunded</x-admin.kpi>
+        <x-admin.kpi label="Paid orders" :value="number_format($metrics['paid_orders'])">Not refunded in full</x-admin.kpi>
+        <x-admin.kpi label="Average paid order" :value="$rupee($metrics['average_order_value'])">Net revenue ÷ paid orders</x-admin.kpi>
     </div>
 
     <div class="card mb-4">
-        <div class="card-header"><h5>Paid Revenue Breakdown</h5></div>
+        <div class="card-header"><h2 class="h5">How net revenue is made up</h2></div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table align-middle mb-0">
                     <tbody>
-                        <tr><td>Subtotal</td><td class="text-end">₹{{ number_format($breakdown['subtotal'], 2) }}</td></tr>
-                        <tr><td>Discount</td><td class="text-end">&minus;₹{{ number_format($breakdown['discount_amount'], 2) }}</td></tr>
-                        <tr><td>Shipping</td><td class="text-end">₹{{ number_format($breakdown['shipping_amount'], 2) }}</td></tr>
-                        <tr><td>Tax</td><td class="text-end">₹{{ number_format($breakdown['tax_amount'], 2) }}</td></tr>
-                        <tr class="fw-bold"><td>Grand Total (Paid Revenue)</td><td class="text-end">₹{{ number_format($breakdown['grand_total'], 2) }}</td></tr>
+                        <tr><td>Items</td><td class="text-end">{{ $rupee($breakdown['subtotal']) }}</td></tr>
+                        <tr><td>Coupons and discounts</td><td class="text-end">&minus;{{ $rupee($breakdown['discount_amount']) }}</td></tr>
+                        <tr><td>Shipping</td><td class="text-end">{{ $rupee($breakdown['shipping_amount']) }}</td></tr>
+                        <tr><td>Tax recorded on these orders</td><td class="text-end">{{ $rupee($breakdown['tax_amount']) }}</td></tr>
+                        <tr><td>Order totals</td><td class="text-end">{{ $rupee($breakdown['grand_total']) }}</td></tr>
+                        <tr><td>Items cancelled after payment</td><td class="text-end">{{ $rupee($breakdown['cancelled_items']) }}</td></tr>
+                        <tr><td>Refunds processed</td><td class="text-end">&minus;{{ $rupee($breakdown['refunded']) }}</td></tr>
+                        <tr class="fw-bold"><td>Net revenue</td><td class="text-end">{{ $rupee($breakdown['net']) }}</td></tr>
                     </tbody>
                 </table>
             </div>
+            <p class="ap-note">Orders are counted on the day they were placed. For the day the money moved, see money in and out. Orders refunded in full are not in this table. The tax line follows the shop's tax setting and may already be part of the item prices.</p>
         </div>
     </div>
 
-    <x-admin.table-card title="Daily Paid Sales">
+    <x-admin.table-card title="Paid orders by day">
         <x-slot:head>
             <th>Date</th>
             <th class="text-end">Orders</th>
@@ -117,22 +98,21 @@
             <th class="text-end">Discount</th>
             <th class="text-end">Shipping</th>
             <th class="text-end">Tax</th>
-            <th class="text-end">Paid Revenue</th>
+            <th class="text-end">Order total</th>
+            <th class="text-end">Collected</th>
+            <th class="text-end">Refunded</th>
+            <th class="text-end">Net revenue</th>
         </x-slot:head>
 
         @forelse ($daily as $row)
             <tr>
                 <td>{{ \Illuminate\Support\Carbon::parse($row->day)->format('d M Y') }}</td>
                 <td class="text-end">{{ number_format((int) $row->orders) }}</td>
-                <td class="text-end">₹{{ number_format((float) $row->subtotal, 2) }}</td>
-                <td class="text-end">₹{{ number_format((float) $row->discount_amount, 2) }}</td>
-                <td class="text-end">₹{{ number_format((float) $row->shipping_amount, 2) }}</td>
-                <td class="text-end">₹{{ number_format((float) $row->tax_amount, 2) }}</td>
-                <td class="text-end">₹{{ number_format((float) $row->grand_total, 2) }}</td>
+                @foreach (['subtotal', 'discount', 'shipping', 'tax', 'order_total', 'collected', 'refunded', 'net'] as $part)<td class="text-end text-nowrap">{{ \App\Support\Money::show((int) $row->$part) }}</td>@endforeach
             </tr>
         @empty
             <tr>
-                <td colspan="7">
+                <td colspan="10">
                     <x-admin.empty-state>No paid sales in this period.</x-admin.empty-state>
                 </td>
             </tr>

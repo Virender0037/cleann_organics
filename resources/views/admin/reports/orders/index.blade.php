@@ -4,9 +4,9 @@
     <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Orders Report']]" />
     <x-admin.page-header title="Orders Report" subtitle="Order volume, fulfilment progress and status breakdown">
         <x-slot:actions>
-            <a href="{{ route('admin.reports.orders.export', request()->query()) }}" class="btn btn-light-secondary">
+            @adminroute('admin.reports.orders.export')<a href="{{ route('admin.reports.orders.export', request()->query()) }}" class="btn btn-light-secondary">
                 <i class="ph ph-download-simple me-1"></i>Export
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -125,7 +125,7 @@
                 <td><x-admin.status-badge :status="$order->order_status" /></td>
                 <td class="text-end">₹{{ number_format((float) $order->grand_total, 2) }}</td>
                 <td>
-                    <a href="{{ route('admin.sales.orders.show', $order) }}" class="btn btn-sm btn-light-primary">View</a>
+                    @adminroute('admin.sales.orders.show')<a href="{{ route('admin.sales.orders.show', $order) }}" class="btn btn-sm btn-light-primary">View</a>@endadminroute
                 </td>
             </tr>
         @empty

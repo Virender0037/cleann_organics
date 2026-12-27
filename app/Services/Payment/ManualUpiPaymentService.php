@@ -8,6 +8,8 @@ use App\Models\PaymentAudit;
 use App\Models\Setting;
 use App\Models\Shipment;
 use App\Models\User;
+use App\Services\Orders\NotAllowed;
+use App\Services\Orders\RefundService;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -138,25 +140,72 @@ class ManualUpiPaymentService
      * Admin action — never called automatically. Marking paid also confirms
      * the order, same as a captured Razorpay payment.
      */
-    public function verify(Payment $payment, ?string $adminNote, ?User $admin = null): void
+    public function verify(Payment $payment, ?string $adminNote, ?User $admin = null, ?string $reference = null, bool $separateTransfer = false): void
     {
-        DB::transaction(function () use ($payment, $adminNote, $admin) {
+        try {
+            $this->credit($payment, $adminNote, $admin, $reference, $separateTransfer);
+        } catch (UniqueConstraintViolationException) {
+            // Two people credited the same reference to different orders at the same moment: one of them won.
+            throw new NotAllowed('This bank reference has just been used for another order. Check the bank statement again.');
+        }
+
+        Log::info('manual_upi.payment_verified', ['payment_id' => $payment->id]);
+    }
+
+    /** A bank reference as it is compared: "utr: hdfc-0012 34" and "UTRHDFC001234" are the same transfer. */
+    public static function referenceKey(string $reference): string
+    {
+        return substr((string) preg_replace('/[^A-Z0-9]/', '', strtoupper($reference)), 0, 100);
+    }
+
+    /** The payment this reference was already credited to, if any. References are compared per payment method only. */
+    public function creditedElsewhere(Payment $payment, string $reference): ?Payment
+    {
+        $key = $payment->payment_method.':'.self::referenceKey($reference);
+
+        return Payment::with('order:id,order_number')->whereKeyNot($payment->id)->where('status', 'paid')
+            ->where(fn ($query) => $query->where('credited_reference', $key)
+                ->orWhere('credited_reference', 'like', $key.'#%')
+                // Verified before references were kept separately.
+                ->orWhere(fn ($query) => $query->whereNull('credited_reference')->where('payment_method', $payment->payment_method)->where('transaction_id', trim($reference))))
+            ->first();
+    }
+
+    private function credit(Payment $payment, ?string $adminNote, ?User $admin, ?string $reference, bool $separateTransfer): void
+    {
+        DB::transaction(function () use ($payment, $adminNote, $admin, $reference, $separateTransfer) {
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
             if ($payment->status === 'paid') {
                 return;
             }
 
-            $payment->update([
+            $reference = trim((string) $reference) ?: $payment->upi_reference;
+            $key = filled($reference) ? self::referenceKey($reference) : '';
+            $other = $key !== '' ? $this->creditedElsewhere($payment, $reference) : null;
+
+            if ($other && ! $separateTransfer) {
+                throw new NotAllowed("The reference {$reference} was already credited to order ".($other->order?->order_number ?? '#'.$other->order_id).'. Nothing was changed.');
+            }
+
+            $payment->forceFill([
                 'status' => 'paid',
-                'transaction_id' => $payment->upi_reference,
+                'transaction_id' => $reference,
                 'paid_at' => now(),
                 'admin_note' => $adminNote,
-            ]);
-            PaymentAudit::record($payment, PaymentAudit::VERIFIED, $admin, $adminNote);
+                'credited_reference' => $key === '' ? null : $payment->payment_method.':'.$key.($other ? '#'.$payment->id : ''),
+            ])->save();
+            PaymentAudit::record($payment, PaymentAudit::VERIFIED, $admin, $adminNote, array_filter([
+                'reference' => $reference,
+                'same_reference_as_order' => $other?->order?->order_number,
+            ]));
 
-            $order = $payment->order;
+            $order = $payment->order()->lockForUpdate()->first();
             $order->forceFill(['payment_status' => 'paid'])->save();
+
+            if ($order->order_status === 'cancelled') {
+                app(RefundService::class)->requestForLatePayment($payment);
+            }
 
             if ($order->order_status === 'pending') {
                 $order->forceFill([
@@ -165,8 +214,6 @@ class ManualUpiPaymentService
                 ])->save();
             }
         });
-
-        Log::info('manual_upi.payment_verified', ['payment_id' => $payment->id]);
     }
 
     /**

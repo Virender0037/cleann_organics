@@ -14,6 +14,7 @@ class CustomerWishlistController extends Controller
 {
     public function index(Request $request, User $customer): View
     {
+        abort_if($customer->role !== 'customer', 404);
         $wishlists = $customer->wishlists()
             ->with(['product.category', 'product.defaultVariant'])
             ->when($request->filled('search'), function ($query) use ($request) {
@@ -36,6 +37,7 @@ class CustomerWishlistController extends Controller
 
     public function destroy(User $customer, Wishlist $wishlist): RedirectResponse
     {
+        abort_if($customer->role !== 'customer', 404);
         abort_if($wishlist->user_id !== $customer->id, 404);
 
         $wishlist->delete();

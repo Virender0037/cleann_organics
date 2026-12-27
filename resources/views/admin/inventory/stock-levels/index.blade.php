@@ -4,10 +4,10 @@
     <x-admin.breadcrumb :items="[['label' => 'Inventory'], ['label' => 'Stock Levels']]" />
     <x-admin.page-header title="Stock Levels" subtitle="Monitor product variant stock and inventory status">
         <x-slot:actions>
-            <a href="{{ route('admin.inventory.stock-levels.export', request()->query()) }}" class="btn btn-light-secondary">
+            @adminroute('admin.inventory.stock-levels.export')<a href="{{ route('admin.inventory.stock-levels.export', request()->query()) }}" class="btn btn-light-secondary">
                 <i class="ph ph-download-simple me-1"></i>
                 Export
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -72,7 +72,7 @@
                 <td>{{ $variant->id }}</td>
 
                 <td>
-                    <img src="{{ $variant->primaryImage ? \Illuminate\Support\Facades\Storage::url($variant->primaryImage->image) : asset('images/placeholders/product.svg') }}"
+                    <img src="{{ $variant->primaryImage ? storage_image_url($variant->primaryImage->image, asset('images/placeholders/product.svg')) : asset('images/placeholders/product.svg') }}"
                          width="50"
                          height="50"
                          class="rounded"
@@ -99,12 +99,13 @@
 
                 <td>{{ $variant->updated_at->inStoreTime()->format('d M Y') }}</td>
 
-                <td>
-                    <a href="{{ route('admin.catalog.variants.edit', $variant) }}"
+                <td class="text-nowrap">
+                    @adminroute('admin.inventory.movements.show')<a href="{{ route('admin.inventory.movements.show', $variant) }}" class="btn btn-sm btn-light-secondary" title="Stock history and adjustment" aria-label="Stock history and adjustment for {{ $variant->sku }}"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i></a>@endadminroute
+                    @adminroute('admin.catalog.variants.edit')<a href="{{ route('admin.catalog.variants.edit', $variant) }}"
                        class="btn btn-sm btn-warning"
                        title="Edit Variant" aria-label="Edit Variant">
                         <i class="ph ph-pencil-simple"></i>
-                    </a>
+                    </a>@endadminroute
                 </td>
             </tr>
         @empty

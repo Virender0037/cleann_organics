@@ -1,7 +1,9 @@
 <?php
 
+use App\Support\ImageSizes;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
 
 if (! function_exists('storage_image_url')) {
     /**
@@ -24,6 +26,14 @@ if (! function_exists('storage_image_url')) {
         return Storage::disk('public')->exists($path)
             ? Storage::url($path)
             : $fallback;
+    }
+}
+
+if (! function_exists('image_sizes')) {
+    /** The srcset and sizes attributes of an uploaded picture, or nothing when it has no smaller copies. */
+    function image_sizes(?string $path, string $sizes): HtmlString
+    {
+        return ImageSizes::attributes($path, $sizes);
     }
 }
 

@@ -271,7 +271,7 @@
             row.appendChild(element);
             return element;
         };
-        button('Cancel', 'button button--md button--outline').addEventListener('click', function () { dialog.close(); });
+        button('Go back', 'button button--md button--outline').addEventListener('click', function () { dialog.close(); });
         button(form.getAttribute('data-confirm-button') || 'Continue', 'button button--md').addEventListener('click', function () {
             form.dataset.confirmed = '1';
             dialog.close();
@@ -305,4 +305,25 @@
             window.scrollTo(0, saved[1]);
         }
     } catch (e) { /* storage blocked */ }
+
+    /* ---------- Pictures that cannot be loaded: first try the uploaded file itself, then show a neutral drawing ---------- */
+    var NO_PICTURE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#f1f5ee"/><path d="M38 80l16-20 11 13 8-9 14 16z" fill="#b9cbb0"/><circle cx="76" cy="46" r="7" fill="#b9cbb0"/></svg>');
+    function repairPicture(image) {
+        if (image.hasAttribute('srcset')) {
+            image.removeAttribute('srcset');
+            image.src = image.getAttribute('src');
+        } else if (image.getAttribute('src') && image.src !== NO_PICTURE) {
+            image.src = NO_PICTURE;
+        }
+    }
+    document.addEventListener('error', function (event) {
+        if (event.target instanceof HTMLImageElement) {
+            repairPicture(event.target);
+        }
+    }, true);
+    Array.prototype.forEach.call(document.images, function (image) {
+        if (image.complete && image.naturalWidth === 0 && image.currentSrc) {
+            repairPicture(image);
+        }
+    });
 })();

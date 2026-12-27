@@ -40,6 +40,7 @@ class ProductVariant extends Model
     ];
 
     protected $casts = [
+        'stock_quantity' => 'integer',
         'mrp_enabled' => 'boolean',
     ];
 

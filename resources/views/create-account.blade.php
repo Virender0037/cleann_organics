@@ -1,4 +1,4 @@
-<x-layouts.app>
+<x-layouts.app meta-title="Create an account | Cleann Organics" :noindex="true">
     <div class="section breedcrumb">
       <div class="breedcrumb__img-wrapper">
         <div class="container">

@@ -90,25 +90,25 @@
 
             <div class="d-flex flex-wrap gap-2">
                 @if ($live->isTrackable())
-                    <form action="{{ route('admin.sales.orders.shipments.refresh', [$order, $live]) }}" method="POST" data-once>
+                    @adminroute('admin.sales.orders.shipments.refresh')<form action="{{ route('admin.sales.orders.shipments.refresh', [$order, $live]) }}" method="POST" data-once>
                         @csrf
                         <button type="submit" class="btn btn-light-primary"><i class="ph ph-arrows-clockwise me-1"></i>Track / refresh status</button>
-                    </form>
+                    </form>@endadminroute
                 @endif
                 @if ($live->label_url)
                     <a href="{{ $live->label_url }}" class="btn btn-light-secondary" target="_blank" rel="noopener noreferrer"><i class="ph ph-printer me-1"></i>Shipping label</a>
                 @endif
                 @if ($live->isCancellable())
-                    <form action="{{ route('admin.sales.orders.shipments.cancel', [$order, $live]) }}" method="POST" data-once data-confirm="Cancel this shipment with NimbusPost?" data-confirm-button="Cancel shipment">
+                    @adminroute('admin.sales.orders.shipments.cancel')<form action="{{ route('admin.sales.orders.shipments.cancel', [$order, $live]) }}" method="POST" data-once data-confirm="Cancel this shipment with NimbusPost?" data-confirm-button="Cancel shipment">
                         @csrf
                         <button type="submit" class="btn btn-outline-danger"><i class="ph ph-x-circle me-1"></i>Cancel shipment</button>
-                    </form>
+                    </form>@endadminroute
                 @endif
                 @if ($live->status === \App\Models\Shipment::CREATION_UNCONFIRMED)
-                    <form action="{{ route('admin.sales.orders.shipments.release', [$order, $live]) }}" method="POST" data-once>
+                    @adminroute('admin.sales.orders.shipments.release')<form action="{{ route('admin.sales.orders.shipments.release', [$order, $live]) }}" method="POST" data-once>
                         @csrf
                         <button type="submit" class="btn btn-outline-secondary">Not booked in NimbusPost — allow retry</button>
-                    </form>
+                    </form>@endadminroute
                 @endif
             </div>
 
@@ -159,7 +159,7 @@
                 @endforeach
             @endif
 
-            <form action="{{ route('admin.sales.orders.shipments.store', $order) }}" method="POST" class="row g-2 align-items-end mt-1" data-once>
+            @adminroute('admin.sales.orders.shipments.store')<form action="{{ route('admin.sales.orders.shipments.store', $order) }}" method="POST" class="row g-2 align-items-end mt-1" data-once>
                 @csrf
                 <div class="col-sm-3">
                     <label for="fld-package-weight-grams" class="form-label small">Weight (g) *</label>
@@ -182,7 +182,7 @@
                         <i class="ph ph-truck me-1"></i>{{ $order->shipments->isNotEmpty() ? 'Retry shipment' : 'Create shipment' }}
                     </button>
                 </div>
-            </form>
+            </form>@endadminroute
         @endif
 
         @php($history = $order->shipments->reject(fn ($s) => $live && $s->id === $live->id))

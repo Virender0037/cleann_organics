@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTeamMemberRequest;
 use App\Http\Requests\Admin\UpdateTeamMemberRequest;
 use App\Models\TeamMember;
+use App\Support\ImageSizes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class TeamMemberController extends Controller
@@ -39,7 +39,7 @@ class TeamMemberController extends Controller
         $data['sort_order'] = $data['sort_order'] ?? 0;
 
         if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('team-members', 'public');
+            $data['image'] = ImageSizes::store($request->file('image'), 'team-members');
         }
 
         TeamMember::create($data);
@@ -59,10 +59,10 @@ class TeamMemberController extends Controller
 
         if ($request->hasFile('image')) {
             if ($teamMember->image) {
-                Storage::disk('public')->delete($teamMember->image);
+                ImageSizes::delete($teamMember->image);
             }
 
-            $data['image'] = $request->file('image')->store('team-members', 'public');
+            $data['image'] = ImageSizes::store($request->file('image'), 'team-members');
         }
 
         $teamMember->update($data);
@@ -73,7 +73,7 @@ class TeamMemberController extends Controller
     public function destroy(TeamMember $teamMember): RedirectResponse
     {
         if ($teamMember->image) {
-            Storage::disk('public')->delete($teamMember->image);
+            ImageSizes::delete($teamMember->image);
         }
 
         $teamMember->delete();

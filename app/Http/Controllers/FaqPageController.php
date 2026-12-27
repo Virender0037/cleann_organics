@@ -21,6 +21,7 @@ class FaqPageController extends Controller
         return view('faq', [
             'faqs' => $faqs,
             'topics' => Faq::TOPICS,
+            'faqImagePath' => Setting::cached('general')['faq_image'] ?? null,
             'faqImage' => SiteImages::faqImageUrl(Setting::cached('general')),
         ]);
     }

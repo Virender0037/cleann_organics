@@ -2,6 +2,7 @@
     :meta-title="$page->meta_title ?: $page->title.' | Cleann Organics'"
     :meta-description="$page->meta_description"
     :canonical-url="$page->canonical_url">
+    <x-frontend.breadcrumb-data :items="[[$page->title, url()->current()]]" />
 
     <!-- breedcrumb section start  -->
     <div class="section breedcrumb">
@@ -40,6 +41,7 @@
                 <div class="page-content__image">
                   <img
                     src="{{ Storage::disk('public')->url($page->featured_image) }}"
+                    {{ image_sizes($page->featured_image, '(max-width: 991px) 92vw, 900px') }}
                     alt="{{ $page->title }}"
                   />
                 </div>

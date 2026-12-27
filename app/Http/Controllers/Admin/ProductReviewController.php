@@ -50,8 +50,8 @@ class ProductReviewController extends Controller
             })
             ->when($request->filled('rating'), fn ($query) => $query->where('rating', $request->integer('rating')))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
-            ->latest()
-            ->lazy(200);
+            ->reorder()
+            ->lazyByIdDesc(500);
 
         $headers = ['id', 'product_name', 'customer_name', 'customer_email', 'rating', 'review', 'status', 'date'];
 

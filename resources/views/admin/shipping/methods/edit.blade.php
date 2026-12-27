@@ -9,10 +9,10 @@
     ]" />
     <x-admin.page-header title="Edit Shipping Method" subtitle="Update delivery method details">
         <x-slot:actions>
-            <a href="{{ route('admin.shipping.methods.index') }}" class="btn btn-light">
+            @adminroute('admin.shipping.methods.index')<a href="{{ route('admin.shipping.methods.index') }}" class="btn btn-light">
                 <i class="ph ph-arrow-left me-1"></i>
                 Back
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -21,9 +21,9 @@
 
     <x-admin.form-card title="Method Information" action="{{ route('admin.shipping.methods.update', $method) }}" method="PUT">
         <x-slot:actions>
-            <a href="{{ route('admin.shipping.methods.index') }}" class="btn btn-light">
+            @adminroute('admin.shipping.methods.index')<a href="{{ route('admin.shipping.methods.index') }}" class="btn btn-light">
                 Cancel
-            </a>
+            </a>@endadminroute
 
             <button type="submit" class="btn btn-primary">
                 <i class="ph ph-floppy-disk me-1"></i>

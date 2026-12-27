@@ -40,8 +40,8 @@ class FaqTopicSeeder extends Seeder
         return [
             // Products & Ingredients
             [
-                'question' => 'Are CleannOrganics products 100% natural and chemical-free?',
-                'answer' => 'Yes, absolutely! Every product at CleannOrganics is carefully crafted using 100% natural, plant-based ingredients. We never use harsh synthetic chemicals, artificial preservatives, parabens, sulfates, or toxic additives. Our formulations are rooted in nature and Ayurvedic wisdom — pure, safe, and effective for your family and the environment.',
+                'question' => 'Are Cleann Organics products 100% natural and chemical-free?',
+                'answer' => 'Yes, absolutely! Every product at Cleann Organics is carefully crafted using 100% natural, plant-based ingredients. We never use harsh synthetic chemicals, artificial preservatives, parabens, sulfates, or toxic additives. Our formulations are rooted in nature and Ayurvedic wisdom — pure, safe, and effective for your family and the environment.',
                 'topic' => 'Products & Ingredients',
                 'sort_order' => 1,
                 'status' => 'active',
@@ -55,20 +55,20 @@ class FaqTopicSeeder extends Seeder
             ],
             [
                 'question' => 'Are your ingredients ethically sourced?',
-                'answer' => 'Yes. At CleannOrganics, we are committed to responsible and ethical sourcing. Our ingredients — from Reetha (soapnut) and neem to coconut coir, bamboo, and copper — are sourced from trusted natural suppliers across India. We believe that what goes into our products should be as clean and honest as the products themselves.',
+                'answer' => 'Yes. At Cleann Organics, we are committed to responsible and ethical sourcing. Our ingredients — from Reetha (soapnut) and neem to coconut coir, bamboo, and copper — are sourced from trusted natural suppliers across India. We believe that what goes into our products should be as clean and honest as the products themselves.',
                 'topic' => 'Products & Ingredients',
                 'sort_order' => 3,
                 'status' => 'active',
             ],
             [
                 'question' => 'Do your products contain parabens, sulfates, or harmful chemicals?',
-                'answer' => 'Never. CleannOrganics products are completely free from parabens, sulfates, synthetic dyes, artificial fragrances, bleach, and other harmful chemicals. We are committed to creating products that are genuinely safe for your home, your family, and the planet — without any compromise whatsoever.',
+                'answer' => 'Never. Cleann Organics products are completely free from parabens, sulfates, synthetic dyes, artificial fragrances, bleach, and other harmful chemicals. We are committed to creating products that are genuinely safe for your home, your family, and the planet — without any compromise whatsoever.',
                 'topic' => 'Products & Ingredients',
                 'sort_order' => 4,
                 'status' => 'active',
             ],
             [
-                'question' => 'Are CleannOrganics products suitable for sensitive skin?',
+                'question' => 'Are Cleann Organics products suitable for sensitive skin?',
                 'answer' => 'Yes! Our products are formulated with gentle, plant-based ingredients that are kind to sensitive skin. Products like our bamboo toothbrushes, coconut coir scrubbers, and sponge gourd loofah are suitable for all skin types. If you have a specific skin condition or allergy, we recommend checking the ingredient list or contacting us on WhatsApp at +91 9999667014 before use.',
                 'topic' => 'Products & Ingredients',
                 'sort_order' => 5,
@@ -91,7 +91,7 @@ class FaqTopicSeeder extends Seeder
                 'status' => 'active',
             ],
             [
-                'question' => 'How do I place an order on CleannOrganics?',
+                'question' => 'How do I place an order on Cleann Organics?',
                 'answer' => 'Placing an order is quick and easy! Browse our products, select the variant and quantity you need, and add items to your cart. Proceed to checkout, enter your delivery details, choose your preferred payment method, and confirm your order. Your order number is then shown on the screen and saved under My Account → Order History.',
                 'topic' => 'Orders & Payment',
                 'sort_order' => 8,
@@ -129,7 +129,7 @@ class FaqTopicSeeder extends Seeder
             ],
             [
                 'question' => 'Do you ship all over India?',
-                'answer' => 'Yes, CleannOrganics proudly delivers pan-India — covering all major cities, towns, and remote locations across all states and union territories of India. Wherever you are, we will bring nature right to your doorstep.',
+                'answer' => 'Yes, Cleann Organics proudly delivers pan-India — covering all major cities, towns, and remote locations across all states and union territories of India. Wherever you are, we will bring nature right to your doorstep.',
                 'topic' => 'Shipping & Delivery',
                 'sort_order' => 13,
                 'status' => 'active',
@@ -189,7 +189,7 @@ class FaqTopicSeeder extends Seeder
             // Offers & Discounts
             [
                 'question' => 'Do you have any ongoing offers or discount codes?',
-                'answer' => 'Yes! CleannOrganics regularly runs exciting offers, seasonal promotions, and special discount codes for our valued customers. To stay updated on the latest deals, follow us on our social media channels or save our WhatsApp number +91 9999667014 to receive exclusive offers directly.',
+                'answer' => 'Yes! Cleann Organics regularly runs exciting offers, seasonal promotions, and special discount codes for our valued customers. To stay updated on the latest deals, follow us on our social media channels or save our WhatsApp number +91 9999667014 to receive exclusive offers directly.',
                 'topic' => 'Offers & Discounts',
                 'sort_order' => 21,
                 'status' => 'active',
@@ -217,7 +217,7 @@ class FaqTopicSeeder extends Seeder
             ],
             [
                 'question' => 'How can I stay updated on new offers and promotions?',
-                'answer' => 'The best way to never miss a deal is to follow CleannOrganics on social media and save our WhatsApp number +91 9999667014. We share exclusive discount codes, early product launches, and seasonal promotions directly with our community members.',
+                'answer' => 'The best way to never miss a deal is to follow Cleann Organics on social media and save our WhatsApp number +91 9999667014. We share exclusive discount codes, early product launches, and seasonal promotions directly with our community members.',
                 'topic' => 'Offers & Discounts',
                 'sort_order' => 25,
                 'status' => 'active',
@@ -225,8 +225,8 @@ class FaqTopicSeeder extends Seeder
 
             // Sustainability & Eco Values
             [
-                'question' => 'What makes CleannOrganics an eco-friendly brand?',
-                'answer' => 'At CleannOrganics, sustainability is not just a label — it is our core purpose. Every product we create is plant-based, biodegradable, plastic-free, or crafted from sustainable natural materials like bamboo, coconut coir, copper, and sponge gourd. We are committed to reducing chemical pollution, minimising plastic waste, and making eco-conscious living accessible and affordable for every Indian household.',
+                'question' => 'What makes Cleann Organics an eco-friendly brand?',
+                'answer' => 'At Cleann Organics, sustainability is not just a label — it is our core purpose. Every product we create is plant-based, biodegradable, plastic-free, or crafted from sustainable natural materials like bamboo, coconut coir, copper, and sponge gourd. We are committed to reducing chemical pollution, minimising plastic waste, and making eco-conscious living accessible and affordable for every Indian household.',
                 'topic' => 'Sustainability & Eco Values',
                 'sort_order' => 26,
                 'status' => 'active',
@@ -254,7 +254,7 @@ class FaqTopicSeeder extends Seeder
             ],
             [
                 'question' => 'Why should I switch from regular cleaning products to natural alternatives?',
-                'answer' => "Conventional cleaning products often contain harsh chemicals like bleach, ammonia, and synthetic fragrances that can harm your family's health, pollute water systems, and damage the environment over time. CleannOrganics natural alternatives are equally effective — but completely safe, biodegradable, and gentle on the planet. It is a simple, everyday switch that creates a meaningful difference for your home and the world around you.",
+                'answer' => "Conventional cleaning products often contain harsh chemicals like bleach, ammonia, and synthetic fragrances that can harm your family's health, pollute water systems, and damage the environment over time. Cleann Organics natural alternatives are equally effective — but completely safe, biodegradable, and gentle on the planet. It is a simple, everyday switch that creates a meaningful difference for your home and the world around you.",
                 'topic' => 'Sustainability & Eco Values',
                 'sort_order' => 30,
                 'status' => 'active',
@@ -299,8 +299,8 @@ class FaqTopicSeeder extends Seeder
 
             // Child Safety
             [
-                'question' => 'Are CleannOrganics products safe for children?',
-                'answer' => 'Most CleannOrganics products are completely safe for the whole family, including children. Products like bamboo toothbrushes, tongue cleaners, neem combs, coconut coir scrubbers, organic earbuds, and stainless steel items are suitable for all ages with normal supervision. However, liquid products such as floor cleaners and mosquito repellents should be kept away from children below 5 years of age as a precaution.',
+                'question' => 'Are Cleann Organics products safe for children?',
+                'answer' => 'Most Cleann Organics products are completely safe for the whole family, including children. Products like bamboo toothbrushes, tongue cleaners, neem combs, coconut coir scrubbers, organic earbuds, and stainless steel items are suitable for all ages with normal supervision. However, liquid products such as floor cleaners and mosquito repellents should be kept away from children below 5 years of age as a precaution.',
                 'topic' => 'Child Safety',
                 'sort_order' => 36,
                 'status' => 'active',
@@ -328,7 +328,7 @@ class FaqTopicSeeder extends Seeder
             ],
             [
                 'question' => 'Which products should be kept away from young children?',
-                'answer' => 'As a general safety guideline, the following products should always be stored out of reach of children below 5 years of age: Bio-enzyme Floor Cleaners, Bio-Enzyme Mosquito Repellent, and 100% Organic Earbuds (due to small parts). These products are safe for household use but are designed for adult or supervised use only. All other CleannOrganics products are safe for family use with normal parental supervision.',
+                'answer' => 'As a general safety guideline, the following products should always be stored out of reach of children below 5 years of age: Bio-enzyme Floor Cleaners, Bio-Enzyme Mosquito Repellent, and 100% Organic Earbuds (due to small parts). These products are safe for household use but are designed for adult or supervised use only. All other Cleann Organics products are safe for family use with normal parental supervision.',
                 'topic' => 'Child Safety',
                 'sort_order' => 40,
                 'status' => 'active',

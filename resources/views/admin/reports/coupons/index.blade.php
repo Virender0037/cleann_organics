@@ -4,9 +4,9 @@
     <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Coupons Report']]" />
     <x-admin.page-header title="Coupons Report" subtitle="Coupon usage, discount given and revenue from paid orders">
         <x-slot:actions>
-            <a href="{{ route('admin.reports.coupons.export', request()->query()) }}" class="btn btn-light-secondary">
+            @adminroute('admin.reports.coupons.export')<a href="{{ route('admin.reports.coupons.export', request()->query()) }}" class="btn btn-light-secondary">
                 <i class="ph ph-download-simple me-1"></i>Export
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 

@@ -15,3 +15,12 @@ Schedule::command('nimbuspost:sync-tracking')->hourly()->withoutOverlapping();
 // Saved guest carts (GuestCartRecovery) past config('cart.guest_retention_days'). Expired copies are already ignored
 // when read, so a missing scheduler cron only leaves old rows behind.
 Schedule::command('carts:prune-guest')->daily()->withoutOverlapping();
+
+// Smaller copies of pictures that have none yet, for example files copied in by hand. 02:00 in India.
+Schedule::command('images:sizes')->dailyAt('20:30')->withoutOverlapping();
+
+// Notification emails that failed or never left: at most 3 attempts within 2 days.
+Schedule::command('notifications:retry')->everyThirtyMinutes()->withoutOverlapping();
+
+// Refunds and courier cancellations whose answer was lost: asks Razorpay and NimbusPost how they ended. Sends nothing.
+Schedule::command('orders:reconcile')->everyFifteenMinutes()->withoutOverlapping();

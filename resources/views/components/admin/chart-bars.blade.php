@@ -10,7 +10,7 @@
             @foreach ($rows as $row)
                 <li>
                     <div class="ap-bars__text">
-                        @if (! empty($row['url']))<a href="{{ $row['url'] }}">{{ $row['label'] }}</a>@else<span>{{ $row['label'] }}</span>@endif
+                        @if (\App\Support\AdminAccess::allowsUrl($row['url'] ?? null))<a href="{{ $row['url'] }}">{{ $row['label'] }}</a>@else<span>{{ $row['label'] }}</span>@endif
                         <strong>{{ $row['display'] ?? number_format($row['value']) }}</strong>
                     </div>
                     <div class="ap-bars__track" aria-hidden="true"><i style="width: {{ round($row['value'] / $max * 100, 2) }}%"></i></div>

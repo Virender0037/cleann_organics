@@ -9,16 +9,16 @@
 ]" />
 <x-admin.page-header title="Add Blog Category" subtitle="Create a new blog category">
     <x-slot:actions>
-        <a href="{{ route('admin.cms.blog-categories.index') }}" class="btn btn-light">
+        @adminroute('admin.cms.blog-categories.index')<a href="{{ route('admin.cms.blog-categories.index') }}" class="btn btn-light">
             Back
-        </a>
+        </a>@endadminroute
     </x-slot:actions>
 </x-admin.page-header>
 
 
 @include('admin.partials.alerts')
 
-<form action="{{ route('admin.cms.blog-categories.store') }}" method="POST">
+@adminroute('admin.cms.blog-categories.store')<form action="{{ route('admin.cms.blog-categories.store') }}" method="POST">
 @csrf
 
 <div class="card">
@@ -150,10 +150,10 @@ class="form-control @error('description') is-invalid @enderror">{{ old('descript
 
 <div class="text-end mt-4">
 
-<a href="{{ route('admin.cms.blog-categories.index') }}"
+@adminroute('admin.cms.blog-categories.index')<a href="{{ route('admin.cms.blog-categories.index') }}"
 class="btn btn-light">
 Cancel
-</a>
+</a>@endadminroute
 
 <button type="submit" class="btn btn-primary">
 <i class="ph ph-floppy-disk me-1"></i>
@@ -162,7 +162,7 @@ Create Category
 
 </div>
 
-</form>
+</form>@endadminroute
 
 </main>
 

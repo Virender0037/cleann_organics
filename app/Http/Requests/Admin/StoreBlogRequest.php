@@ -28,7 +28,7 @@ class StoreBlogRequest extends FormRequest
             'published_at' => ['nullable', 'date'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string'],
-            'canonical_url' => ['nullable', 'string', 'max:255'],
+            'canonical_url' => ['nullable', 'string', 'max:255', 'regex:~^(https?://|/(?!/))~i'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['integer', 'exists:blog_tags,id'],
         ];

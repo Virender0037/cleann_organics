@@ -5,10 +5,10 @@
     <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Blog Tags']]" />
     <x-admin.page-header title="Blog Tags" subtitle="Manage blog tags used for articles">
         <x-slot:actions>
-            <a href="{{ route('admin.cms.blog-tags.create') }}" class="btn btn-primary">
+            @adminroute('admin.cms.blog-tags.create')<a href="{{ route('admin.cms.blog-tags.create') }}" class="btn btn-primary">
                 <i class="ph ph-plus me-1"></i>
                 Add Tag
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -56,19 +56,19 @@
                     <x-admin.status-badge :status="$blogTag->status" />
                 </td>
                 <td>
-                    <a href="{{ route('admin.cms.blog-tags.edit', $blogTag) }}"
+                    @adminroute('admin.cms.blog-tags.edit')<a href="{{ route('admin.cms.blog-tags.edit', $blogTag) }}"
                        class="btn btn-sm btn-warning"
                        title="Edit Tag" aria-label="Edit Tag">
                         <i class="ph ph-pencil-simple"></i>
-                    </a>
+                    </a>@endadminroute
 
-                    <form action="{{ route('admin.cms.blog-tags.destroy', $blogTag) }}" method="POST" class="d-inline" data-confirm="Delete this tag?">
+                    @adminroute('admin.cms.blog-tags.destroy')<form action="{{ route('admin.cms.blog-tags.destroy', $blogTag) }}" method="POST" class="d-inline" data-confirm="Delete this tag?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger" title="Delete Tag" aria-label="Delete Tag">
                             <i class="ph ph-trash"></i>
                         </button>
-                    </form>
+                    </form>@endadminroute
                 </td>
             </tr>
         @empty

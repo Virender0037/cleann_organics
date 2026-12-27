@@ -37,7 +37,8 @@ class RazorpayPaymentController extends Controller
 
         $order->load('payment');
 
-        if ($order->payment?->status === 'paid') {
+        // A cancelled order is never offered for payment. Money that still arrives for it is refunded (RefundService).
+        if ($order->payment?->status === 'paid' || $order->order_status === 'cancelled') {
             return redirect()->route('orders.show', $order);
         }
 

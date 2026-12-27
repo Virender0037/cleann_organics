@@ -8,10 +8,10 @@ use App\Http\Requests\Admin\UpdateCategoryRequest;
 use App\Models\Category;
 use App\Services\Admin\SpreadsheetImportReader;
 use App\Services\CsvExporter;
+use App\Support\ImageSizes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -36,7 +36,8 @@ class CategoryController extends Controller
             ->with('parent')
             ->when($request->filled('search'), fn ($query) => $query->where('name', 'like', '%'.$request->string('search').'%'))
             ->ordered()
-            ->lazy(200);
+            ->orderBy('id')
+            ->lazy(500);
 
         $headers = ['id', 'name', 'slug', 'parent_slug', 'sort_order', 'status', 'products_count'];
 
@@ -240,7 +241,7 @@ class CategoryController extends Controller
         $data['sort_order'] = $data['sort_order'] ?? 0;
 
         if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('categories', 'public');
+            $data['image'] = ImageSizes::store($request->file('image'), 'categories');
         }
 
         Category::create($data);
@@ -265,10 +266,10 @@ class CategoryController extends Controller
 
         if ($request->hasFile('image')) {
             if ($category->image) {
-                Storage::disk('public')->delete($category->image);
+                ImageSizes::delete($category->image);
             }
 
-            $data['image'] = $request->file('image')->store('categories', 'public');
+            $data['image'] = ImageSizes::store($request->file('image'), 'categories');
         }
 
         $category->update($data);
@@ -279,7 +280,7 @@ class CategoryController extends Controller
     public function destroyImage(Category $category): RedirectResponse
     {
         if ($category->image) {
-            Storage::disk('public')->delete($category->image);
+            ImageSizes::delete($category->image);
             $category->update(['image' => null]);
         }
 

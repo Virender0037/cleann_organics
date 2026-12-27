@@ -274,9 +274,19 @@
             return Array.prototype.slice.call(rail.querySelectorAll('.gallery-item'));
         }
 
+        // The smaller copies belong to one picture, so they always change together with it.
+        function setPicture(image, url, srcset) {
+            if (srcset) {
+                image.srcset = srcset;
+            } else {
+                image.removeAttribute('srcset');
+            }
+            image.src = url;
+        }
+
         function showInDialog() {
             dialogImage.classList.remove('is-zoomed');
-            dialogImage.src = thumbs()[position].dataset.url;
+            setPicture(dialogImage, thumbs()[position].dataset.url, thumbs()[position].dataset.srcset);
         }
 
         function showMedia(index) {
@@ -301,7 +311,7 @@
             if (isVideo) {
                 mainVideo.src = item.dataset.url;
             } else {
-                mainImage.src = item.dataset.url;
+                setPicture(mainImage, item.dataset.url, item.dataset.srcset);
                 mainVideo.removeAttribute('src');
             }
             mainVideo.hidden = ! isVideo;
@@ -335,6 +345,7 @@
                 button.className = 'gallery-item';
                 button.dataset.type = item.type;
                 button.dataset.url = item.url;
+                button.dataset.srcset = item.srcset || '';
                 button.setAttribute('aria-label', (item.type === 'video' ? 'Show video ' : 'Show picture ') + (index + 1));
                 var preview = document.createElement(item.type === 'video' ? 'video' : 'img');
                 if (item.type === 'video') {
@@ -343,8 +354,12 @@
                     preview.preload = 'metadata';
                 } else {
                     preview.alt = '';
+                    preview.sizes = '96px';
+                    setPicture(preview, item.url, item.srcset);
                 }
-                preview.src = item.url;
+                if (item.type === 'video') {
+                    preview.src = item.url;
+                }
                 button.appendChild(preview);
                 rail.appendChild(button);
             });

@@ -9,7 +9,7 @@
         <div class="sf-bands">
             @foreach ($visibleBands as $band)
                 <a href="{{ route('shop', ['max_price' => $band['max']]) }}" class="sf-band">
-                    <span class="sf-band__img"><img src="{{ storage_image_url($band['image'], asset('images/placeholders/product.svg')) }}" alt="" loading="lazy" style="max-width:100%;"></span>
+                    <span class="sf-band__img"><img src="{{ storage_image_url($band['image'], asset('images/placeholders/product.svg')) }}" alt="" loading="lazy" style="max-width:100%;"{{ image_sizes($band['image'], '(max-width: 767px) 45vw, 260px') }}></span>
                     <span class="sf-band__text"><strong>Under ₹{{ $band['max'] }}</strong><small>{{ $band['count'] }} {{ \Illuminate\Support\Str::plural('product', $band['count']) }}</small></span>
                     <x-frontend.icon name="arrow-right" :size="20" />
                 </a>

@@ -62,6 +62,17 @@ class Payment extends Model
         return $this->belongsTo(Order::class);
     }
 
+    public function refunds()
+    {
+        return $this->hasMany(Refund::class)->orderBy('id');
+    }
+
+    /** Processed refunds of this payment. Not those of a second payment for the same order. */
+    public function refundedPaise(): int
+    {
+        return (int) $this->refunds->where('status', Refund::PROCESSED)->where('is_duplicate_payment', false)->sum('amount_paise');
+    }
+
     /** Manual decisions by staff, oldest first. */
     public function audits()
     {

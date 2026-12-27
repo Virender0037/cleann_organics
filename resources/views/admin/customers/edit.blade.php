@@ -8,15 +8,15 @@
         ]" />
         <x-admin.page-header title="Edit Customer" subtitle="Update customer account information">
             <x-slot:actions>
-                <a href="{{ route('admin.customers.index') }}" class="btn btn-light">
+                @adminroute('admin.customers.index')<a href="{{ route('admin.customers.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
 
-        <form action="{{ route('admin.customers.update', $customer) }}" method="POST" enctype="multipart/form-data">
+        @adminroute('admin.customers.update')<form action="{{ route('admin.customers.update', $customer) }}" method="POST" enctype="multipart/form-data">
             @csrf
             @method('PUT')
 
@@ -62,7 +62,7 @@
                             @error('avatar') <div class="invalid-feedback">{{ $message }}</div> @enderror
 
                             <div class="mt-2">
-                                <img src="{{ $customer->avatar ? \Illuminate\Support\Facades\Storage::url($customer->avatar) : asset('images/placeholders/product.svg') }}"
+                                <img src="{{ $customer->avatar ? storage_image_url($customer->avatar, asset('images/placeholders/product.svg')) : asset('images/placeholders/product.svg') }}"
                                      class="rounded border"
                                      width="90"
                                      height="90"
@@ -73,9 +73,9 @@
                     </div>
 
                     <div class="text-end mt-4">
-                        <a href="{{ route('admin.customers.index') }}" class="btn btn-light">
+                        @adminroute('admin.customers.index')<a href="{{ route('admin.customers.index') }}" class="btn btn-light">
                             Cancel
-                        </a>
+                        </a>@endadminroute
 
                         <button type="submit" class="btn btn-primary">
                             <i class="ph ph-floppy-disk me-1"></i>
@@ -86,7 +86,7 @@
                 </div>
             </div>
 
-        </form>
+        </form>@endadminroute
 
     </main>
 

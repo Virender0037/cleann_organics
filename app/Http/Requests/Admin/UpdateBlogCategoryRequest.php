@@ -24,7 +24,7 @@ class UpdateBlogCategoryRequest extends FormRequest
             'status' => ['required', 'in:active,inactive'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string'],
-            'canonical_url' => ['nullable', 'string', 'max:255'],
+            'canonical_url' => ['nullable', 'string', 'max:255', 'regex:~^(https?://|/(?!/))~i'],
         ];
     }
 }

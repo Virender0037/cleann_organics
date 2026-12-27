@@ -50,7 +50,8 @@ class ShippingZoneController extends Controller
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
             ->orderBy('name')
-            ->lazy(200);
+            ->orderBy('id')
+            ->lazy(500);
 
         $headers = ['id', 'name', 'state', 'city', 'pincode', 'zone_type', 'status', 'rates_count'];
 

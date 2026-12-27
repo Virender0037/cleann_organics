@@ -7,17 +7,17 @@
     ]" />
     <x-admin.page-header title="Add Product" subtitle="Create product basic information">
         <x-slot:actions>
-            <a href="{{ route('admin.catalog.products.index') }}" class="btn btn-light">
+            @adminroute('admin.catalog.products.index')<a href="{{ route('admin.catalog.products.index') }}" class="btn btn-light">
                 <i class="ph ph-arrow-left me-1"></i>
                 Back
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
 
     @include('admin.partials.alerts')
 
-    <form action="{{ route('admin.catalog.products.store') }}" method="POST">
+    @adminroute('admin.catalog.products.store')<form action="{{ route('admin.catalog.products.store') }}" method="POST">
         @csrf
 
         <div class="card mb-4">
@@ -246,9 +246,9 @@
         </div>
 
         <div class="text-end mb-4">
-            <a href="{{ route('admin.catalog.products.index') }}" class="btn btn-light">
+            @adminroute('admin.catalog.products.index')<a href="{{ route('admin.catalog.products.index') }}" class="btn btn-light">
                 Cancel
-            </a>
+            </a>@endadminroute
 
             <button type="submit" class="btn btn-primary">
                 <i class="ph ph-floppy-disk me-1"></i>
@@ -256,7 +256,7 @@
             </button>
         </div>
 
-    </form>
+    </form>@endadminroute
 
     <template id="specification-row-template">
         <div class="row specification-row mb-2 align-items-start">

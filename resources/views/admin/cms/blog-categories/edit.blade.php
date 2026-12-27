@@ -9,16 +9,16 @@
 ]" />
 <x-admin.page-header title="Edit Blog Category" subtitle="Update blog category">
     <x-slot:actions>
-        <a href="{{ route('admin.cms.blog-categories.index') }}" class="btn btn-light">
+        @adminroute('admin.cms.blog-categories.index')<a href="{{ route('admin.cms.blog-categories.index') }}" class="btn btn-light">
             Back
-        </a>
+        </a>@endadminroute
     </x-slot:actions>
 </x-admin.page-header>
 
 
 @include('admin.partials.alerts')
 
-<form action="{{ route('admin.cms.blog-categories.update', $blogCategory) }}" method="POST">
+@adminroute('admin.cms.blog-categories.update')<form action="{{ route('admin.cms.blog-categories.update', $blogCategory) }}" method="POST">
 @csrf
 @method('PUT')
 
@@ -149,10 +149,10 @@ class="form-control @error('description') is-invalid @enderror">{{ old('descript
 
 <div class="text-end mt-4">
 
-<a href="{{ route('admin.cms.blog-categories.index') }}"
+@adminroute('admin.cms.blog-categories.index')<a href="{{ route('admin.cms.blog-categories.index') }}"
 class="btn btn-light">
 Cancel
-</a>
+</a>@endadminroute
 
 <button type="submit" class="btn btn-primary">
 <i class="ph ph-floppy-disk me-1"></i>
@@ -161,7 +161,7 @@ Update Category
 
 </div>
 
-</form>
+</form>@endadminroute
 
 </main>
 

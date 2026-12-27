@@ -9,10 +9,10 @@
         ]" />
         <x-admin.page-header title="Payment Details" subtitle="View complete transaction information">
             <x-slot:actions>
-                <a href="{{ route('admin.sales.payments.index') }}" class="btn btn-light">
+                @adminroute('admin.sales.payments.index')<a href="{{ route('admin.sales.payments.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -103,15 +103,14 @@
                 </div>
 
                 {{-- A second, different Razorpay payment captured for an already-paid order (customer paid twice).
-                     Recorded by RazorpayPaymentService; the paid record above is unchanged. Refund it from the Razorpay
-                     Dashboard — this system does not issue refunds. --}}
+                     Recorded by RazorpayPaymentService; the paid record above is unchanged. Refund it below. --}}
                 @if (! empty($payment->meta['duplicate_captures']))
                     <div class="card mb-4 border-danger" data-duplicate-captures>
                         <div class="card-header">
                             <h5 class="text-danger mb-0">Duplicate payment — refund review needed</h5>
                         </div>
                         <div class="card-body">
-                            <p class="text-muted">Razorpay captured the payment(s) below for this order after it was already paid. Check them in the Razorpay Dashboard and refund the extra amount to the customer.</p>
+                            <p class="text-muted">Razorpay captured the payment(s) below for this order after it was already paid. Check them in the Razorpay Dashboard, then request the refund of the extra amount below.</p>
                             <ul class="mb-0">
                                 @foreach ($payment->meta['duplicate_captures'] as $duplicate)
                                     <li>
@@ -127,6 +126,37 @@
                     </div>
                 @endif
 
+                @php($refundService = app(\App\Services\Orders\RefundService::class))
+                @php($left = $refundService->refundable($payment))
+                <div class="card mb-4" id="refunds">
+                    <div class="card-header"><h2 class="h5">Refunds</h2></div>
+                    <div class="card-body">
+                        @if ($payment->refunds->isNotEmpty())
+                            <ul>@foreach ($payment->refunds as $refund)<li>{{ \App\Support\Money::show($refund->amount_paise) }} · {{ $refund->statusLabel() }}{{ $refund->is_duplicate_payment ? ' · extra payment' : '' }} @adminroute('admin.sales.refunds.show')<a href="{{ route('admin.sales.refunds.show', $refund) }}">{{ $refund->refund_number }}</a>@endadminroute</li>@endforeach</ul>
+                        @endif
+                        @foreach (array_merge([null], array_column($payment->meta['duplicate_captures'] ?? [], 'gateway_payment_id')) as $extra)
+                            @php($available = $extra === null ? $left : $refundService->refundable($payment, $extra))
+                            @if ($available > 0)
+                                @adminroute('admin.sales.refunds.store')
+                                <form method="POST" action="{{ route('admin.sales.refunds.store', $payment) }}" class="mb-3">@csrf
+                                    <input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                                    @if ($extra)<input type="hidden" name="gateway_payment_id" value="{{ $extra }}">@endif
+                                    <h3 class="h6">{{ $extra ? 'Refund the extra payment '.$extra : 'Request a refund' }}</h3>
+                                    <p class="ap-note">Up to {{ \App\Support\Money::show($available) }}. Requesting sends no money.</p>
+                                    <div class="row g-2 align-items-end">
+                                        <div class="col-sm-4"><label class="form-label" for="refund-amount-{{ $loop->index }}">Amount (₹)</label><input id="refund-amount-{{ $loop->index }}" name="amount" class="form-control @error('amount') is-invalid @enderror" inputmode="decimal" value="{{ old('amount', $extra ? \App\Support\Money::rupees($available) : '') }}" required>@error('amount') <div class="invalid-feedback" role="alert">{{ $message }}</div> @enderror</div>
+                                        <div class="col-sm-5"><label class="form-label" for="refund-reason-{{ $loop->index }}">Reason</label><input id="refund-reason-{{ $loop->index }}" name="reason" class="form-control" maxlength="500" value="{{ old('reason', $extra ? 'Customer paid twice' : '') }}" required></div>
+                                        <div class="col-sm-3"><button type="submit" class="btn btn-light-secondary">Request</button></div>
+                                    </div>
+                                </form>
+                                @endadminroute
+                            @elseif ($extra === null && $payment->refunds->isEmpty())
+                                <p class="text-muted mb-0">{{ $payment->status === 'paid' ? 'Nothing is left to refund.' : 'Nothing has been received on this payment, so there is nothing to refund.' }}</p>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+
                 @if ($payment->payment_method === 'cod')
                     <div class="card mb-4" id="cash">
                         <div class="card-header"><h2 class="h5">Cash on Delivery</h2></div>
@@ -135,7 +165,7 @@
                                 <p class="mb-0">Cash recorded as received on {{ $payment->paid_at?->inStoreTime()->format('d M Y, h:i A') ?? 'an unknown date' }}.</p>
                             @elseif ($payment->status === 'pending' && $payment->order?->order_status === 'delivered')
                                 <p>Record this only when the ₹{{ number_format((float) $payment->amount, 2) }} has reached you. The order then counts as paid in the dashboard and reports.</p>
-                                <form action="{{ route('admin.sales.payments.collect', $payment) }}" method="POST" data-confirm="Record ₹{{ number_format((float) $payment->amount, 2) }} in cash as received for order #{{ $payment->order->order_number }}? This cannot be undone here." data-confirm-button="Record cash">
+                                @adminroute('admin.sales.payments.collect')<form action="{{ route('admin.sales.payments.collect', $payment) }}" method="POST" data-confirm="Record ₹{{ number_format((float) $payment->amount, 2) }} in cash as received for order #{{ $payment->order->order_number }}? This cannot be undone here." data-confirm-button="Record cash">
                                     @csrf
                                     @method('PATCH')
                                     <div class="mb-2">
@@ -148,7 +178,7 @@
                                         <input type="text" id="cash-note" name="admin_note" class="form-control" maxlength="500">
                                     </div>
                                     <button type="submit" class="btn btn-success"><i class="ph ph-money me-1" aria-hidden="true"></i> Record cash received</button>
-                                </form>
+                                </form>@endadminroute
                             @else
                                 <p class="text-muted mb-0">Cash can be recorded once the order is marked Delivered.</p>
                             @endif
@@ -202,7 +232,7 @@
                                     <label class="text-muted">Payment Screenshot</label>
                                     <p class="mb-0">
                                         @if ($payment->proof_path)
-                                            <a href="{{ route('admin.sales.payments.proof', $payment) }}" target="_blank" rel="noopener">View Screenshot</a>
+                                            @adminroute('admin.sales.payments.proof')<a href="{{ route('admin.sales.payments.proof', $payment) }}" target="_blank" rel="noopener">@endadminroute View Screenshot @adminroute('admin.sales.payments.proof')</a>@endadminroute
                                         @else
                                             Not submitted
                                         @endif
@@ -213,7 +243,7 @@
                             @if ($payment->status === 'pending' && $payment->upi_reference)
                                 <hr>
 
-                                <form action="{{ route('admin.sales.payments.verify', $payment) }}" method="POST" class="mb-3">
+                                @adminroute('admin.sales.payments.verify')<form action="{{ route('admin.sales.payments.verify', $payment) }}" method="POST" class="mb-3">
                                     @csrf
                                     @method('PATCH')
                                     <div class="mb-2">
@@ -224,9 +254,9 @@
                                         <i class="ph ph-check-circle me-1"></i>
                                         Verify &amp; Mark Paid
                                     </button>
-                                </form>
+                                </form>@endadminroute
 
-                                <form action="{{ route('admin.sales.payments.reject', $payment) }}" method="POST">
+                                @adminroute('admin.sales.payments.reject')<form action="{{ route('admin.sales.payments.reject', $payment) }}" method="POST">
                                     @csrf
                                     @method('PATCH')
                                     <div class="mb-2">
@@ -237,7 +267,7 @@
                                         <i class="ph ph-x-circle me-1"></i>
                                         Reject
                                     </button>
-                                </form>
+                                </form>@endadminroute
                             @elseif ($payment->status === 'pending')
                                 <p class="text-muted mb-0">Waiting for the customer to submit a payment reference.</p>
                             @endif
@@ -255,21 +285,34 @@
                             @if (in_array($payment->status, ['pending', 'rejected'], true))
                                 <p class="text-muted">Check your bank statement for ₹{{ number_format((float) $payment->amount, 2) }} against order {{ $payment->order->order_number ?? '' }} before verifying. The order cannot be shipped until this payment is verified.</p>
 
-                                <form action="{{ route('admin.sales.payments.verify', $payment) }}" method="POST" class="mb-3">
+                                @adminroute('admin.sales.payments.verify')<form action="{{ route('admin.sales.payments.verify', $payment) }}" method="POST" class="mb-3">
                                     @csrf
                                     @method('PATCH')
                                     <div class="mb-2">
-                                        <label for="fld-admin-note-3" class="form-label">Note (optional)</label>
-                                        <input id="fld-admin-note-3" type="text" name="admin_note" class="form-control" maxlength="500" placeholder="e.g. Received via NEFT, bank ref 12345">
+                                        <label for="fld-bank-reference" class="form-label">Bank reference (UTR)</label>
+                                        <input id="fld-bank-reference" type="text" name="reference" class="form-control @error('reference') is-invalid @enderror" maxlength="100" value="{{ old('reference') }}" aria-describedby="bank-reference-help">
+                                        @error('reference') <div class="invalid-feedback" role="alert">{{ $message }}</div> @enderror
+                                        <small id="bank-reference-help" class="text-muted">As printed on your bank statement. It stops the same transfer from being credited to two orders.</small>
                                     </div>
+                                    <div class="mb-2">
+                                        <label for="fld-admin-note-3" class="form-label">Note</label>
+                                        <input id="fld-admin-note-3" type="text" name="admin_note" class="form-control @error('admin_note') is-invalid @enderror" maxlength="500" value="{{ old('admin_note') }}" placeholder="Needed only if the statement shows no reference">
+                                        @error('admin_note') <div class="invalid-feedback" role="alert">{{ $message }}</div> @enderror
+                                    </div>
+                                    @if (session('duplicate_reference') || old('separate_transfer'))
+                                        <div class="form-check mb-2">
+                                            <input type="checkbox" id="fld-separate" name="separate_transfer" value="1" class="form-check-input" @checked(old('separate_transfer'))>
+                                            <label for="fld-separate" class="form-check-label">I checked the statement: this is a separate transfer with the same reference. The note says why.</label>
+                                        </div>
+                                    @endif
                                     <button type="submit" class="btn btn-success w-100">
                                         <i class="ph ph-check-circle me-1"></i>
                                         Verify &amp; Mark Paid
                                     </button>
-                                </form>
+                                </form>@endadminroute
 
                                 @if ($payment->status === 'pending')
-                                    <form action="{{ route('admin.sales.payments.reject', $payment) }}" method="POST">
+                                    @adminroute('admin.sales.payments.reject')<form action="{{ route('admin.sales.payments.reject', $payment) }}" method="POST">
                                         @csrf
                                         @method('PATCH')
                                         <div class="mb-2">
@@ -280,7 +323,7 @@
                                             <i class="ph ph-x-circle me-1"></i>
                                             Reject
                                         </button>
-                                    </form>
+                                    </form>@endadminroute
                                 @endif
                             @else
                                 <p class="text-muted mb-0">This bank transfer has been verified.</p>
@@ -345,17 +388,19 @@
 
                     <div class="card-body d-grid gap-2">
                         @if ($payment->order)
-                            <a href="{{ route('admin.sales.orders.print', $payment->order) }}" target="_blank" rel="noopener" class="btn btn-light-primary" title="Opens the printable order sheet with the payment details — choose &quot;Save as PDF&quot; in the print dialog">
+                            @adminroute('admin.sales.orders.print')<a href="{{ route('admin.sales.orders.print', $payment->order) }}" target="_blank" rel="noopener" class="btn btn-light-primary" title="Opens the printable order sheet with the payment details — choose &quot;Save as PDF&quot; in the print dialog">
                                 <i class="ph ph-download-simple me-1"></i>
                                 Receipt (Print / Save as PDF)
-                            </a>
+                            </a>@endadminroute
                         @endif
 
 
-                        <button class="btn btn-light-danger" disabled aria-disabled="true" title="Not implemented — refunds are not processed from this panel. Refund Razorpay payments from the Razorpay dashboard.">
-                            <i class="ph ph-arrow-counter-clockwise me-1"></i>
-                            Refund Payment <small>(not available yet)</small>
-                        </button>
+                        @adminroute('admin.sales.refunds.store')
+                        <a href="#refunds" class="btn btn-light-secondary">
+                            <i class="ph ph-arrow-counter-clockwise me-1" aria-hidden="true"></i>
+                            Request a refund
+                        </a>
+                        @endadminroute
                     </div>
                 </div>
 

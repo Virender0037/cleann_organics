@@ -3,7 +3,7 @@
         <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Shipment report']]" />
         <x-admin.page-header title="Shipment report" subtitle="Courier shipments booked from this panel">
             <x-slot:actions>
-                <a href="{{ route('admin.reports.shipments.export', request()->query()) }}" class="btn btn-light-secondary"><i class="ph ph-download-simple me-1" aria-hidden="true"></i> Export CSV</a>
+                @adminroute('admin.reports.shipments.export')<a href="{{ route('admin.reports.shipments.export', request()->query()) }}" class="btn btn-light-secondary"><i class="ph ph-download-simple me-1" aria-hidden="true"></i> Export CSV</a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -57,7 +57,7 @@
             </x-slot:head>
             @forelse ($shipments as $shipment)
                 <tr>
-                    <td>@if ($shipment->order)<a href="{{ route('admin.sales.orders.show', $shipment->order) }}#fulfilment"><strong>#{{ $shipment->order->order_number }}</strong></a><br><small class="text-muted">{{ $shipment->order->user->name ?? '' }}</small>@else—@endif</td>
+                    <td>@if ($shipment->order)@adminroute('admin.sales.orders.show')<a href="{{ route('admin.sales.orders.show', $shipment->order) }}#fulfilment">@endadminroute<strong>#{{ $shipment->order->order_number }}</strong>@adminroute('admin.sales.orders.show')</a>@endadminroute<br><small class="text-muted">{{ $shipment->order->user->name ?? '' }}</small>@else—@endif</td>
                     <td>{{ $shipment->courier_name ?? '—' }}</td>
                     <td class="text-nowrap">{{ $shipment->awb_number ?? '—' }}</td>
                     <td>{{ $shipment->adminStatusLabel() }}@if ($shipment->failure_reason)<br><small class="text-muted">{{ $shipment->failure_reason }}</small>@endif</td>

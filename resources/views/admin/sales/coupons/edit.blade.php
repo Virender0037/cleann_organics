@@ -8,15 +8,15 @@
         ]" />
         <x-admin.page-header title="Edit Coupon" subtitle="Update discount coupon details">
             <x-slot:actions>
-                <a href="{{ route('admin.sales.coupons.index') }}" class="btn btn-light">
+                @adminroute('admin.sales.coupons.index')<a href="{{ route('admin.sales.coupons.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
 
-        <form action="{{ route('admin.sales.coupons.update', $coupon) }}" method="POST">
+        @adminroute('admin.sales.coupons.update')<form action="{{ route('admin.sales.coupons.update', $coupon) }}" method="POST">
             @csrf
             @method('PUT')
 
@@ -90,15 +90,15 @@
 
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Used Count</label>
-                            <input type="text" class="form-control" value="{{ $coupon->used_count }}" disabled>
+                            <input type="text" class="form-control" aria-label="Times used" value="{{ $coupon->used_count }}" disabled>
                         </div>
 
                     </div>
 
                     <div class="text-end">
-                        <a href="{{ route('admin.sales.coupons.index') }}" class="btn btn-light">
+                        @adminroute('admin.sales.coupons.index')<a href="{{ route('admin.sales.coupons.index') }}" class="btn btn-light">
                             Cancel
-                        </a>
+                        </a>@endadminroute
 
                         <button type="submit" class="btn btn-primary">
                             <i class="ph ph-floppy-disk me-1"></i>
@@ -108,7 +108,7 @@
                 </div>
             </div>
 
-        </form>
+        </form>@endadminroute
 
     </main>
 </x-admin-layout>

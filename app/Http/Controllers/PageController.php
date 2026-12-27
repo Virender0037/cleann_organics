@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\HomeBanner;
 use App\Models\Page;
 use App\Models\Setting;
+use App\Models\TeamMember;
+use App\Services\Storefront\StorefrontSettings;
 use Illuminate\View\View;
 
 class PageController extends Controller
@@ -26,6 +29,16 @@ class PageController extends Controller
         return view('page', compact('page'));
     }
 
+    /** A page the way its own address shows it, also for the admin preview. */
+    public function viewFor(Page $page): View
+    {
+        return match ($page->slug) {
+            'about-us' => $this->aboutUsView($page),
+            'contact-us' => $this->contactView($page),
+            default => view('page', compact('page')),
+        };
+    }
+
     /**
      * Display the Contact Us page. Unlike show(), this renders the existing
      * custom contact.blade.php design rather than the generic page view —
@@ -38,6 +51,11 @@ class PageController extends Controller
             ->where('status', 'active')
             ->firstOrFail();
 
+        return $this->contactView($page);
+    }
+
+    private function contactView(Page $page): View
+    {
         // Address / email / phone come from Admin → Settings → General
         // (company_*), never hardcoded in the view.
         return view('contact', [
@@ -58,14 +76,19 @@ class PageController extends Controller
             ->where('status', 'active')
             ->firstOrFail();
 
-        $settings = app(\App\Services\Storefront\StorefrontSettings::class);
+        return $this->aboutUsView($page);
+    }
+
+    private function aboutUsView(Page $page): View
+    {
+        $settings = app(StorefrontSettings::class);
 
         return view('aboutus', [
             'page' => $page,
             // Real, admin-managed content only (Admin → CMS): the old template
             // stock team and feature cards are gone; empty sections are hidden.
-            'teamMembers' => \App\Models\TeamMember::query()->where('status', 'active')->orderBy('sort_order')->orderBy('id')->get(),
-            'benefits' => \App\Models\HomeBanner::query()->section(\App\Models\HomeBanner::SECTION_BENEFIT)->active()->ordered()->get(),
+            'teamMembers' => TeamMember::query()->where('status', 'active')->orderBy('sort_order')->orderBy('id')->get(),
+            'benefits' => HomeBanner::query()->section(HomeBanner::SECTION_BENEFIT)->active()->ordered()->get(),
             'freeShippingLabel' => $settings->formatMoney($settings->freeShippingThreshold()),
         ]);
     }

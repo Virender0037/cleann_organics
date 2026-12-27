@@ -3,26 +3,22 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\UpdateEmailSettingsRequest;
 use App\Http\Requests\Admin\UpdateGeneralSettingsRequest;
 use App\Http\Requests\Admin\UpdatePaymentSettingsRequest;
 use App\Http\Requests\Admin\UpdateSeoSettingsRequest;
 use App\Http\Requests\Admin\UpdateStorefrontSettingsRequest;
 use App\Models\Setting;
 use App\Services\Payment\RazorpayService;
-use App\Support\MailDelivery;
 use App\Support\ImageDownscaler;
+use App\Support\ImageSizes;
 use App\Support\LogoTrimmer;
 use App\Support\SiteImages;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class SettingController extends Controller
 {
-    private const EMAIL_SECRET_KEYS = ['smtp_password'];
-
     public function general(): View
     {
         $settings = Setting::group('general');
@@ -42,7 +38,7 @@ class SettingController extends Controller
         foreach (SiteImages::UPLOADS as $field => $options) {
             if ($request->hasFile($field)) {
                 // Store the new file before touching the old one: if storing fails, the current image stays live.
-                $path = $request->file($field)->store('settings', 'public');
+                $path = ImageSizes::store($request->file($field), 'settings');
 
                 if ($path === false) {
                     return back()->withInput()->withErrors([$field => 'The image could not be saved. Your current image was kept; please try again.']);
@@ -51,6 +47,9 @@ class SettingController extends Controller
                 // Logos are often exported on a big padded canvas, which makes the artwork tiny in the height-capped
                 // header/footer: trim the empty margins (no-op if already tight or GD is missing). Then shrink
                 // anything far larger than it is ever shown. The favicon must stay as uploaded (square).
+                if ($options['trim'] || $options['fit'] !== null) {
+                    $disk->copy($path, 'settings/originals/'.basename($path)); // exactly as uploaded
+                }
                 if ($options['trim']) {
                     LogoTrimmer::trim($disk->path($path));
                 }
@@ -71,7 +70,7 @@ class SettingController extends Controller
 
         // Old files go only once the new paths are saved.
         foreach (array_filter($obsolete) as $old) {
-            $disk->delete($old);
+            ImageSizes::delete($old);
         }
 
         return back()->with('success', 'General settings updated.');
@@ -91,33 +90,16 @@ class SettingController extends Controller
         if ($request->hasFile('og_image')) {
             $existing = Setting::group('seo')['og_image'] ?? null;
             if ($existing) {
-                Storage::disk('public')->delete($existing);
+                ImageSizes::delete($existing);
             }
 
-            $data['og_image'] = $request->file('og_image')->store('settings', 'public');
+            $data['og_image'] = ImageSizes::store($request->file('og_image'), 'settings');
         }
 
         Setting::setMany('seo', $data);
         Setting::forget('seo');
 
         return back()->with('success', 'SEO settings updated.');
-    }
-
-    public function email(): View
-    {
-        $settings = Setting::group('email');
-        $mailProblem = MailDelivery::problem();
-
-        return view('admin.settings.email.index', compact('settings', 'mailProblem'));
-    }
-
-    public function updateEmail(UpdateEmailSettingsRequest $request): RedirectResponse
-    {
-        $data = $this->encryptSecrets($request->safe()->all(), self::EMAIL_SECRET_KEYS);
-
-        Setting::setMany('email', $data);
-
-        return back()->with('success', 'Email settings updated.');
     }
 
     /**
@@ -164,25 +146,5 @@ class SettingController extends Controller
         Setting::forget('storefront');
 
         return back()->with('success', 'Storefront & offers settings updated.');
-    }
-
-    /**
-     * Encrypt non-empty secret fields; drop empty ones so they don't overwrite an already-stored value.
-     */
-    private function encryptSecrets(array $data, array $secretKeys): array
-    {
-        foreach ($secretKeys as $key) {
-            if (! array_key_exists($key, $data)) {
-                continue;
-            }
-
-            if (filled($data[$key])) {
-                $data[$key] = Crypt::encryptString($data[$key]);
-            } else {
-                unset($data[$key]);
-            }
-        }
-
-        return $data;
     }
 }

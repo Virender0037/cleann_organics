@@ -1,5 +1,6 @@
 {{-- One breadcrumb for every customer page. $items: list of [label, url]; the last one is the current page. --}}
 @props(['items' => []])
+<x-frontend.breadcrumb-data :items="$items" />
 <div class="section breedcrumb">
     <div class="breedcrumb__img-wrapper">
         <div class="container">

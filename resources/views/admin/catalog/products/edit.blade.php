@@ -10,10 +10,12 @@
             @if ($product->status === 'active')
                 <a href="{{ route('products.show', $product->slug) }}" target="_blank" rel="noopener" class="btn btn-light-secondary"><i class="ph ph-arrow-square-out me-1" aria-hidden="true"></i> View in store</a>
             @endif
-            <a href="{{ route('admin.catalog.products.index') }}" class="btn btn-light">
+            @adminroute('admin.catalog.products.relations.index')<a href="{{ route('admin.catalog.products.relations.index', $product) }}" class="btn btn-light-secondary"><i class="ph ph-link me-1" aria-hidden="true"></i> Related products</a> @endadminroute
+            @adminroute('admin.catalog.products.preview')<a href="{{ route('admin.catalog.products.preview', $product) }}" target="_blank" rel="noopener" class="btn btn-light-secondary">Preview</a> @endadminroute
+            @adminroute('admin.catalog.products.index')<a href="{{ route('admin.catalog.products.index') }}" class="btn btn-light">
                 <i class="ph ph-arrow-left me-1"></i>
                 Back
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -24,7 +26,7 @@
         <a href="#general">General</a><a href="#description">Description</a><a href="#display">Display &amp; returns</a><a href="#seo">SEO</a><a href="#specs">Specifications</a><a href="#variants">Variants, prices &amp; stock</a><a href="#rating">Rating</a><a href="#marketplaces">Marketplace prices</a>
     </nav>
 
-    <form action="{{ route('admin.catalog.products.update', $product) }}" method="POST">
+    @adminroute('admin.catalog.products.update')<form action="{{ route('admin.catalog.products.update', $product) }}" method="POST">
         @csrf
         @method('PUT')
 
@@ -270,9 +272,9 @@
         </div>
 
         <div class="ap-savebar">
-            <a href="{{ route('admin.catalog.products.index') }}" class="btn btn-light">
+            @adminroute('admin.catalog.products.index')<a href="{{ route('admin.catalog.products.index') }}" class="btn btn-light">
                 Cancel
-            </a>
+            </a>@endadminroute
 
             <button type="submit" class="btn btn-primary">
                 <i class="ph ph-floppy-disk me-1"></i>
@@ -280,7 +282,7 @@
             </button>
         </div>
 
-    </form>
+    </form>@endadminroute
 
     @include('admin.catalog.products._variants')
     <div id="rating">@include('admin.catalog.products._rating-summary')</div>

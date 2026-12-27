@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\Finance\OrderMoney;
+use App\Support\AdminAccess;
+use App\Support\AdminRoles;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -12,7 +15,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, HasApiTokens, HasRoles;
+    use HasApiTokens, HasFactory, HasRoles, Notifiable;
 
     protected $fillable = [
         'name',
@@ -57,6 +60,38 @@ class User extends Authenticatable
         return $this->has_password !== false;
     }
 
+    /** May sign in to the admin panel at all (what they may do there: canAdmin()). */
+    public function isStaff(): bool
+    {
+        return in_array($this->role, ['superadmin', 'staff'], true);
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === 'superadmin';
+    }
+
+    /** One admin permission, e.g. "orders.update". Inactive accounts and customers never have any. */
+    public function canAdmin(string $permission): bool
+    {
+        if (! $this->isStaff() || $this->status === 'inactive') {
+            return false;
+        }
+
+        return $this->isSuperAdmin()
+            ? in_array($permission, AdminAccess::permissions(), true)
+            : $this->checkPermissionTo($permission, AdminAccess::GUARD);
+    }
+
+    public function adminRoleName(): ?string
+    {
+        return match ($this->role) {
+            'superadmin' => AdminRoles::SUPER_ADMIN,
+            'staff' => $this->roles->first()?->name ?? 'No role',
+            default => null,
+        };
+    }
+
     public function addresses()
     {
         return $this->hasMany(Address::class);
@@ -90,5 +125,15 @@ class User extends Authenticatable
     public function blogs()
     {
         return $this->hasMany(Blog::class);
+    }
+
+    /** Adds total_spent: payments received minus processed refunds, real money only. */
+    public function scopeWithSpending($query)
+    {
+        if ($query->getQuery()->columns === null) {
+            $query->select('users.*');
+        }
+
+        return $query->selectSub(OrderMoney::spentBy(), 'total_spent');
     }
 }

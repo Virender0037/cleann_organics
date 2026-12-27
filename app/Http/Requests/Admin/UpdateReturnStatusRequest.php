@@ -16,6 +16,7 @@ class UpdateReturnStatusRequest extends FormRequest
     {
         return [
             'status' => ['required', 'in:approved,rejected'],
+            'note' => ['nullable', 'required_if:status,rejected', 'string', 'max:500'],
         ];
     }
 }

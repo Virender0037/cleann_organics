@@ -3,6 +3,7 @@
 namespace App\Services\Payment;
 
 use App\Models\User;
+use App\Services\Integrations\IntegrationProblem;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -93,6 +94,11 @@ class RazorpayService
                 'error' => $e->getMessage(),
             ]);
 
+            // Customers cannot pay online while this happens.
+            str_contains(strtolower($e->getMessage()), 'authentication')
+                ? IntegrationProblem::refused('Razorpay', 'It refused the API key and secret, so customers cannot pay online. Check them under Settings → Razorpay.')
+                : IntegrationProblem::noAnswer('Razorpay', 'New online payments could not be started.');
+
             throw new RuntimeException('Could not create Razorpay order.', previous: $e);
         }
 
@@ -164,6 +170,87 @@ class RazorpayService
         $items = $response->json('items');
 
         return is_array($items) ? array_values(array_filter($items, 'is_array')) : [];
+    }
+
+    /**
+     * Asks Razorpay to refund (part of) a payment: POST /v1/payments/{id}/refund. $receipt is our refund number; it is
+     * how the refund is found again if the answer is lost. Two different failures, on purpose: RefundRefused means
+     * nothing was refunded, RefundOutcomeUnknown means nobody knows and refundsOf() must be asked before anything else.
+     *
+     * @return array<string, mixed> Razorpay's refund
+     */
+    public function refund(string $paymentId, int $amountInPaise, string $receipt, string $mode): array
+    {
+        $credentials = $this->config->credentials($mode);
+
+        if (! $credentials->canTransact()) {
+            throw new RefundRefused('Razorpay credentials for this payment are missing. Nothing was sent.');
+        }
+
+        try {
+            // Razorpay answers a repeat of the same key with the same refund. A second line of defence only: an unclear
+            // answer is still checked (RefundService::check), never sent again.
+            $response = Http::withBasicAuth($credentials->keyId, $credentials->keySecret)->asJson()->acceptJson()->timeout(20)
+                ->withHeaders(['X-Refund-Idempotency' => $receipt])
+                ->post(self::BASE_URL.'/payments/'.rawurlencode($paymentId).'/refund', [
+                    'amount' => $amountInPaise,
+                    'speed' => 'normal',
+                    'receipt' => $receipt,
+                    'notes' => ['refund_number' => $receipt],
+                ]);
+        } catch (\Throwable $e) {
+            Log::error('razorpay.refund_no_answer', ['receipt' => $receipt, 'exception' => $e::class]);
+
+            throw new RefundOutcomeUnknown('Razorpay did not answer.', previous: $e);
+        }
+
+        $body = $response->json();
+
+        if ($response->successful() && is_array($body) && ! empty($body['id'])) {
+            return $body;
+        }
+
+        Log::warning('razorpay.refund_not_accepted', ['receipt' => $receipt, 'http_status' => $response->status(), 'code' => data_get($body, 'error.code')]);
+
+        // 400/401/403/404 with Razorpay's own error: a clear no. Anything else (429, 5xx, an unreadable 200) proves nothing.
+        if (in_array($response->status(), [400, 401, 403, 404], true) && is_string(data_get($body, 'error.code'))) {
+            throw new RefundRefused(mb_substr(trim(strip_tags((string) (data_get($body, 'error.description') ?: 'Razorpay refused the refund.'))), 0, 300));
+        }
+
+        throw new RefundOutcomeUnknown('Razorpay gave no usable answer.');
+    }
+
+    /**
+     * Every refund Razorpay has recorded for a payment (GET /v1/payments/{id}/refunds). Read-only.
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @throws RuntimeException when the list could not be read completely
+     */
+    public function refundsOf(string $paymentId, string $mode): array
+    {
+        $credentials = $this->config->credentials($mode);
+
+        if (! $credentials->canTransact()) {
+            throw new RuntimeException('Razorpay credentials for this payment are missing.');
+        }
+
+        try {
+            $response = Http::withBasicAuth($credentials->keyId, $credentials->keySecret)->acceptJson()->timeout(15)
+                ->get(self::BASE_URL.'/payments/'.rawurlencode($paymentId).'/refunds', ['count' => 100])->throw();
+        } catch (\Throwable $e) {
+            Log::warning('razorpay.fetch_refunds_failed', ['exception' => $e::class]);
+
+            throw new RuntimeException('Razorpay could not be asked right now.', previous: $e);
+        }
+
+        $items = $response->json('items');
+
+        if (! is_array($items)) {
+            throw new RuntimeException('Razorpay gave no usable list of refunds.');
+        }
+
+        return array_values(array_filter($items, 'is_array'));
     }
 
     /** Whether a webhook secret is set for a mode (never exposes the value) — for the admin status panel. */

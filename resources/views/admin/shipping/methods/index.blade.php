@@ -5,10 +5,10 @@
     <x-admin.breadcrumb :items="[['label' => 'Shipping'], ['label' => 'Methods']]" />
     <x-admin.page-header title="Shipping Methods" subtitle="Manage available delivery methods">
         <x-slot:actions>
-            <a href="{{ route('admin.shipping.methods.create') }}" class="btn btn-primary">
+            @adminroute('admin.shipping.methods.create')<a href="{{ route('admin.shipping.methods.create') }}" class="btn btn-primary">
                 <i class="ph ph-plus me-1"></i>
                 Add Method
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -58,17 +58,17 @@
                     <x-admin.status-badge :status="$method->status" />
                 </td>
                 <td>
-                    <a href="{{ route('admin.shipping.methods.edit', $method) }}" class="btn btn-sm btn-warning" title="Edit Method" aria-label="Edit Method">
+                    @adminroute('admin.shipping.methods.edit')<a href="{{ route('admin.shipping.methods.edit', $method) }}" class="btn btn-sm btn-warning" title="Edit Method" aria-label="Edit Method">
                         <i class="ph ph-pencil-simple"></i>
-                    </a>
+                    </a>@endadminroute
 
-                    <form action="{{ route('admin.shipping.methods.destroy', $method) }}" method="POST" class="d-inline" data-confirm="Delete this method?">
+                    @adminroute('admin.shipping.methods.destroy')<form action="{{ route('admin.shipping.methods.destroy', $method) }}" method="POST" class="d-inline" data-confirm="Delete this method?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger" title="Delete Method" aria-label="Delete Method">
                             <i class="ph ph-trash"></i>
                         </button>
-                    </form>
+                    </form>@endadminroute
                 </td>
             </tr>
         @empty

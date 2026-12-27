@@ -8,7 +8,7 @@
 <div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
         <h5 class="mb-0">Customer Rating</h5>
-        <a href="{{ route('admin.catalog.reviews.index') }}" class="small">Manage reviews</a>
+        @adminroute('admin.catalog.reviews.index')<a href="{{ route('admin.catalog.reviews.index') }}" class="small">@endadminroute Manage reviews @adminroute('admin.catalog.reviews.index')</a>@endadminroute
     </div>
     <div class="card-body">
         <div class="row text-center">
@@ -29,7 +29,7 @@
             Approved reviews only{{ $pendingCount ? ' ('.$pendingCount.' awaiting moderation)' : '' }}. These figures cannot be edited — they come from
             customers with a delivered order. Storefront display:
             rating {{ $storefront->showRating() ? 'shown' : 'hidden' }}, count {{ $storefront->showRatingCount() ? 'shown' : 'hidden' }}
-            (<a href="{{ route('admin.settings.storefront.index') }}">Settings → Storefront &amp; Offers</a>).
+            (@adminroute('admin.settings.storefront.index')<a href="{{ route('admin.settings.storefront.index') }}">@endadminroute Settings → Storefront &amp; Offers @adminroute('admin.settings.storefront.index')</a>@endadminroute).
             {{ $approvedCount ? '' : 'With no approved reviews the storefront shows no rating for this product.' }}
         </p>
     </div>

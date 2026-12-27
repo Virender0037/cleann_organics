@@ -65,7 +65,8 @@ class InventoryReportController extends Controller
 
         $rows = $this->baseQuery($request)
             ->orderBy('stock_quantity')
-            ->lazy(200)
+            ->orderBy('id')
+            ->lazy(500)
             ->map(fn (ProductVariant $variant) => [
                 $variant->sku,
                 $variant->product->name ?? '—',

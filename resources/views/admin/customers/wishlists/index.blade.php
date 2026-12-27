@@ -8,10 +8,10 @@
         ]" />
         <x-admin.page-header title="Customer Wishlist" subtitle="Products saved by the customer for future purchase">
             <x-slot:actions>
-                <a href="{{ route('admin.customers.show', $customer) }}" class="btn btn-light">
+                @adminroute('admin.customers.show')<a href="{{ route('admin.customers.show', $customer) }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -79,7 +79,7 @@
 
             <div class="card-body">
 
-                <form method="GET" action="{{ route('admin.customers.wishlists.index', $customer) }}">
+                @adminroute('admin.customers.wishlists.index')<form method="GET" action="{{ route('admin.customers.wishlists.index', $customer) }}">
                     <div class="row mb-4">
                         <div class="col-md-4">
                             <input type="text"
@@ -90,7 +90,7 @@
                         </div>
 
                         <div class="col-md-3">
-                            <select name="category_id" class="form-select">
+                            <select name="category_id" aria-label="Category" class="form-select">
                                 <option value="">All Categories</option>
                                 @foreach ($categories as $category)
                                     <option value="{{ $category->id }}" @selected((int) request('category_id') === $category->id)>
@@ -101,7 +101,7 @@
                         </div>
 
                         <div class="col-md-3">
-                            <select name="stock_status" class="form-select">
+                            <select name="stock_status" aria-label="Stock" class="form-select">
                                 <option value="">All Stock Status</option>
                                 <option value="in_stock" @selected(request('stock_status') === 'in_stock')>In Stock</option>
                                 <option value="out_of_stock" @selected(request('stock_status') === 'out_of_stock')>Out of Stock</option>
@@ -114,7 +114,7 @@
                             </button>
                         </div>
                     </div>
-                </form>
+                </form>@endadminroute
 
                 <div class="table-responsive">
 
@@ -142,7 +142,7 @@
                                     <td>{{ $wishlist->id }}</td>
 
                                     <td>
-                                        <img src="{{ $variant?->primaryImage ? \Illuminate\Support\Facades\Storage::url($variant->primaryImage->image) : asset('images/placeholders/product.svg') }}"
+                                        <img src="{{ $variant?->primaryImage ? storage_image_url($variant->primaryImage->image, asset('images/placeholders/product.svg')) : asset('images/placeholders/product.svg') }}"
                                              class="rounded border"
                                              width="60"
                                              height="60"
@@ -175,20 +175,20 @@
 
                                     <td>
                                         @if ($wishlist->product)
-                                            <a href="{{ route('admin.catalog.products.edit', $wishlist->product) }}"
+                                            @adminroute('admin.catalog.products.edit')<a href="{{ route('admin.catalog.products.edit', $wishlist->product) }}"
                                                class="btn btn-sm btn-info"
                                                title="View Product" aria-label="View Product">
                                                 <i class="ph ph-eye"></i>
-                                            </a>
+                                            </a>@endadminroute
                                         @endif
 
-                                        <form action="{{ route('admin.customers.wishlists.destroy', [$customer, $wishlist]) }}" method="POST" class="d-inline" data-confirm="Remove from wishlist?">
+                                        @adminroute('admin.customers.wishlists.destroy')<form action="{{ route('admin.customers.wishlists.destroy', [$customer, $wishlist]) }}" method="POST" class="d-inline" data-confirm="Remove from wishlist?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-danger" title="Remove from Wishlist" aria-label="Remove from Wishlist">
                                                 <i class="ph ph-trash"></i>
                                             </button>
-                                        </form>
+                                        </form>@endadminroute
                                     </td>
                                 </tr>
                             @empty

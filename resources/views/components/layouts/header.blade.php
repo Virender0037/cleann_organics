@@ -66,6 +66,9 @@
     @else
         <link rel="icon" type="image/png" href="{{ asset('images/favicon/favicon-16x16.png') }}" />
     @endif
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" />
     <link rel="stylesheet" href="{{ asset('lib/css/swiper-bundle.min.css') }}" />
     <link rel="stylesheet" href="{{ asset('lib/css/bvselect.css') }}" />
     <link rel="stylesheet" href="{{ asset('lib/css/venobox.css') }}" />
@@ -100,6 +103,9 @@
     ];
 @endphp
 <body @class(['has-tabbar' => ! request()->routeIs('checkout', 'orders.pay', 'orders.manual-upi.pay', 'products.show'), 'has-buybar' => request()->routeIs('products.show')])>
+@isset($previewLabel)
+<p role="status" style="margin:0;padding:10px 16px;background:#1f2937;color:#fff;text-align:center;font-size:14px;line-height:1.4;">Preview of {{ $previewLabel }}. Only staff can see this page.</p>
+@endisset
 <a class="skip-link" href="#main-content">Skip to content</a>
 
 {{-- Mini-cart drawer (opened by #cart-bag; re-rendered by cart.js after every change) --}}
@@ -171,7 +177,7 @@
         <button type="button" class="header__sidebar-btn sf-icon-btn" aria-label="Open menu" aria-controls="mobile-menu" aria-expanded="false"><x-frontend.icon name="menu" :size="24" /></button>
         <div class="header__brand">
             <a href="{{ route('home') }}" class="header__logo-link" aria-label="{{ $siteLabel }} — Home">
-                <img class="header__logo" style="max-width:min(260px,100%);max-height:72px;" src="{{ \App\Support\SiteImages::headerLogoUrl($generalSettings) }}"
+                <img class="header__logo" style="max-width:min(260px,100%);max-height:72px;" src="{{ \App\Support\SiteImages::headerLogoUrl($generalSettings) }}" {{ image_sizes(\App\Support\SiteImages::headerLogoPath($generalSettings), '260px') }}
                     alt="{{ $siteLabel }}">
             </a>
         </div>
@@ -192,15 +198,16 @@
                     </ul>
                 </div>
             @endguest
-            <a class="fav sf-action sf-action--wishlist" href="{{ route('wishlist') }}" aria-label="Wishlist ({{ $wishlistCount }} {{ $wishlistCount === 1 ? 'item' : 'items' }})">
+            <a class="fav sf-action sf-action--wishlist" href="{{ route('wishlist') }}" aria-label="Wishlist {{ $wishlistCount }} {{ $wishlistCount === 1 ? 'item' : 'items' }}">
                 <x-frontend.icon name="heart" :size="24" />
-                <span class="sf-count" data-wishlist-count id="wishlist-count">{{ $wishlistCount }}</span>
                 <span class="sf-action__text">Wishlist</span>
+                <span class="sf-count" data-wishlist-count id="wishlist-count">{{ $wishlistCount }}</span>
             </a>
             <div id="cart-bag" class="sf-action-wrap">
-                <button type="button" class="cart-bag sf-action" aria-label="Open shopping cart">
+                <button type="button" class="cart-bag sf-action">
+                    <span class="visually-hidden">Open shopping cart,</span>
                     <x-frontend.icon name="bag" :size="24" />
-                    <span class="sf-count" data-cart-count id="mini-cart-count">{{ $cartItemCount }}</span>
+                    <span class="sf-count" data-cart-count id="mini-cart-count">{{ $cartItemCount }}</span> <span class="visually-hidden">products,</span>
                     <span class="sf-action__text" id="mini-cart-subtotal">₹{{ number_format($cartSubtotal, 2) }}</span>
                 </button>
             </div>

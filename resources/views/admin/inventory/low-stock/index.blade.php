@@ -4,10 +4,10 @@
     <x-admin.breadcrumb :items="[['label' => 'Inventory'], ['label' => 'Low Stock']]" />
     <x-admin.page-header title="Low Stock Products" subtitle="Products where stock quantity is below or equal to the low stock limit">
         <x-slot:actions>
-            <a href="{{ route('admin.inventory.low-stock.export', request()->query()) }}" class="btn btn-light-secondary">
+            @adminroute('admin.inventory.low-stock.export')<a href="{{ route('admin.inventory.low-stock.export', request()->query()) }}" class="btn btn-light-secondary">
                 <i class="ph ph-download-simple me-1"></i>
                 Export
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -57,7 +57,7 @@
                 <td>{{ $variant->id }}</td>
 
                 <td>
-                    <img src="{{ $variant->primaryImage ? \Illuminate\Support\Facades\Storage::url($variant->primaryImage->image) : asset('images/placeholders/product.svg') }}"
+                    <img src="{{ $variant->primaryImage ? storage_image_url($variant->primaryImage->image, asset('images/placeholders/product.svg')) : asset('images/placeholders/product.svg') }}"
                          width="50"
                          height="50"
                          class="rounded"
@@ -87,11 +87,11 @@
                 </td>
 
                 <td>
-                    <a href="{{ route('admin.catalog.variants.edit', $variant) }}"
+                    @adminroute('admin.catalog.variants.edit')<a href="{{ route('admin.catalog.variants.edit', $variant) }}"
                        class="btn btn-sm btn-warning"
                        title="Edit Variant" aria-label="Edit Variant">
                         <i class="ph ph-pencil-simple"></i>
-                    </a>
+                    </a>@endadminroute
                 </td>
             </tr>
         @empty

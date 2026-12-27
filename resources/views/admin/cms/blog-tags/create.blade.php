@@ -9,10 +9,10 @@
     ]" />
     <x-admin.page-header title="Add Blog Tag" subtitle="Create a new tag for blog articles">
         <x-slot:actions>
-            <a href="{{ route('admin.cms.blog-tags.index') }}" class="btn btn-light">
+            @adminroute('admin.cms.blog-tags.index')<a href="{{ route('admin.cms.blog-tags.index') }}" class="btn btn-light">
                 <i class="ph ph-arrow-left me-1"></i>
                 Back
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -21,9 +21,9 @@
 
     <x-admin.form-card title="Tag Information" action="{{ route('admin.cms.blog-tags.store') }}" method="POST">
         <x-slot:actions>
-            <a href="{{ route('admin.cms.blog-tags.index') }}" class="btn btn-light">
+            @adminroute('admin.cms.blog-tags.index')<a href="{{ route('admin.cms.blog-tags.index') }}" class="btn btn-light">
                 Cancel
-            </a>
+            </a>@endadminroute
 
             <button type="submit" class="btn btn-primary">
                 <i class="ph ph-floppy-disk me-1"></i>

@@ -136,7 +136,7 @@
       dialog = document.createElement('dialog');
       dialog.className = 'ap-confirm';
       dialog.setAttribute('aria-labelledby', 'ap-confirm-text');
-      dialog.innerHTML = '<p id="ap-confirm-text"></p><div><button type="button" class="btn btn-light-secondary">Cancel</button><button type="button" class="btn"></button></div>';
+      dialog.innerHTML = '<p id="ap-confirm-text"></p><div><button type="button" class="btn btn-light-secondary">Go back</button><button type="button" class="btn"></button></div>';
       document.body.appendChild(dialog);
       var buttons = dialog.querySelectorAll('button');
       buttons[0].addEventListener('click', function () { dialog.close(); });
@@ -178,4 +178,41 @@
     if (!e.persisted) return;
     document.querySelectorAll('button[aria-busy="true"]').forEach(function (b) { b.disabled = false; b.removeAttribute('aria-busy'); });
   });
+
+  // Colour scheme: change it at once and save it in the background. Without JavaScript the form does the same.
+  var themeForm = document.querySelector('[data-ap-theme-form]');
+  if (themeForm && window.fetch) {
+    themeForm.addEventListener('submit', function (event) {
+      var button = event.submitter;
+      if (!button) return;
+      event.preventDefault();
+      var page = document.documentElement;
+      page.setAttribute('data-ap-theme', button.value);
+      page.apTheme();
+      themeForm.querySelectorAll('button').forEach(function (other) { other.setAttribute('aria-pressed', other === button ? 'true' : 'false'); });
+      var data = new FormData(themeForm);
+      data.set('theme', button.value);
+      fetch(themeForm.action, { method: 'POST', body: data, headers: { Accept: 'application/json' }, credentials: 'same-origin' }).catch(function () { /* applies to this page only */ });
+    });
+  }
+
+  // Wide tables scroll sideways: then the keyboard must be able to reach them.
+  function reachTables() {
+    document.querySelectorAll('.table-responsive').forEach(function (box) {
+      if (box.scrollWidth > box.clientWidth + 1) {
+        box.tabIndex = 0;
+        box.setAttribute('role', 'region');
+        if (!box.hasAttribute('aria-label')) {
+          var card = box.closest('.card');
+          var title = card && card.querySelector('h1, h2, h3, h4, h5');
+          box.setAttribute('aria-label', (title ? title.textContent.trim() : 'Table') + ', scrolls sideways');
+        }
+      } else {
+        box.removeAttribute('tabindex');
+        box.removeAttribute('role');
+      }
+    });
+  }
+  reachTables();
+  window.addEventListener('resize', reachTables);
 })();

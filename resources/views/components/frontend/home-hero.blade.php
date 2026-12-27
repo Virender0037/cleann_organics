@@ -33,12 +33,12 @@
                     <div class="swiper-slide" style="--hero-ratio-m: {{ $slideRatioMobile }};">
                         <a href="{{ $banner->destinationUrl() }}"
                            class="home-hero__slide {{ ($banner->title || $banner->subtitle) ? 'home-hero__slide--split'.($banner->text_position === 'right' ? ' home-hero__slide--flip' : '') : '' }}"
-                           aria-label="{{ $banner->title ?: 'Shop now' }}"
+                           @if (! $banner->title && ! $banner->subtitle && ! $banner->button_text) aria-label="{{ $banner->alt_text ?: 'Shop now' }}" @endif
                            @if ($banner->opens_new_tab) target="_blank" rel="noopener noreferrer" @endif>
                             <span class="home-hero__media">
                                 <picture>
-                                    <source media="(max-width: 767px)" srcset="{{ $mobile }}">
-                                    <img src="{{ $desktop }}" alt="{{ $alt }}" style="max-width:100%;" @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif>
+                                    <source media="(max-width: 767px)" srcset="{{ \App\Support\ImageSizes::srcset($banner->mobile_image ?: $banner->image) ?: $mobile }}" sizes="100vw">
+                                    <img src="{{ $desktop }}" alt="{{ $alt }}" style="max-width:100%;"{{ image_sizes($banner->image, '(min-width: 1320px) 1320px, 100vw') }} @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif>
                                 </picture>
                             </span>
                             @if ($banner->title || $banner->subtitle || $banner->button_text)

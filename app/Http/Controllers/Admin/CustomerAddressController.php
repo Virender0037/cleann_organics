@@ -14,6 +14,7 @@ class CustomerAddressController extends Controller
 {
     public function index(User $customer): View
     {
+        abort_if($customer->role !== 'customer', 404);
         $addresses = $customer->addresses()->latest()->get();
         $billingAddress = $addresses->firstWhere('type', 'billing');
         $shippingAddress = $addresses->firstWhere('type', 'shipping');
@@ -23,11 +24,14 @@ class CustomerAddressController extends Controller
 
     public function create(User $customer): View
     {
+        abort_if($customer->role !== 'customer', 404);
+
         return view('admin.customers.addresses.create', compact('customer'));
     }
 
     public function store(StoreCustomerAddressRequest $request, User $customer): RedirectResponse
     {
+        abort_if($customer->role !== 'customer', 404);
         $data = $request->validated();
         $data['country'] = $data['country'] ?? 'India';
 
@@ -42,11 +46,14 @@ class CustomerAddressController extends Controller
 
     public function edit(User $customer, Address $address): View
     {
+        abort_if($customer->role !== 'customer', 404);
+
         return view('admin.customers.addresses.edit', compact('customer', 'address'));
     }
 
     public function update(UpdateCustomerAddressRequest $request, User $customer, Address $address): RedirectResponse
     {
+        abort_if($customer->role !== 'customer', 404);
         $data = $request->validated();
         $data['country'] = $data['country'] ?? 'India';
 
@@ -61,6 +68,7 @@ class CustomerAddressController extends Controller
 
     public function destroy(User $customer, Address $address): RedirectResponse
     {
+        abort_if($customer->role !== 'customer', 404);
         $address->delete();
 
         return back()->with('success', 'Address deleted.');

@@ -75,13 +75,13 @@
                     </td>
 
                     <td>
-                        <a href="{{ route('admin.cms.contact-messages.show', $message) }}"
+                        @adminroute('admin.cms.contact-messages.show')<a href="{{ route('admin.cms.contact-messages.show', $message) }}"
                            class="btn btn-sm btn-info"
                            title="View Message" aria-label="View Message">
                             <i class="ph ph-eye"></i>
-                        </a>
+                        </a>@endadminroute
 
-                        <form action="{{ route('admin.cms.contact-messages.destroy', $message) }}"
+                        @adminroute('admin.cms.contact-messages.destroy')<form action="{{ route('admin.cms.contact-messages.destroy', $message) }}"
                               method="POST"
                               class="d-inline"
                               data-confirm="Delete this message?">
@@ -90,7 +90,7 @@
                             <button type="submit" class="btn btn-sm btn-danger" title="Delete Message" aria-label="Delete Message">
                                 <i class="ph ph-trash"></i>
                             </button>
-                        </form>
+                        </form>@endadminroute
                     </td>
                 </tr>
             @empty

@@ -113,7 +113,40 @@ function openPanel(name, opener) {
   if (opener) {
     opener.setAttribute('aria-expanded', 'true');
   }
+  // The keyboard continues inside the panel; Escape or its close button leads back (closePanels). A panel that is
+  // still sliding in cannot take the focus yet, so wait until it is visible.
+  let tries = 0;
+  (function enter() {
+    const first = panelStops(panel.el)[0] || panel.el;
+    if (!panel.el.hasAttribute('tabindex')) {
+      panel.el.setAttribute('tabindex', '-1');
+    }
+    first.focus({ preventScroll: true });
+    if (!panel.el.contains(document.activeElement) && panel.el.classList.contains('active') && tries++ < 20) {
+      setTimeout(enter, 25);
+    }
+  })();
 }
+
+function panelStops(el) {
+  return Array.prototype.filter.call(el.querySelectorAll('a[href], button, input, select, textarea, summary'), function (item) {
+    return !item.disabled && item.type !== 'hidden' && item.offsetParent !== null;
+  });
+}
+
+// Tab stays inside an open panel: the page behind it is covered.
+document.addEventListener('keydown', function (event) {
+  const name = event.key === 'Tab' ? activePanel() : null;
+  if (!name) {
+    return;
+  }
+  const stops = panelStops(panels[name].el);
+  const at = stops.indexOf(document.activeElement);
+  if (stops.length && ((event.shiftKey && at <= 0) || (!event.shiftKey && at === stops.length - 1))) {
+    event.preventDefault();
+    stops[event.shiftKey ? stops.length - 1 : 0].focus();
+  }
+});
 
 function closePanels(restoreFocus) {
   let wasOpen = false;
@@ -331,6 +364,10 @@ if (range) {
     // each other whenever the two handles were close).
     step: 1,
     tooltips: false,
+  });
+  // The library gives its handles a slider role but no name.
+  range.querySelectorAll('.noUi-handle').forEach(function (handle, index) {
+    handle.setAttribute('aria-label', index === 0 ? 'Lowest price' : 'Highest price');
   });
 }
 

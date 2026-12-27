@@ -29,7 +29,7 @@
                 @if ($razorpay['enabled'] && $razorpay['mode'] !== 'live')
                     <p>Customers cannot pay real money online yet. Test payments never count as sales.</p>
                 @endif
-                <a class="btn btn-light-secondary" href="{{ route('admin.settings.payment-gateway.razorpay') }}">Open Razorpay settings</a>
+                @adminroute('admin.settings.payment-gateway.razorpay')<a class="btn btn-light-secondary" href="{{ route('admin.settings.payment-gateway.razorpay') }}">Open Razorpay settings</a>@endadminroute
             </section>
 
             <section class="card">
@@ -47,16 +47,17 @@
                 </header>
                 @if ($nimbus['configured'])
                     <p>{{ $nimbus['check'] ? $nimbus['check']['message'].' Checked '.$when($nimbus['check']['at']).'.' : 'All settings are filled in, but no connection check has run yet.' }}</p>
-                    <form method="POST" action="{{ route('admin.settings.integrations.nimbuspost.check') }}">
+                    @adminroute('admin.settings.integrations.nimbuspost.check')<form method="POST" action="{{ route('admin.settings.integrations.nimbuspost.check') }}">
                         @csrf
                         <button type="submit" class="btn btn-light-secondary">Check connection</button>
-                    </form>
+                    </form>@endadminroute
                     <p class="ap-note">The check only reads your list of warehouses. It books nothing and costs nothing.</p>
                 @else
-                    <p>Shipments can't be booked from orders, and customers see no PIN code check, until these are set in the server's <code>.env</code> file:</p>
+                    <p>Shipments can't be booked from orders, and customers see no PIN code check, until these are set in Settings → NimbusPost (or the server's <code>.env</code> file):</p>
                     <p>@foreach ($nimbus['missing'] as $name)<code>{{ $name }}</code>{{ $loop->last ? '' : ', ' }}@endforeach</p>
                     <button type="button" class="btn btn-light-secondary" disabled>Check connection (set it up first)</button>
                 @endif
+                @adminroute('admin.settings.nimbuspost.index')<a class="btn btn-light-secondary" href="{{ route('admin.settings.nimbuspost.index') }}">Open NimbusPost settings</a>@endadminroute
             </section>
 
             <section class="card">
@@ -71,7 +72,7 @@
                     @endif
                 </header>
                 <p>{{ $google['credentials'] ? 'Credentials are saved.' : 'No Google credentials are saved.' }} {{ $google['enabled'] && ! $google['everyone'] ? $google['testers'].' test '.($google['testers'] === 1 ? 'account' : 'accounts').' can use it.' : '' }}</p>
-                <a class="btn btn-light-secondary" href="{{ route('admin.settings.authentication.google') }}">Open Google settings</a>
+                @adminroute('admin.settings.authentication.google')<a class="btn btn-light-secondary" href="{{ route('admin.settings.authentication.google') }}">Open Google settings</a>@endadminroute
             </section>
 
             <section class="card">
@@ -84,7 +85,7 @@
                     @endif
                 </header>
                 <p>{{ $mail['problem'] ?? 'A mail server is set. Only a received message proves that delivery works.' }}</p>
-                <p class="ap-note">Email is configured in the server's <code>.env</code> file (<code>MAIL_*</code>). To send yourself a test, run <code>php artisan mail:check --to=you@example.com</code> on the server.</p>
+                @adminroute('admin.settings.email.index')<a class="btn btn-light-secondary" href="{{ route('admin.settings.email.index') }}">Open email settings</a>@endadminroute
             </section>
         </div>
     </main>

@@ -1,68 +1,27 @@
 <x-admin-layout title="Permissions">
 <main id="ap-main" class="pc-container-edit">
+    <x-admin.breadcrumb :items="[['label' => 'Administration'], ['label' => 'Permissions']]" />
+    <x-admin.page-header title="Permissions" subtitle="Every permission and the roles that have it. Change it on the role." />
 
-<x-admin.not-implemented what="Permissions" />
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="admin-page-title mb-1">Permissions</h1>
-        <p class="text-muted mb-0">View module-wise permission structure</p>
-    </div>
-
-    <button class="btn btn-light-secondary" disabled aria-disabled="true" title="Not implemented yet">
-        <i class="ph ph-download-simple me-1"></i>
-        Export
-    </button>
-</div>
-
-<div class="card">
-    <div class="card-header">
-        <h5>Permission Matrix</h5>
-    </div>
-
-    <div class="card-body table-responsive">
-        <table class="table table-bordered align-middle">
-            <thead>
+    <x-admin.table-card title="Role and permission matrix">
+        <x-slot:head>
+            <th scope="col">Permission</th>
+            <th scope="col">Super Admin</th>
+            @foreach ($roles as $role)<th scope="col">{{ $role->name }}</th>@endforeach
+        </x-slot:head>
+        @php($held = $roles->mapWithKeys(fn ($role) => [$role->id => array_flip($role->permissions->pluck('name')->all())]))
+        @foreach (\App\Support\AdminAccess::MODULES as $module => [$label, $actions])
+            <tr><th colspan="{{ $roles->count() + 2 }}" scope="colgroup">{{ $label }}</th></tr>
+            @foreach ($actions as $action)
                 <tr>
-                    <th>Module</th>
-                    <th class="text-center">View</th>
-                    <th class="text-center">Create</th>
-                    <th class="text-center">Edit</th>
-                    <th class="text-center">Delete</th>
-                    <th class="text-center">Export</th>
+                    <th scope="row" class="fw-normal ps-4">{{ ucfirst($action) }}</th>
+                    <td><i class="ph ph-check" aria-hidden="true"></i><span class="visually-hidden">Yes</span></td>
+                    @foreach ($roles as $role)
+                        <td>@if (isset($held[$role->id][$module.'.'.$action]))<i class="ph ph-check" aria-hidden="true"></i><span class="visually-hidden">Yes</span>@else<span aria-hidden="true">–</span><span class="visually-hidden">No</span>@endif</td>
+                    @endforeach
                 </tr>
-            </thead>
-
-            <tbody>
-                @foreach (['Dashboard', 'Catalog', 'Inventory', 'Sales', 'Customers', 'Shipping', 'CMS', 'Reports', 'Administration', 'Settings'] as $module)
-                    <tr>
-                        <td><strong>{{ $module }}</strong></td>
-
-                        <td class="text-center">
-                            <span class="badge bg-success">Allowed</span>
-                        </td>
-
-                        <td class="text-center">
-                            <span class="badge bg-success">Allowed</span>
-                        </td>
-
-                        <td class="text-center">
-                            <span class="badge bg-success">Allowed</span>
-                        </td>
-
-                        <td class="text-center">
-                            <span class="badge bg-danger">Restricted</span>
-                        </td>
-
-                        <td class="text-center">
-                            <span class="badge bg-success">Allowed</span>
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
-</div>
-
+            @endforeach
+        @endforeach
+    </x-admin.table-card>
 </main>
 </x-admin-layout>

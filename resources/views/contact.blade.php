@@ -2,6 +2,7 @@
     :meta-title="$page->meta_title ?: $page->title.' | Cleann Organics'"
     :meta-description="$page->meta_description"
     :canonical-url="$page->canonical_url">
+    <x-frontend.breadcrumb-data :items="[['Contact', route('contact')]]" />
 <!-- breedcrumb section start  -->
     <section class="section breedcrumb">
       <div class="breedcrumb__img-wrapper">

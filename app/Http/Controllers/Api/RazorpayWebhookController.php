@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Services\Orders\RefundService;
 use App\Services\Payment\RazorpayPaymentService;
 use App\Services\Payment\RazorpayService;
 use Illuminate\Http\JsonResponse;
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\Log;
  * RAZORPAY DASHBOARD SETUP: the webhook (Settings → Webhooks, URL
  * /api/webhooks/razorpay, secret = the mode's Webhook Secret saved in Admin → Settings → Payment Gateway →
  * Razorpay, or RAZORPAY_WEBHOOK_SECRET while nothing is saved there) must be
- * subscribed to `payment.captured`, `payment.failed` and `order.paid`.
+ * subscribed to `payment.captured`, `payment.failed`, `order.paid`, `refund.processed` and `refund.failed`.
  * Other events are acknowledged and ignored.
  *
  * Only non-PII gateway fields are stored (RazorpayPaymentService::gatewayMeta):
@@ -39,6 +40,7 @@ class RazorpayWebhookController extends Controller
     public function __construct(
         private readonly RazorpayService $razorpay,
         private readonly RazorpayPaymentService $paymentService,
+        private readonly RefundService $refunds,
     ) {}
 
     public function handle(Request $request): JsonResponse
@@ -57,6 +59,12 @@ class RazorpayWebhookController extends Controller
 
         $data = json_decode($rawPayload, true) ?? [];
         $event = $data['event'] ?? null;
+        $refundEntity = $data['payload']['refund']['entity'] ?? null;
+
+        if (is_string($event) && str_starts_with($event, 'refund.')) {
+            return response()->json(['message' => is_array($refundEntity) ? $this->refunds->fromWebhook($event, $refundEntity, $webhookMode) : 'ignored']);
+        }
+
         $paymentEntity = $data['payload']['payment']['entity'] ?? null;
         $orderEntity = $data['payload']['order']['entity'] ?? null;
 
@@ -67,7 +75,7 @@ class RazorpayWebhookController extends Controller
         }
 
         if (! is_array($paymentEntity) || empty($paymentEntity['order_id']) || empty($paymentEntity['id'])) {
-            // Not a payment event we care about (e.g. refund events) —
+            // Not a payment event we care about —
             // acknowledge so Razorpay doesn't keep retrying it.
             return response()->json(['message' => 'ignored']);
         }

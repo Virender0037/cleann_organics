@@ -87,11 +87,11 @@
                 </li>
             </ul>
 
-            <form method="POST" action="{{ route('admin.settings.authentication.google.verify') }}">
+            @adminroute('admin.settings.authentication.google.verify')<form method="POST" action="{{ route('admin.settings.authentication.google.verify') }}">
                 @csrf
                 <button type="submit" class="btn btn-outline-primary" @disabled(! $hasCredentials || ! $settings)><i class="ph ph-plugs-connected me-1" aria-hidden="true"></i> Verify configuration</button>
                 <small class="d-block text-muted mt-1">Opens Google so you can sign in once with any Google account. No customer account is created and nobody is signed in to the shop. If Google itself shows an error (for example "redirect_uri_mismatch" or "invalid_client"), you will not return here: fix it in Google Cloud and try again.</small>
-            </form>
+            </form>@endadminroute
 
             <p class="text-muted mt-3 mb-0" style="text-transform:none;letter-spacing:normal;"><small>Settings source:
                 @if ($source === 'database')
@@ -115,7 +115,7 @@
                             @if ($googleOnlyCustomers > 0) <strong>{{ $googleOnlyCustomers }}</strong> {{ Str::plural('customer', $googleOnlyCustomers) }} registered with Google and {{ $googleOnlyCustomers === 1 ? 'has' : 'have' }} no password: they would need the "Forget Password" email to sign in. To stop only new Google accounts, use "Disable new registration" instead. @endif
                             @if ($googleOnlyCustomers > 0 && $mailProblem) <strong class="d-block text-danger mt-1">That email does not work on this server now: {{ $mailProblem }} They would be locked out.</strong> @endif
                         </p>
-                        <form method="POST" action="{{ route('admin.settings.authentication.google.disable') }}" data-confirm="Switch Google Sign-In OFF?">
+                        @adminroute('admin.settings.authentication.google.disable')<form method="POST" action="{{ route('admin.settings.authentication.google.disable') }}" data-confirm="Switch Google Sign-In OFF?">
                             @csrf
                             <input type="hidden" name="revision" value="{{ $revision }}">
                             @if ($googleOnlyCustomers > 0)
@@ -125,17 +125,17 @@
                                 </div>
                             @endif
                             <button type="submit" class="btn btn-outline-danger"><i class="ph ph-power me-1" aria-hidden="true"></i> Disable Google Sign-In</button>
-                        </form>
+                        </form>@endadminroute
                     @else
                         <p class="text-muted" style="text-transform:none;letter-spacing:normal;">The button is hidden and Google sign-ins are refused.</p>
-                        <form method="POST" action="{{ route('admin.settings.authentication.google.enable') }}">
+                        @adminroute('admin.settings.authentication.google.enable')<form method="POST" action="{{ route('admin.settings.authentication.google.enable') }}">
                             @csrf
                             <input type="hidden" name="revision" value="{{ $revision }}">
                             <label class="form-label" for="enable_current_password">Your admin password</label>
                             <input type="password" class="form-control mb-2" id="enable_current_password" name="current_password" autocomplete="current-password" required>
                             <button type="submit" class="btn btn-success" @disabled(! $hasCredentials)><i class="ph ph-power me-1" aria-hidden="true"></i> Enable Google Sign-In</button>
                             @unless ($hasCredentials) <small class="d-block text-muted mt-1">Save the Client ID and Client Secret first.</small> @endunless
-                        </form>
+                        </form>@endadminroute
                     @endif
                 </div>
 
@@ -143,7 +143,7 @@
                     <h6>Who can use it</h6>
                     @if ($openToEveryone)
                         <p class="text-muted" style="text-transform:none;letter-spacing:normal;">All customers see the button.</p>
-                        <form method="POST" action="{{ route('admin.settings.authentication.google.access') }}">
+                        @adminroute('admin.settings.authentication.google.access')<form method="POST" action="{{ route('admin.settings.authentication.google.access') }}">
                             @csrf
                             <input type="hidden" name="revision" value="{{ $revision }}">
                             <input type="hidden" name="mode" value="testers">
@@ -154,10 +154,10 @@
                                 </div>
                             @endif
                             <button type="submit" class="btn btn-outline-warning"><i class="ph ph-flask me-1" aria-hidden="true"></i> Limit to testers</button>
-                        </form>
+                        </form>@endadminroute
                     @else
                         <p class="text-muted" style="text-transform:none;letter-spacing:normal;">Testers only: the button shows only in browsers that opened the test link below, and only the listed Google addresses can finish.</p>
-                        <form method="POST" action="{{ route('admin.settings.authentication.google.access') }}">
+                        @adminroute('admin.settings.authentication.google.access')<form method="POST" action="{{ route('admin.settings.authentication.google.access') }}">
                             @csrf
                             <input type="hidden" name="revision" value="{{ $revision }}">
                             <input type="hidden" name="mode" value="everyone">
@@ -165,26 +165,26 @@
                             <input type="password" class="form-control mb-2" id="access_current_password" name="current_password" autocomplete="current-password" required>
                             <button type="submit" class="btn btn-danger" @disabled($verification !== 'verified')><i class="ph ph-users me-1" aria-hidden="true"></i> Open to all customers</button>
                             @if ($verification !== 'verified') <small class="d-block text-muted mt-1">Verify the configuration first.</small> @endif
-                        </form>
+                        </form>@endadminroute
                     @endif
                 </div>
 
                 <div class="col-lg-4">
                     <h6>New registration</h6>
                     <p class="text-muted" style="text-transform:none;letter-spacing:normal;">{{ $allowRegistration ? 'People without an account can create one with Google.' : 'Only customers who are already registered can use Google.' }}</p>
-                    <form method="POST" action="{{ route('admin.settings.authentication.google.registration') }}">
+                    @adminroute('admin.settings.authentication.google.registration')<form method="POST" action="{{ route('admin.settings.authentication.google.registration') }}">
                         @csrf
                         <input type="hidden" name="revision" value="{{ $revision }}">
                         <input type="hidden" name="allow" value="{{ $allowRegistration ? 0 : 1 }}">
                         <button type="submit" class="btn {{ $allowRegistration ? 'btn-outline-danger' : 'btn-success' }}">{{ $allowRegistration ? 'Disable' : 'Enable' }} new registration</button>
-                    </form>
+                    </form>@endadminroute
                 </div>
             </div>
         </div>
     </div>
 
     {{-- Credentials --}}
-    <form method="POST" action="{{ route('admin.settings.authentication.google.update') }}" autocomplete="off" data-google-credentials>
+    @adminroute('admin.settings.authentication.google.update')<form method="POST" action="{{ route('admin.settings.authentication.google.update') }}" autocomplete="off" data-google-credentials>
         @csrf
         @method('PUT')
         <input type="hidden" name="revision" value="{{ $revision }}">
@@ -236,7 +236,7 @@
                 </div>
             </div>
         </div>
-    </form>
+    </form>@endadminroute
 
     {{-- Audit log --}}
     <div class="card mb-4" data-google-audit>

@@ -1,7 +1,7 @@
 @php
     $choices = [
         'order_status' => ['Order status', collect(\App\Models\Order::STATUSES)->mapWithKeys(fn ($status) => [$status => ucfirst($status)])->all()],
-        'payment_status' => ['Payment status', ['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed', 'refunded' => 'Refunded']],
+        'payment_status' => ['Payment status', ['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed', 'partially_refunded' => 'Partly refunded', 'refunded' => 'Refunded']],
         'payment_method' => ['Payment method', ['cod' => 'Cash on Delivery', 'razorpay' => 'Razorpay', 'bank_transfer' => 'Bank Transfer', 'manual_upi' => 'Manual UPI (old)', 'upi' => 'UPI (old)']],
         'shipping_status' => ['Shipping status', ['none' => 'Not booked'] + collect(['creation_unconfirmed', 'failed', 'booked', 'pending_pickup', 'in_transit', 'out_for_delivery', 'exception', 'delivered', 'rto', 'cancelled'])->mapWithKeys(fn ($status) => [$status => \App\Models\Shipment::statusLabel($status)])->all()],
     ];
@@ -11,9 +11,9 @@
         <x-admin.breadcrumb :items="[['label' => 'Sales'], ['label' => 'Orders']]" />
         <x-admin.page-header title="Orders" subtitle="Find an order, check its payment and send it on its way">
             <x-slot:actions>
-                <a href="{{ route('admin.sales.orders.export', request()->query()) }}" class="btn btn-light-secondary">
+                @adminroute('admin.sales.orders.export')<a href="{{ route('admin.sales.orders.export', request()->query()) }}" class="btn btn-light-secondary">
                     <i class="ph ph-download-simple me-1" aria-hidden="true"></i> Export CSV
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -62,7 +62,7 @@
             @forelse ($orders as $order)
                 <tr>
                     <td>
-                        <a href="{{ route('admin.sales.orders.show', $order) }}"><strong>#{{ $order->order_number }}</strong></a><br>
+                        @adminroute('admin.sales.orders.show')<a href="{{ route('admin.sales.orders.show', $order) }}">@endadminroute<strong>#{{ $order->order_number }}</strong>@adminroute('admin.sales.orders.show')</a>@endadminroute<br>
                         <small class="text-muted text-nowrap">{{ $order->created_at->inStoreTime()->format('d M Y, g:i A') }}</small>
                     </td>
                     <td>
@@ -87,8 +87,8 @@
                         @endif
                     </td>
                     <td class="text-nowrap text-end">
-                        <a href="{{ route('admin.sales.orders.show', $order) }}" class="btn btn-sm btn-info" title="View order" aria-label="View order {{ $order->order_number }}"><i class="ph ph-eye" aria-hidden="true"></i></a>
-                        <a href="{{ route('admin.sales.orders.print', [$order, 'auto' => 1]) }}" target="_blank" rel="noopener" class="btn btn-sm btn-success" title="Print Order" aria-label="Print order {{ $order->order_number }}"><i class="ph ph-printer" aria-hidden="true"></i></a>
+                        @adminroute('admin.sales.orders.show')<a href="{{ route('admin.sales.orders.show', $order) }}" class="btn btn-sm btn-info" title="View order" aria-label="View order {{ $order->order_number }}"><i class="ph ph-eye" aria-hidden="true"></i></a>@endadminroute
+                        @adminroute('admin.sales.orders.print')<a href="{{ route('admin.sales.orders.print', [$order, 'auto' => 1]) }}" target="_blank" rel="noopener" class="btn btn-sm btn-success" title="Print Order" aria-label="Print order {{ $order->order_number }}"><i class="ph ph-printer" aria-hidden="true"></i></a>@endadminroute
                     </td>
                 </tr>
             @empty

@@ -4,21 +4,21 @@
     <x-admin.breadcrumb :items="[['label' => 'Catalog'], ['label' => 'Products']]" />
     <x-admin.page-header title="Products" subtitle="Manage product catalog">
         <x-slot:actions>
-            <a href="{{ route('admin.catalog.products.import') }}" class="btn btn-light-primary me-2">
+            @adminroute('admin.catalog.products.import')<a href="{{ route('admin.catalog.products.import') }}" class="btn btn-light-primary me-2">
                 <i class="ph ph-upload-simple me-1"></i>
                 Import
-            </a>
+            </a>@endadminroute
 
-            <a href="{{ route('admin.catalog.products.export', request()->query()) }}" class="btn btn-light-secondary me-2">
+            @adminroute('admin.catalog.products.export')<a href="{{ route('admin.catalog.products.export', request()->query()) }}" class="btn btn-light-secondary me-2">
                 <i class="ph ph-download-simple me-1"></i>
                 Export
-            </a>
+            </a>@endadminroute
 
-            <a href="{{ route('admin.catalog.products.create') }}"
+            @adminroute('admin.catalog.products.create')<a href="{{ route('admin.catalog.products.create') }}"
             class="btn btn-primary">
                 <i class="ph ph-plus"></i>
                 Add Product
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -55,7 +55,7 @@
                 </div>
             </x-admin.filter-toolbar>
 
-            <form id="bulk-products" class="ap-bulk" action="{{ route('admin.catalog.products.bulk') }}" method="POST" data-ap-bulk data-confirm="Change all selected products?" data-confirm-button="Change products">
+            @adminroute('admin.catalog.products.bulk')<form id="bulk-products" class="ap-bulk" action="{{ route('admin.catalog.products.bulk') }}" method="POST" data-ap-bulk data-confirm="Change all selected products?" data-confirm-button="Change products">
                 @csrf
                 @method('PATCH')
                 <p class="ap-count mb-0"><span data-ap-bulk-count>{{ number_format($products->total()) }} {{ $products->total() === 1 ? 'product' : 'products' }}</span></p>
@@ -70,7 +70,7 @@
                     </select>
                     <button type="submit" class="btn btn-light-secondary">Apply</button>
                 </div>
-            </form>
+            </form>@endadminroute
         </x-slot:toolbar>
 
         <x-slot:head>
@@ -87,12 +87,12 @@
             <tr>
                 <td><input type="checkbox" class="form-check-input" name="products[]" value="{{ $product->id }}" form="bulk-products" data-ap-bulk-item aria-label="Select {{ $product->name }}"></td>
                 <td>
-                    <a class="ap-thumb" href="{{ route('admin.catalog.products.edit', $product) }}">
+                    @adminroute('admin.catalog.products.edit')<a class="ap-thumb" href="{{ route('admin.catalog.products.edit', $product) }}">@endadminroute
                         <img src="{{ storage_image_url($product->thumbnailImage()?->image, asset('images/placeholders/product.svg')) }}" width="48" height="48" alt="" loading="lazy">
                         <span><strong>{{ $product->name }}</strong>
                             <small>{{ $product->variants_count }} {{ $product->variants_count === 1 ? 'variant' : 'variants' }}{{ $product->is_featured ? ' · Featured' : '' }}</small>
                         </span>
-                    </a>
+                    @adminroute('admin.catalog.products.edit')</a>@endadminroute
                     @php
                         $marketplaceLabels = $product->visibleMarketplacePrices->pluck('marketplace')->unique()->map(fn ($key) => \App\Support\Marketplaces::label($key))->values();
                     @endphp
@@ -122,12 +122,12 @@
                     @if ($product->status === 'active')
                         <a href="{{ route('products.show', $product->slug) }}" target="_blank" rel="noopener" class="btn btn-sm btn-info" title="View in store" aria-label="View {{ $product->name }} in the store"><i class="ph ph-arrow-square-out" aria-hidden="true"></i></a>
                     @endif
-                    <a href="{{ route('admin.catalog.products.edit', $product) }}" class="btn btn-sm btn-warning" title="Edit Product" aria-label="Edit {{ $product->name }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i></a>
-                    <form action="{{ route('admin.catalog.products.destroy', $product) }}" method="POST" class="d-inline" data-confirm="Delete {{ $product->name }}? It will disappear from the shop.">
+                    @adminroute('admin.catalog.products.edit')<a href="{{ route('admin.catalog.products.edit', $product) }}" class="btn btn-sm btn-warning" title="Edit Product" aria-label="Edit {{ $product->name }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i></a>@endadminroute
+                    @adminroute('admin.catalog.products.destroy')<form action="{{ route('admin.catalog.products.destroy', $product) }}" method="POST" class="d-inline" data-confirm="Delete {{ $product->name }}? It will disappear from the shop.">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger" title="Delete Product" aria-label="Delete {{ $product->name }}"><i class="ph ph-trash" aria-hidden="true"></i></button>
-                    </form>
+                    </form>@endadminroute
                 </td>
             </tr>
         @empty

@@ -17,7 +17,7 @@ class OrdersReportController extends Controller
 
     private const ORDER_STATUSES = ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
 
-    private const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded'];
+    private const PAYMENT_STATUSES = Order::PAYMENT_STATUSES;
 
     private const PAYMENT_METHODS = ['cod', 'razorpay', 'manual_upi', 'bank_transfer', 'upi'];
 
@@ -54,8 +54,8 @@ class OrdersReportController extends Controller
 
         $orders = $this->baseQuery($request)
             ->with('user')
-            ->latest()
-            ->lazy(200);
+            ->reorder()
+            ->lazyByIdDesc(500);
 
         $rows = $orders->map(fn (Order $order) => [
             $order->order_number,

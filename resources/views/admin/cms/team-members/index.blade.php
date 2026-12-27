@@ -4,10 +4,10 @@
         <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Team Members']]" />
         <x-admin.page-header title="Team Members" subtitle="Manage team profiles displayed on the website">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.team-members.create') }}" class="btn btn-primary">
+                @adminroute('admin.cms.team-members.create')<a href="{{ route('admin.cms.team-members.create') }}" class="btn btn-primary">
                     <i class="ph ph-plus me-1"></i>
                     Add Team Member
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -52,7 +52,7 @@
                     <td>{{ $teamMember->id }}</td>
 
                     <td>
-                        <img src="{{ $teamMember->image ? \Illuminate\Support\Facades\Storage::url($teamMember->image) : asset('images/placeholders/product.svg') }}"
+                        <img src="{{ $teamMember->image ? storage_image_url($teamMember->image, asset('images/placeholders/product.svg')) : asset('images/placeholders/product.svg') }}"
                              class="rounded-circle border"
                              width="60"
                              height="60"
@@ -74,19 +74,19 @@
                     </td>
 
                     <td>
-                        <a href="{{ route('admin.cms.team-members.edit', $teamMember) }}"
+                        @adminroute('admin.cms.team-members.edit')<a href="{{ route('admin.cms.team-members.edit', $teamMember) }}"
                            class="btn btn-sm btn-warning"
                            title="Edit Team Member" aria-label="Edit Team Member">
                             <i class="ph ph-pencil-simple"></i>
-                        </a>
+                        </a>@endadminroute
 
-                        <form action="{{ route('admin.cms.team-members.destroy', $teamMember) }}" method="POST" class="d-inline" data-confirm="Delete this team member?">
+                        @adminroute('admin.cms.team-members.destroy')<form action="{{ route('admin.cms.team-members.destroy', $teamMember) }}" method="POST" class="d-inline" data-confirm="Delete this team member?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-danger" title="Delete Team Member" aria-label="Delete Team Member">
                                 <i class="ph ph-trash"></i>
                             </button>
-                        </form>
+                        </form>@endadminroute
                     </td>
                 </tr>
             @empty

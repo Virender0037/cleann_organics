@@ -15,9 +15,9 @@
                 default => 'Trust / benefit cards shown in the strip under the hero slideshow (active items, lowest sort order first)',
             }">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.banners.create', ['section' => $section]) }}" class="btn btn-primary">
+                @adminroute('admin.cms.banners.create')<a href="{{ route('admin.cms.banners.create', ['section' => $section]) }}" class="btn btn-primary">
                     <i class="ph ph-plus me-1"></i> {{ match ($section) { \App\Models\HomeBanner::SECTION_HERO => 'Add Slide', \App\Models\HomeBanner::SECTION_SHOP_PROMO => 'Add Banner', default => 'Add Benefit' } }}
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -41,7 +41,7 @@
                     <td>{{ $banner->id }}</td>
                     <td>
                         @if ($banner->image && \Illuminate\Support\Facades\Storage::disk('public')->exists($banner->image))
-                            <img src="{{ \Illuminate\Support\Facades\Storage::url($banner->image) }}" alt="{{ $banner->alt_text }}" class="rounded border" style="height:48px;max-width:120px;object-fit:cover">
+                            <img src="{{ storage_image_url($banner->image, asset('images/placeholders/product.svg')) }}" alt="{{ $banner->alt_text }}" class="rounded border" style="height:48px;max-width:120px;object-fit:cover">
                         @elseif ($banner->icon)
                             <span class="text-success"><x-frontend.benefit-icon :name="$banner->icon" :size="32" /></span>
                         @else
@@ -68,19 +68,19 @@
                     <td><x-admin.status-badge :status="$banner->status" /></td>
                     <td class="text-nowrap">{{ $banner->updated_at?->inStoreTime()->format('d M Y') }}</td>
                     <td class="text-nowrap">
-                        <form action="{{ route('admin.cms.banners.toggle', $banner) }}" method="POST" class="d-inline">
+                        @adminroute('admin.cms.banners.toggle')<form action="{{ route('admin.cms.banners.toggle', $banner) }}" method="POST" class="d-inline">
                             @csrf
                             @method('PATCH')
                             <button type="submit" class="btn btn-sm btn-{{ $banner->status === 'active' ? 'secondary' : 'success' }}" title="{{ $banner->status === 'active' ? 'Deactivate' : 'Activate' }}" aria-label="{{ $banner->status === 'active' ? 'Deactivate' : 'Activate' }}">
                                 <i class="ph ph-{{ $banner->status === 'active' ? 'eye-slash' : 'eye' }}"></i>
                             </button>
-                        </form>
-                        <a href="{{ route('admin.cms.banners.edit', $banner) }}" class="btn btn-sm btn-warning" title="Edit" aria-label="Edit"><i class="ph ph-pencil-simple"></i></a>
-                        <form action="{{ route('admin.cms.banners.destroy', $banner) }}" method="POST" class="d-inline" data-confirm="Delete this item?">
+                        </form>@endadminroute
+                        @adminroute('admin.cms.banners.edit')<a href="{{ route('admin.cms.banners.edit', $banner) }}" class="btn btn-sm btn-warning" title="Edit" aria-label="Edit"><i class="ph ph-pencil-simple"></i></a>@endadminroute
+                        @adminroute('admin.cms.banners.destroy')<form action="{{ route('admin.cms.banners.destroy', $banner) }}" method="POST" class="d-inline" data-confirm="Delete this item?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-danger" title="Delete" aria-label="Delete"><i class="ph ph-trash"></i></button>
-                        </form>
+                        </form>@endadminroute
                     </td>
                 </tr>
             @empty

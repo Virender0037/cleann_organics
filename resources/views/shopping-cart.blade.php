@@ -1,4 +1,4 @@
-<x-layouts.app meta-title="Shopping Cart">
+<x-layouts.app meta-title="Shopping Cart" :noindex="true">
     <x-frontend.breadcrumb :items="[['Shopping cart', route('shopping-cart')]]" />
 
     {{-- .shoping-cart is how cart.js recognises this page. --}}

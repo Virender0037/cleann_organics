@@ -28,7 +28,7 @@
         <details class="ap-menu" data-ap-menu>
             <summary class="ap-user" aria-label="Your account" title="Your account">
                 @if ($admin?->avatar && \Illuminate\Support\Facades\Storage::disk('public')->exists($admin->avatar))
-                    <img src="{{ \Illuminate\Support\Facades\Storage::url($admin->avatar) }}" alt="" width="34" height="34">
+                    <img src="{{ storage_image_url($admin->avatar, asset('images/placeholders/product.svg')) }}" alt="" width="34" height="34">
                 @else
                     <span aria-hidden="true">{{ mb_strtoupper(mb_substr((string) $admin?->name, 0, 1)) ?: 'A' }}</span>
                 @endif
@@ -36,6 +36,15 @@
             <div class="ap-menu__panel">
                 <p class="ap-menu__title">{{ $admin?->name }}<small>{{ $admin?->email }}</small></p>
                 <a href="{{ route('admin.profile.edit') }}"><i class="ph ph-user-circle" aria-hidden="true"></i> My profile</a>
+                <form method="POST" action="{{ route('admin.profile.theme') }}" data-ap-theme-form>
+                    @csrf @method('PUT')
+                    <fieldset class="ap-theme">
+                        <legend>Colours</legend>
+                        @foreach (['light' => 'Light', 'dark' => 'Dark', 'system' => 'System'] as $value => $label)
+                            <button type="submit" name="theme" value="{{ $value }}" aria-pressed="{{ ($admin?->admin_theme ?: 'light') === $value ? 'true' : 'false' }}">{{ $label }}</button>
+                        @endforeach
+                    </fieldset>
+                </form>
                 <form method="POST" action="{{ route('admin.logout') }}">
                     @csrf
                     <button type="submit"><i class="ph ph-sign-out" aria-hidden="true"></i> Sign out</button>

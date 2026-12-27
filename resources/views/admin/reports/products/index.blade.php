@@ -4,9 +4,9 @@
     <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Products Report']]" />
     <x-admin.page-header title="Products Report" subtitle="Units sold, orders and revenue per product from paid orders">
         <x-slot:actions>
-            <a href="{{ route('admin.reports.products.export', request()->query()) }}" class="btn btn-light-secondary">
+            @adminroute('admin.reports.products.export')<a href="{{ route('admin.reports.products.export', request()->query()) }}" class="btn btn-light-secondary">
                 <i class="ph ph-download-simple me-1"></i>Export
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -86,6 +86,9 @@
             <th>Status</th>
             <th class="text-end">Units Sold</th>
             <th class="text-end">Orders</th>
+            <th class="text-end">Sales</th>
+            <th class="text-end">Returned</th>
+            <th class="text-end">Refunded</th>
             <th class="text-end">Revenue</th>
         </x-slot:head>
 
@@ -107,11 +110,14 @@
                 </td>
                 <td class="text-end">{{ number_format($row['units_sold']) }}</td>
                 <td class="text-end">{{ number_format($row['order_count']) }}</td>
+                <td class="text-end">₹{{ number_format($row['gross'], 2) }}</td>
+                <td class="text-end">{{ number_format($row['units_returned']) }}</td>
+                <td class="text-end">₹{{ number_format($row['refunded'], 2) }}</td>
                 <td class="text-end">₹{{ number_format($row['revenue'], 2) }}</td>
             </tr>
         @empty
             <tr>
-                <td colspan="6">
+                <td colspan="9">
                     <x-admin.empty-state>No product sales found for this period.</x-admin.empty-state>
                 </td>
             </tr>
@@ -121,6 +127,7 @@
             {{ $rows->links() }}
         </x-slot:pagination>
     </x-admin.table-card>
+    <p class="ap-note">Totals for these filters: sales ₹{{ number_format($stats['gross'], 2) }}, refunded ₹{{ number_format($stats['refunded'], 2) }}, revenue ₹{{ number_format($stats['revenue'], 2) }}. Sales are the item price × quantity of paid orders, before coupons and shipping. A partial refund that names no item is spread over the items of its order. Orders refunded in full are left out.</p>
 
 </main>
 </x-admin-layout>

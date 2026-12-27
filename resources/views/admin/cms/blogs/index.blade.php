@@ -5,10 +5,10 @@
     <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Blogs']]" />
     <x-admin.page-header title="Blogs" subtitle="Manage blog posts and articles">
         <x-slot:actions>
-            <a href="{{ route('admin.cms.blogs.create') }}" class="btn btn-primary">
+            @adminroute('admin.cms.blogs.create')<a href="{{ route('admin.cms.blogs.create') }}" class="btn btn-primary">
                 <i class="ph ph-plus me-1"></i>
                 Add Blog
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 
@@ -63,7 +63,7 @@
             <tr>
                 <td>{{ $blog->id }}</td>
                 <td>
-                    <img src="{{ $blog->featured_image ? \Illuminate\Support\Facades\Storage::url($blog->featured_image) : asset('images/placeholders/product.svg') }}"
+                    <img src="{{ $blog->featured_image ? storage_image_url($blog->featured_image, asset('images/placeholders/product.svg')) : asset('images/placeholders/product.svg') }}"
                          class="rounded border"
                          width="60"
                          height="60"
@@ -80,17 +80,17 @@
                 </td>
                 <td>{{ $blog->published_at?->inStoreTime()->format('d M Y') ?? '—' }}</td>
                 <td>
-                    <a href="{{ route('admin.cms.blogs.edit', $blog) }}" class="btn btn-sm btn-warning" title="Edit Blog" aria-label="Edit Blog">
+                    @adminroute('admin.cms.blogs.edit')<a href="{{ route('admin.cms.blogs.edit', $blog) }}" class="btn btn-sm btn-warning" title="Edit Blog" aria-label="Edit Blog">
                         <i class="ph ph-pencil-simple"></i>
-                    </a>
+                    </a>@endadminroute
 
-                    <form action="{{ route('admin.cms.blogs.destroy', $blog) }}" method="POST" class="d-inline" data-confirm="Delete this blog?">
+                    @adminroute('admin.cms.blogs.destroy')<form action="{{ route('admin.cms.blogs.destroy', $blog) }}" method="POST" class="d-inline" data-confirm="Delete this blog?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-danger" title="Delete Blog" aria-label="Delete Blog">
                             <i class="ph ph-trash"></i>
                         </button>
-                    </form>
+                    </form>@endadminroute
                 </td>
             </tr>
         @empty

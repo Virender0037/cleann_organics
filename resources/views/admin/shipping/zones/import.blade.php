@@ -9,10 +9,10 @@
         ]" />
         <x-admin.page-header title="Import Shipping Zones" subtitle="Bulk create shipping zones from a CSV or XLSX file">
             <x-slot:actions>
-                <a href="{{ route('admin.shipping.zones.index') }}" class="btn btn-light">
+                @adminroute('admin.shipping.zones.index')<a href="{{ route('admin.shipping.zones.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -58,10 +58,10 @@
             @enderror
 
             <div class="mb-3">
-                <a href="{{ route('admin.shipping.zones.import.template') }}" class="btn btn-light-secondary">
+                @adminroute('admin.shipping.zones.import.template')<a href="{{ route('admin.shipping.zones.import.template') }}" class="btn btn-light-secondary">
                     <i class="ph ph-download-simple me-1"></i>
                     Download Sample Template
-                </a>
+                </a>@endadminroute
             </div>
 
             <div class="mb-3">

@@ -2,6 +2,7 @@
 
 namespace App\Services\Shipping;
 
+use App\Services\Integrations\IntegrationProblem;
 use App\Services\Shipping\Exceptions\NimbusPostAuthenticationFailed;
 use App\Services\Shipping\Exceptions\NimbusPostForbidden;
 use App\Services\Shipping\Exceptions\NimbusPostMalformedResponse;
@@ -46,9 +47,11 @@ class NimbusPostService
     /** Safety stop for cursor pagination (20 pages × 500 is far beyond any real account). */
     private const MAX_PAGES = 20;
 
+    public function __construct(private NimbusPostConfig $config) {}
+
     public function isEnabled(): bool
     {
-        return (bool) config('nimbuspost.enabled');
+        return $this->config->enabled();
     }
 
     /** Enabled, with the key pair, the pickup warehouse id and its pincode. */
@@ -57,14 +60,20 @@ class NimbusPostService
         return $this->isEnabled() && $this->missingConfiguration() === [];
     }
 
+    /** Tracking and cancelling an existing shipment need only the key pair, also while new bookings are switched off. */
+    public function canReachExisting(): bool
+    {
+        return $this->missingCredentials() === [];
+    }
+
     /** @return array<int, string> names of the missing settings (never their values) */
     public function missingConfiguration(): array
     {
         $required = [
-            'NIMBUSPOST_API_KEY' => config('nimbuspost.api_key'),
-            'NIMBUSPOST_API_SECRET' => config('nimbuspost.api_secret'),
-            'NIMBUSPOST_WAREHOUSE_ID' => config('nimbuspost.warehouse_id'),
-            'NIMBUSPOST_PICKUP_PINCODE' => config('nimbuspost.pickup_pincode'),
+            'NIMBUSPOST_API_KEY' => $this->config->get('api_key'),
+            'NIMBUSPOST_API_SECRET' => $this->config->get('api_secret'),
+            'NIMBUSPOST_WAREHOUSE_ID' => $this->config->get('warehouse_id'),
+            'NIMBUSPOST_PICKUP_PINCODE' => $this->config->get('pickup_pincode'),
         ];
 
         $missing = array_keys(array_filter($required, fn ($value) => blank($value)));
@@ -87,7 +96,7 @@ class NimbusPostService
     public function serviceableCouriers(string $destinationPincode, string $paymentMode, float $orderAmount, int $weightGrams, array $dimensionsCm): array
     {
         $payload = [
-            'pickupPincode' => (string) config('nimbuspost.pickup_pincode'),
+            'pickupPincode' => (string) $this->config->get('pickup_pincode'),
             'deliveryPincode' => $destinationPincode,
             'paymentMode' => $paymentMode,
             'packages' => [[
@@ -155,7 +164,7 @@ class NimbusPostService
     /** @return array<string, mixed> tracking summary (`orderStatus`, `shipment`, `latest`) for the AWB */
     public function track(string $awb): array
     {
-        $data = $this->call('GET', '/v2/tracking/'.rawurlencode($awb));
+        $data = $this->call('GET', '/v2/tracking/'.rawurlencode($awb), credentialsOnly: true);
 
         if (! is_array($data)) {
             throw new NimbusPostMalformedResponse('NimbusPost tracking response had no data.');
@@ -167,7 +176,7 @@ class NimbusPostService
     /** @return array<string, mixed> cancel result (`order_id`, `awb`, `order_status`, `refund_amount`) */
     public function cancel(string $awb, string $reason = 'Cancelled by seller'): array
     {
-        $data = $this->call('POST', '/v2/shipments/cancel', ['awb' => $awb, 'reason' => $reason]);
+        $data = $this->call('POST', '/v2/shipments/cancel', ['awb' => $awb, 'reason' => $reason], credentialsOnly: true);
 
         return is_array($data) ? $data : [];
     }
@@ -210,8 +219,8 @@ class NimbusPostService
 
         $client = Http::baseUrl((string) config('nimbuspost.base_url'))
             ->withHeaders([
-                'x-api-key' => (string) config('nimbuspost.api_key'),
-                'x-api-secret' => (string) config('nimbuspost.api_secret'),
+                'x-api-key' => (string) $this->config->get('api_key'),
+                'x-api-secret' => (string) $this->config->get('api_secret'),
             ])
             ->acceptJson()
             ->asJson()
@@ -230,6 +239,8 @@ class NimbusPostService
             // Covers timeouts. Only the path is logged — never headers (credentials) or the body (customer PII).
             Log::warning('nimbuspost.unreachable', ['path' => $path, 'error' => class_basename($e)]);
 
+            IntegrationProblem::noAnswer('NimbusPost', 'It did not answer in time.');
+
             throw new NimbusPostUnavailable('NimbusPost did not respond in time.', previous: $e);
         }
     }
@@ -245,6 +256,8 @@ class NimbusPostService
         if ($response->status() === 401 || $code === 'UNAUTHORIZED') {
             Log::warning('nimbuspost.unauthorized', ['path' => $path, 'request_id' => $requestId]);
 
+            IntegrationProblem::refused('NimbusPost', 'It refused the API key and secret. Check them under Settings → NimbusPost.');
+
             throw new NimbusPostAuthenticationFailed(self::AUTH_FAILED_MESSAGE);
         }
 
@@ -256,6 +269,8 @@ class NimbusPostService
 
         if ($response->status() === 429 || $code === 'RATE_LIMITED' || $response->serverError()) {
             Log::warning('nimbuspost.unavailable', ['path' => $path, 'http_status' => $response->status(), 'request_id' => $requestId]);
+
+            IntegrationProblem::noAnswer('NimbusPost', 'It is temporarily unavailable or limits the number of requests.');
 
             throw new NimbusPostUnavailable('NimbusPost is temporarily unavailable. Please try again shortly.');
         }
@@ -277,17 +292,19 @@ class NimbusPostService
         return $body;
     }
 
+    /** @return array<int, string> */
+    private function missingCredentials(): array
+    {
+        return array_values(array_filter($this->missingConfiguration(), fn ($name) => ! str_starts_with($name, 'NIMBUSPOST_WAREHOUSE_ID') && ! str_starts_with($name, 'NIMBUSPOST_PICKUP_PINCODE')));
+    }
+
     private function assertConfigured(bool $credentialsOnly = false): void
     {
-        if (! $this->isEnabled()) {
-            throw new NimbusPostNotConfigured('NimbusPost is disabled (NIMBUSPOST_ENABLED=false).');
+        if (! $credentialsOnly && ! $this->isEnabled()) {
+            throw new NimbusPostNotConfigured('NimbusPost is switched off (Admin → Settings → NimbusPost, or NIMBUSPOST_ENABLED).');
         }
 
-        $missing = $this->missingConfiguration();
-
-        if ($credentialsOnly) {
-            $missing = array_values(array_filter($missing, fn ($name) => ! str_starts_with($name, 'NIMBUSPOST_WAREHOUSE_ID') && ! str_starts_with($name, 'NIMBUSPOST_PICKUP_PINCODE')));
-        }
+        $missing = $credentialsOnly ? $this->missingCredentials() : $this->missingConfiguration();
 
         if ($missing !== []) {
             throw new NimbusPostNotConfigured('NimbusPost is not configured. Missing: '.implode(', ', $missing).'.');

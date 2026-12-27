@@ -4,9 +4,9 @@
     <x-admin.breadcrumb :items="[['label' => 'Reports'], ['label' => 'Customers Report']]" />
     <x-admin.page-header title="Customers Report" subtitle="Customer registrations and purchase statistics">
         <x-slot:actions>
-            <a href="{{ route('admin.reports.customers.export', request()->query()) }}" class="btn btn-light-secondary">
+            @adminroute('admin.reports.customers.export')<a href="{{ route('admin.reports.customers.export', request()->query()) }}" class="btn btn-light-secondary">
                 <i class="ph ph-download-simple me-1"></i>Export
-            </a>
+            </a>@endadminroute
         </x-slot:actions>
     </x-admin.page-header>
 

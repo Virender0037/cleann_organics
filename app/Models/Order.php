@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -60,6 +61,7 @@ class Order extends Model
     ];
 
     protected $casts = [
+        'original_totals' => 'array',
         'subtotal' => 'decimal:2',
         'discount_amount' => 'decimal:2',
         'shipping_amount' => 'decimal:2',
@@ -106,10 +108,10 @@ class Order extends Model
         return $query->whereDoesntHave('payment', fn (Builder $payment) => $payment->testMode());
     }
 
-    /** Orders whose money was really received. */
+    /** Orders whose money was really received and not completely given back. What is left of it: RevenueLedger. */
     public function scopeRevenue(Builder $query): Builder
     {
-        return $query->where('orders.payment_status', 'paid')->genuine();
+        return $query->whereIn('orders.payment_status', self::MONEY_RECEIVED)->genuine();
     }
 
     /** The most recent shipment attempt, for lists. */
@@ -119,41 +121,62 @@ class Order extends Model
     }
 
     /**
-     * What has happened to this order, oldest first, from stored timestamps only (nothing is guessed).
+     * What has happened to this order, oldest first, from stored timestamps only (nothing is guessed). `by` says who or
+     * what recorded it, `track` which of the separate statuses it belongs to.
      *
-     * @return list<array{at: Carbon, text: string, detail: ?string}>
+     * @return list<array{at: Carbon, text: string, detail: ?string, by: ?string, track: string}>
      */
     public function history(): array
     {
-        $events = collect([[$this->created_at, 'Order placed', $this->paymentMethodLabel()]]);
+        $events = collect([[$this->created_at, 'Order placed', $this->paymentMethodLabel(), 'Customer', 'order']]);
 
         $payment = $this->payment;
-        $events->push([$payment?->submitted_at, 'Payment reference submitted', $payment?->upi_reference]);
-        $events->push([$payment?->paid_at, $payment?->isTestMode() ? 'Test payment recorded (no real money)' : 'Payment received', $payment ? '₹'.number_format((float) $payment->amount, 2) : null]);
-        $events->push([$payment?->refunded_at, 'Payment refunded', null]);
+        $online = $payment?->payment_method === 'razorpay';
+        $events->push([$payment?->submitted_at, 'Payment reference submitted', $payment?->upi_reference, 'Customer', 'payment']);
+        $events->push([$payment?->paid_at, $payment?->isTestMode() ? 'Test payment recorded (no real money)' : 'Payment received', $payment ? '₹'.number_format((float) $payment->amount, 2) : null, $online ? 'Razorpay' : 'Staff', 'payment']);
+        $events->push([$payment?->refunded_at, 'Payment refunded', null, null, 'payment']);
 
         foreach (['confirmed', 'packed', 'shipped', 'delivered', 'cancelled'] as $status) {
-            $events->push([$this->{$status.'_at'}, 'Order '.$status, $status === 'cancelled' ? $this->cancellation_reason : null]);
+            $events->push([$this->{$status.'_at'}, 'Order '.$status, $status === 'cancelled' ? $this->cancellation_reason : null, $status === 'confirmed' && $online ? 'System' : 'Staff', 'order']);
         }
 
         foreach ($this->shipments as $shipment) {
             $name = trim(($shipment->courier_name ?? 'Courier').($shipment->awb_number ? ' · AWB '.$shipment->awb_number : ''));
             $shipment->booked_at
-                ? $events->push([$shipment->booked_at, 'Shipment booked', $name])
-                : $events->push([$shipment->created_at, 'Shipment attempt: '.$shipment->adminStatusLabel(), $shipment->failure_reason]);
-            $events->push([$shipment->delivered_at, 'Courier delivered the shipment', $name]);
-            $events->push([$shipment->cancelled_at, 'Shipment cancelled', $name]);
+                ? $events->push([$shipment->booked_at, 'Shipment booked', $name, 'NimbusPost', 'shipment'])
+                : $events->push([$shipment->created_at, 'Shipment attempt: '.$shipment->adminStatusLabel(), $shipment->failure_reason, 'NimbusPost', 'shipment']);
+            $events->push([$shipment->delivered_at, 'Courier delivered the shipment', $name, 'NimbusPost', 'shipment']);
+            $events->push([$shipment->cancelled_at, 'Shipment cancelled', $name, 'NimbusPost', 'shipment']);
+        }
+
+        foreach ($this->cancellations as $cancellation) {
+            $what = $cancellation->scope === 'partial' ? 'Some items' : 'Whole order';
+            $events->push([$cancellation->created_at, 'Cancellation requested', $what.': '.$cancellation->reason, $cancellation->requested_by_type === 'staff' ? $cancellation->requester_name : 'Customer', 'cancellation']);
+            $events->push([$cancellation->courier_asked_at, 'NimbusPost asked to cancel the shipment', null, $cancellation->decider_name, 'cancellation']);
+            $events->push([$cancellation->decided_at, 'Cancellation '.$cancellation->status, $cancellation->decision_note, $cancellation->decider_name, 'cancellation']);
         }
 
         foreach ($this->returns as $return) {
-            $events->push([$return->created_at, 'Return requested', '#'.$return->return_number]);
-            $events->push([$return->approved_at, 'Return approved', '#'.$return->return_number]);
-            $events->push([$return->refunded_at, 'Return refunded', '₹'.number_format((float) $return->refund_amount, 2)]);
+            $number = '#'.$return->return_number;
+            $events->push([$return->created_at, 'Return requested', $number, $return->created_by_name ?? 'Customer', 'return']);
+            $events->push([$return->approved_at, 'Return approved', $number, $return->decider_name, 'return']);
+            $events->push([$return->rejected_at, 'Return rejected', $number, $return->decider_name, 'return']);
+            $events->push([$return->picked_up_at, 'Return picked up', $number, 'Staff', 'return']);
+            $events->push([$return->received_at, 'Return received', $number, 'Staff', 'return']);
+            $events->push([$return->inspected_at, 'Return inspected', $number, $return->inspector_name, 'return']);
+            $events->push([$return->refunded_at, 'Return refunded', '₹'.number_format((float) $return->refund_amount, 2), null, 'return']);
+            $events->push([$return->closed_at, 'Return closed', $number, 'Staff', 'return']);
+        }
+
+        foreach ($this->refunds as $refund) {
+            foreach ($refund->events as $event) {
+                $events->push([$event->created_at, 'Refund '.str_replace('_', ' ', $event->event), Money::show($refund->amount_paise).' · '.$refund->refund_number, $event->actor_name, 'refund']);
+            }
         }
 
         return $events->filter(fn (array $event) => $event[0] !== null)
             ->sortBy(fn (array $event) => $event[0]->getTimestamp())
-            ->map(fn (array $event) => ['at' => $event[0], 'text' => $event[1], 'detail' => $event[2]])
+            ->map(fn (array $event) => ['at' => $event[0], 'text' => $event[1], 'detail' => $event[2], 'by' => $event[3], 'track' => $event[4]])
             ->values()->all();
     }
 
@@ -189,7 +212,11 @@ class Order extends Model
             return 'This order was paid in Razorpay Test Mode (no real money). It cannot be shipped.';
         }
 
-        if ($this->payment_status !== 'paid') {
+        if ($this->cancellations()->where('status', OrderCancellation::PROCESSING)->exists()) {
+            return 'This order is being cancelled.';
+        }
+
+        if (! in_array($this->payment_status, self::MONEY_RECEIVED, true)) {
             return match ($this->payment_method) {
                 'manual_upi' => 'The Manual UPI payment has not been verified yet (Sales → Payments).',
                 'bank_transfer' => 'The bank transfer has not been verified yet (Sales → Payments).',
@@ -210,6 +237,21 @@ class Order extends Model
         return $this->payment_method === 'razorpay' && (bool) $this->payment?->isTestMode();
     }
 
+    public function cancellations()
+    {
+        return $this->hasMany(OrderCancellation::class)->latest('id');
+    }
+
+    public function openCancellation()
+    {
+        return $this->hasOne(OrderCancellation::class, 'open_order_id');
+    }
+
+    public function refunds()
+    {
+        return $this->hasMany(Refund::class)->orderBy('id');
+    }
+
     public function returns()
     {
         return $this->hasMany(ReturnRequest::class, 'order_id');
@@ -227,6 +269,10 @@ class Order extends Model
     /** Statuses that count as "in progress" — everything not finished or cancelled. */
     /** Every order status, in the order an order goes through them. */
     public const STATUSES = ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
+
+    public const MONEY_RECEIVED = ['paid', 'partially_refunded'];
+
+    public const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'partially_refunded', 'refunded'];
 
     public const ACTIVE_STATUSES = ['pending', 'confirmed', 'packed', 'shipped'];
 
@@ -246,13 +292,14 @@ class Order extends Model
         if ($this->payment_method === 'cod') {
             return match (true) {
                 $this->payment_status === 'paid' => 'Paid',
+                $this->payment_status === 'partially_refunded' => 'Paid, partly refunded',
                 $this->order_status === 'cancelled' => 'Cancelled',
                 $this->payment_status === 'refunded' => 'Refunded',
                 default => 'Payment on Delivery',
             };
         }
 
-        return ucfirst($this->payment_status);
+        return $this->payment_status === 'partially_refunded' ? 'Paid, partly refunded' : ucfirst($this->payment_status);
     }
 
     /**

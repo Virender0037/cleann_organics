@@ -1,25 +1,34 @@
 <?php
 
+use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminSearchController;
 use App\Http\Controllers\Admin\BlogCategoryController;
 use App\Http\Controllers\Admin\BlogController;
 use App\Http\Controllers\Admin\BlogTagController;
+use App\Http\Controllers\Admin\CancellationController;
 use App\Http\Controllers\Admin\CategoriesReportController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
+use App\Http\Controllers\Admin\ContentReviewController;
+use App\Http\Controllers\Admin\ContentVersionController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CouponsReportController;
 use App\Http\Controllers\Admin\CustomerAddressController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\CustomerWishlistController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EmailSettingsController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\GoogleSignInController;
 use App\Http\Controllers\Admin\HomeBannerController;
 use App\Http\Controllers\Admin\IntegrationStatusController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\InventoryReportController;
+use App\Http\Controllers\Admin\NimbusPostSettingsController;
+use App\Http\Controllers\Admin\NotificationController;
+use App\Http\Controllers\Admin\OperationsReportController;
+use App\Http\Controllers\Admin\OrderPolicyController;
 use App\Http\Controllers\Admin\OrderShipmentController;
 use App\Http\Controllers\Admin\OrdersReportController;
 use App\Http\Controllers\Admin\PageController;
@@ -27,12 +36,15 @@ use App\Http\Controllers\Admin\PaymentGatewayController;
 use App\Http\Controllers\Admin\PaymentsReportController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductMarketplacePriceController;
+use App\Http\Controllers\Admin\ProductRelationController;
 use App\Http\Controllers\Admin\ProductReviewController;
 use App\Http\Controllers\Admin\ProductsReportController;
 use App\Http\Controllers\Admin\ProductVariantController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\ReelController;
+use App\Http\Controllers\Admin\RefundController;
 use App\Http\Controllers\Admin\ReturnController;
+use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SalesOrderController;
 use App\Http\Controllers\Admin\SalesPaymentController;
 use App\Http\Controllers\Admin\SalesReportController;
@@ -41,6 +53,7 @@ use App\Http\Controllers\Admin\ShipmentsReportController;
 use App\Http\Controllers\Admin\ShippingMethodController;
 use App\Http\Controllers\Admin\ShippingRateController;
 use App\Http\Controllers\Admin\ShippingZoneController;
+use App\Http\Controllers\Admin\StockMovementController;
 use App\Http\Controllers\Admin\TagController;
 use App\Http\Controllers\Admin\TaxRateController;
 use App\Http\Controllers\Admin\TeamMemberController;
@@ -61,6 +74,7 @@ use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\ManualUpiPaymentController;
 use App\Http\Controllers\Storefront\MarketplaceRedirectController;
 use App\Http\Controllers\Storefront\OrderController as StorefrontOrderController;
+use App\Http\Controllers\Storefront\OrderRequestController;
 use App\Http\Controllers\Storefront\ProductController as StorefrontProductController;
 use App\Http\Controllers\Storefront\ProductReviewController as StorefrontProductReviewController;
 use App\Http\Controllers\Storefront\RazorpayPaymentController;
@@ -68,6 +82,7 @@ use App\Http\Controllers\Storefront\SearchSuggestController;
 use App\Http\Controllers\Storefront\ShopController;
 use App\Http\Controllers\Storefront\SitemapController;
 use App\Http\Controllers\Storefront\WishlistController;
+use App\Services\Reports\Report;
 use Illuminate\Support\Facades\Route;
 
 // Breeze's scaffold dashboard is not the storefront's customer dashboard: the
@@ -88,7 +103,7 @@ Route::middleware('auth')->group(function () {
     // ProfileController unchanged.
     Route::get('/profile', [AccountController::class, 'settings'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->middleware('throttle:password-check')->name('profile.destroy');
 });
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -148,6 +163,12 @@ Route::middleware(['auth', 'no-store'])->group(function () {
     // route parameter alone.
     Route::get('/orders/{order}', [StorefrontOrderController::class, 'show'])->name('orders.show');
 
+    // Cancelling and returning. Every switch behind these is off by default (Admin → Settings → Order policies).
+    Route::post('/orders/{order}/cancel', [OrderRequestController::class, 'cancel'])->middleware('throttle:10,1')->name('orders.cancel');
+    Route::get('/orders/{order}/return', [OrderRequestController::class, 'createReturn'])->name('orders.return');
+    Route::post('/orders/{order}/return', [OrderRequestController::class, 'storeReturn'])->middleware('throttle:10,1')->name('orders.return.store');
+    Route::get('/orders/{order}/returns/{return}/photos/{evidence}', [OrderRequestController::class, 'evidence'])->name('orders.return.photo');
+
     // Checkout (Phase I). Authenticated-only — an Address belongs to a
     // customer, so there is no meaningful guest checkout without inventing
     // account-less order ownership. CheckoutService reuses CartService for
@@ -156,7 +177,7 @@ Route::middleware(['auth', 'no-store'])->group(function () {
     // routes below; a coupon only touches the session + cart subtotal, so
     // it never needed the auth gate the rest of checkout does.)
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
-    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:place-order')->name('checkout.store');
 
     // Razorpay payment page for orders placed with payment_method=razorpay —
     // {order} ownership is re-verified inside the controller, same pattern
@@ -190,7 +211,7 @@ Route::middleware(['auth', 'no-store'])->group(function () {
     // Review submission (Phase H). Moderation stays entirely with the
     // existing admin ProductReviewController — this only ever creates a
     // status=pending row.
-    Route::post('/reviews', [StorefrontProductReviewController::class, 'store'])->name('reviews.store');
+    Route::post('/reviews', [StorefrontProductReviewController::class, 'store'])->middleware('throttle:review')->name('reviews.store');
 });
 
 // Legacy static order page (never carried an {order} parameter or any
@@ -229,7 +250,7 @@ Route::prefix('cart')->name('cart.')->group(function () {
 // above: a coupon only needs a subtotal, which a guest's session cart
 // already provides — gating it behind auth would silently strand a guest
 // who fills in a code on the cart page.
-Route::post('/checkout/coupon', [CheckoutController::class, 'applyCoupon'])->name('checkout.coupon.apply');
+Route::post('/checkout/coupon', [CheckoutController::class, 'applyCoupon'])->middleware('throttle:coupon')->name('checkout.coupon.apply');
 Route::delete('/checkout/coupon', [CheckoutController::class, 'removeCoupon'])->name('checkout.coupon.remove');
 
 Route::get('/sign-in', function () {
@@ -314,7 +335,7 @@ Route::prefix('admin')
         Route::get('/login', [AdminAuthController::class, 'create'])
             ->middleware('guest:admin')
             ->name('login');
-        Route::post('/login', [AdminAuthController::class, 'store'])
+        Route::post('/login', [AdminAuthController::class, 'store'])->middleware('throttle:sign-in')
             ->middleware('guest:admin')
             ->name('login.store');
         Route::post('/logout', [AdminAuthController::class, 'destroy'])
@@ -367,6 +388,13 @@ Route::prefix('admin')
                 Route::put('/{product}/marketplace-prices/{marketplacePrice}', [ProductMarketplacePriceController::class, 'update'])->name('marketplace-prices.update');
                 Route::patch('/{product}/marketplace-prices/{marketplacePrice}/toggle', [ProductMarketplacePriceController::class, 'toggle'])->name('marketplace-prices.toggle');
                 Route::delete('/{product}/marketplace-prices/{marketplacePrice}', [ProductMarketplacePriceController::class, 'destroy'])->name('marketplace-prices.destroy');
+                Route::controller(ProductRelationController::class)->group(function () {
+                    Route::get('/{product}/preview', 'preview')->name('preview');
+                    Route::get('/{product}/related', 'index')->name('relations.index');
+                    Route::post('/{product}/related', 'store')->name('relations.store');
+                    Route::patch('/{product}/related/{relation}', 'update')->name('relations.update');
+                    Route::delete('/{product}/related/{relation}', 'destroy')->name('relations.destroy');
+                });
             });
             // Variants
             Route::prefix('variants')->name('variants.')->controller(ProductVariantController::class)->group(function () {
@@ -421,6 +449,12 @@ Route::prefix('admin')
             Route::get('/out-of-stock', 'outOfStock')->name('out-of-stock.index');
             Route::get('/out-of-stock/export', 'exportOutOfStock')->name('out-of-stock.export');
         });
+        Route::prefix('inventory/movements')->name('inventory.movements.')->controller(StockMovementController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/export', 'export')->name('export');
+            Route::get('/variants/{variant}', 'show')->name('show');
+            Route::post('/variants/{variant}', 'store')->name('adjust');
+        });
         // Sales routes...
         Route::prefix('sales')->name('sales.')->group(function () {
             Route::get('/orders', [SalesOrderController::class, 'index'])->name('orders.index');
@@ -456,8 +490,37 @@ Route::prefix('admin')
             Route::prefix('returns')->name('returns.')->controller(ReturnController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/export', 'export')->name('export');
-                Route::get('/{return}', 'show')->name('show');
+                Route::get('/create', 'create')->name('create');
+                Route::post('/order/{order}', 'store')->name('store');
+                Route::get('/{return}', 'show')->whereNumber('return')->name('show');
                 Route::patch('/{return}/status', 'updateStatus')->name('status');
+                Route::post('/{return}/review', 'review')->name('review');
+                Route::post('/{return}/logistics', 'logistics')->name('logistics');
+                Route::post('/{return}/inspect', 'inspect')->name('inspect');
+                Route::post('/{return}/refund', 'refund')->name('refund');
+                Route::post('/{return}/close', 'close')->name('close');
+                Route::get('/{return}/evidence/{evidence}', 'evidence')->name('evidence');
+            });
+            Route::name('cancellations.')->controller(CancellationController::class)->group(function () {
+                Route::get('/cancellations', 'index')->name('index');
+                Route::get('/cancellations/{cancellation}', 'show')->name('show');
+                Route::post('/orders/{order}/cancellations', 'store')->name('store');
+                Route::post('/cancellations/{cancellation}/approve', 'approve')->name('approve');
+                Route::post('/cancellations/{cancellation}/reject', 'reject')->name('reject');
+                Route::post('/cancellations/{cancellation}/recover', 'recover')->name('recover');
+            });
+            Route::name('refunds.')->controller(RefundController::class)->group(function () {
+                Route::get('/refunds', 'index')->name('index');
+                Route::get('/refunds/export', 'export')->name('export');
+                Route::get('/refunds/{refund}', 'show')->whereNumber('refund')->name('show');
+                Route::middleware('throttle:staff-change')->group(function () {
+                    Route::post('/payments/{payment}/refunds', 'store')->name('store');
+                    Route::post('/refunds/{refund}/approve', 'approve')->name('approve');
+                    Route::post('/refunds/{refund}/reject', 'reject')->name('reject');
+                    Route::post('/refunds/{refund}/send', 'send')->name('send');
+                    Route::post('/refunds/{refund}/payout', 'payout')->name('payout');
+                    Route::post('/refunds/{refund}/check', 'check')->name('check');
+                });
             });
         });
         // Customer routes...
@@ -520,6 +583,8 @@ Route::prefix('admin')
 
         // CMS routes...
         Route::prefix('cms')->name('cms.')->group(function () {
+            Route::get('/review', [ContentReviewController::class, 'index'])->name('review.index');
+            Route::post('/review/brand', [ContentReviewController::class, 'brand'])->name('review.brand');
             Route::prefix('pages')->name('pages.')->controller(PageController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/create', 'create')->name('create');
@@ -527,6 +592,11 @@ Route::prefix('admin')
                 Route::get('/{page}/edit', 'edit')->name('edit');
                 Route::put('/{page}', 'update')->name('update');
                 Route::delete('/{page}', 'destroy')->name('destroy');
+                Route::controller(ContentVersionController::class)->group(function () {
+                    Route::get('/{page}/preview', 'page')->name('preview');
+                    Route::post('/{page}/versions/{version}/restore', 'restorePage')->name('versions.restore');
+                    Route::delete('/{page}/draft', 'discardPage')->name('draft.discard');
+                });
             });
             Route::prefix('blogs')->name('blogs.')->controller(BlogController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
@@ -535,6 +605,11 @@ Route::prefix('admin')
                 Route::get('/{blog}/edit', 'edit')->name('edit');
                 Route::put('/{blog}', 'update')->name('update');
                 Route::delete('/{blog}', 'destroy')->name('destroy');
+                Route::controller(ContentVersionController::class)->group(function () {
+                    Route::get('/{blog}/preview', 'blog')->name('preview');
+                    Route::post('/{blog}/versions/{version}/restore', 'restoreBlog')->name('versions.restore');
+                    Route::delete('/{blog}/draft', 'discardBlog')->name('draft.discard');
+                });
             });
             Route::prefix('blog-categories')->name('blog-categories.')->controller(BlogCategoryController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
@@ -621,50 +696,102 @@ Route::prefix('admin')
             Route::get('/coupons/export', [CouponsReportController::class, 'export'])->name('coupons.export');
             Route::get('/returns', [ReturnController::class, 'report'])->name('returns.index');
             Route::get('/returns/export', [ReturnController::class, 'exportReport'])->name('returns.export');
+
+            foreach (array_keys(Report::ALL) as $slug) {
+                Route::get('/'.$slug, [OperationsReportController::class, 'index'])->defaults('report', $slug)->name($slug.'.index');
+                Route::get('/'.$slug.'/export', [OperationsReportController::class, 'export'])->defaults('report', $slug)->name($slug.'.export');
+            }
         });
         Route::prefix('administration')->name('administration.')->group(function () {
-            Route::prefix('users')->name('users.')->group(function () {
-                Route::get('/', [UserController::class, 'index'])->name('index');
-                Route::view('/create', 'admin.administration.users.create')->name('create');
-                Route::view('/edit', 'admin.administration.users.edit')->name('edit');
+            Route::prefix('users')->name('users.')->controller(UserController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/create', 'create')->name('create');
+                Route::post('/', 'store')->middleware('throttle:staff-change')->name('store');
+                Route::get('/{user}', 'show')->whereNumber('user')->name('show');
+                Route::get('/{user}/edit', 'edit')->whereNumber('user')->name('edit');
+                Route::middleware('throttle:staff-change')->whereNumber('user')->group(function () {
+                    Route::put('/{user}', 'update')->name('update');
+                    Route::put('/{user}/password', 'password')->name('password');
+                    Route::post('/{user}/suspend', 'suspend')->name('suspend');
+                    Route::post('/{user}/activate', 'activate')->name('activate');
+                });
             });
-            Route::prefix('roles')->name('roles.')->group(function () {
-                Route::view('/', 'admin.administration.roles.index')->name('index');
-                Route::view('/create', 'admin.administration.roles.create')->name('create');
-                Route::view('/edit', 'admin.administration.roles.edit')->name('edit');
+            Route::prefix('roles')->name('roles.')->controller(RoleController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/create', 'create')->name('create');
+                Route::get('/{role}/edit', 'edit')->whereNumber('role')->name('edit');
+                Route::middleware('throttle:staff-change')->group(function () {
+                    Route::post('/', 'store')->name('store');
+                    Route::put('/{role}', 'update')->whereNumber('role')->name('update');
+                    Route::delete('/{role}', 'destroy')->whereNumber('role')->name('destroy');
+                });
             });
-            Route::view('/permissions', 'admin.administration.permissions.index')
-                ->name('permissions.index');
-            Route::view('/activity-logs', 'admin.administration.activity-logs.index')
-                ->name('activity-logs.index');
+            Route::get('/permissions', [RoleController::class, 'permissions'])->name('permissions.index');
+            Route::prefix('activity-logs')->name('activity-logs.')->controller(ActivityLogController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/export', 'export')->name('export');
+                Route::get('/{activityLog}', 'show')->whereNumber('activityLog')->name('show');
+            });
         });
         Route::prefix('settings')->name('settings.')->controller(SettingController::class)->group(function () {
             Route::get('/integrations', [IntegrationStatusController::class, 'index'])->name('integrations.index');
-            Route::post('/integrations/nimbuspost/check', [IntegrationStatusController::class, 'checkNimbus'])->middleware('throttle:6,1')->name('integrations.nimbuspost.check');
+            Route::post('/integrations/nimbuspost/check', [IntegrationStatusController::class, 'checkNimbus'])->middleware('throttle:integration-check')->name('integrations.nimbuspost.check');
             Route::get('/general', 'general')->name('general.index');
             Route::put('/general', 'updateGeneral')->name('general.update');
             Route::get('/seo', 'seo')->name('seo.index');
             Route::put('/seo', 'updateSeo')->name('seo.update');
-            Route::get('/email', 'email')->name('email.index');
-            Route::put('/email', 'updateEmail')->name('email.update');
             Route::get('/payment', 'payment')->name('payment.index');
             Route::put('/payment', 'updatePayment')->name('payment.update');
             Route::get('/storefront', 'storefront')->name('storefront.index');
             Route::put('/storefront', 'updateStorefront')->name('storefront.update');
         });
+        // Settings → Email: mail server, then the optional notifications.
+        Route::prefix('settings/email')->name('settings.email.')->group(function () {
+            Route::controller(EmailSettingsController::class)->group(function () {
+                Route::get('/', 'show')->name('index');
+                Route::put('/', 'update')->middleware('throttle:integration-save')->name('update');
+                Route::post('/switch', 'switch')->middleware('throttle:integration-save')->name('switch');
+                Route::post('/check', 'check')->middleware('throttle:integration-check')->name('check');
+                Route::post('/test', 'test')->middleware('throttle:integration-test-email')->name('test');
+            });
+            Route::controller(NotificationController::class)->group(function () {
+                Route::get('/notifications', 'index')->name('notifications.index');
+                Route::put('/notifications/recipients', 'recipients')->middleware('throttle:integration-save')->name('notifications.recipients');
+                Route::get('/deliveries', 'deliveries')->name('deliveries.index');
+                Route::post('/deliveries/{delivery}/retry', 'retry')->middleware('throttle:integration-check')->name('deliveries.retry');
+                Route::get('/notifications/{type}', 'edit')->name('notifications.edit');
+                Route::put('/notifications/{type}', 'update')->middleware('throttle:integration-save')->name('notifications.update');
+                Route::post('/notifications/{type}/switch', 'switch')->middleware('throttle:integration-save')->name('notifications.switch');
+                Route::post('/notifications/{type}/reset', 'reset')->middleware('throttle:integration-save')->name('notifications.reset');
+                Route::match(['get', 'post'], '/notifications/{type}/preview', 'preview')->name('notifications.preview');
+                Route::post('/notifications/{type}/test', 'test')->middleware('throttle:integration-test-email')->name('notifications.test');
+            });
+        });
+        Route::get('settings/order-policies', [OrderPolicyController::class, 'index'])->name('settings.order-policies.index');
+        Route::put('settings/order-policies', [OrderPolicyController::class, 'update'])->middleware('throttle:staff-change')->name('settings.order-policies.update');
+        // Settings → NimbusPost.
+        Route::prefix('settings/nimbuspost')->name('settings.nimbuspost.')->controller(NimbusPostSettingsController::class)->group(function () {
+            Route::get('/', 'show')->name('index');
+            Route::put('/', 'update')->middleware('throttle:integration-save')->name('update');
+            Route::post('/switch', 'switch')->middleware('throttle:integration-save')->name('switch');
+            Route::post('/check', 'check')->middleware('throttle:integration-check')->name('check');
+            Route::post('/serviceability', 'serviceability')->middleware('throttle:integration-check')->name('serviceability');
+        });
         // Settings → Payment Gateway → Razorpay (credentials, on/off, Test/Live, connection test).
         Route::prefix('settings/payment-gateway/razorpay')->name('settings.payment-gateway.')->controller(PaymentGatewayController::class)->group(function () {
             Route::get('/', 'show')->name('razorpay');
-            Route::put('/', 'update')->name('razorpay.update');
-            Route::post('/enable', 'enable')->name('razorpay.enable');
-            Route::post('/disable', 'disable')->name('razorpay.disable');
-            Route::post('/mode', 'switchMode')->name('razorpay.mode');
-            Route::post('/test', 'testConnection')->middleware('throttle:10,1')->name('razorpay.test');
+            Route::middleware('throttle:integration-save')->group(function () {
+                Route::put('/', 'update')->name('razorpay.update');
+                Route::post('/enable', 'enable')->name('razorpay.enable');
+                Route::post('/disable', 'disable')->name('razorpay.disable');
+                Route::post('/mode', 'switchMode')->name('razorpay.mode');
+            });
+            Route::post('/test', 'testConnection')->middleware('throttle:integration-check')->name('razorpay.test');
         });
         // Settings → Authentication → Google Sign-In (customers only; credentials, on/off, registration, access, check).
         Route::prefix('settings/authentication/google')->name('settings.authentication.')->controller(GoogleSignInController::class)->group(function () {
             Route::get('/', 'show')->name('google');
-            Route::middleware('throttle:20,1')->group(function () {
+            Route::middleware('throttle:integration-save')->group(function () {
                 Route::put('/', 'update')->name('google.update');
                 Route::post('/enable', 'enable')->name('google.enable');
                 Route::post('/disable', 'disable')->name('google.disable');
@@ -676,7 +803,8 @@ Route::prefix('admin')
         Route::prefix('profile')->name('profile.')->controller(AdminProfileController::class)->group(function () {
             Route::get('/', 'edit')->name('edit');
             Route::put('/', 'update')->name('update');
-            Route::put('/password', 'updatePassword')->name('password');
+            Route::put('/password', 'updatePassword')->middleware('throttle:password-check')->name('password');
+            Route::put('/theme', 'updateTheme')->name('theme');
             Route::delete('/avatar', 'destroyAvatar')->name('avatar.destroy');
         });
     });

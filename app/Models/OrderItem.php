@@ -33,6 +33,7 @@ class OrderItem extends Model
         'weight' => 'decimal:2',
 
         'quantity' => 'integer',
+        'cancelled_quantity' => 'integer',
 
         'unit_price' => 'decimal:2',
         'discount_amount' => 'decimal:2',

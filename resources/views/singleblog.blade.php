@@ -1,4 +1,12 @@
-<x-layouts.app>
+<x-layouts.app :meta-title="$metaTitle" :meta-description="$metaDescription" :canonical-url="$canonicalUrl" :og-image="$ogImage" :og-image-alt="$blog->title" og-type="article">
+    <x-frontend.breadcrumb-data :items="[['Blog', route('bloglist')], [$blog->title, route('singleblog', $blog->slug)]]" />
+    <script type="application/ld+json">{!! json_encode(array_filter([
+        '@context' => 'https://schema.org', '@type' => 'BlogPosting', 'headline' => $blog->title, 'description' => $metaDescription,
+        'image' => storage_image_url($blog->featured_image, '') ? url(storage_image_url($blog->featured_image, '')) : null,
+        'datePublished' => $blog->published_at?->toIso8601String(), 'dateModified' => $blog->updated_at?->toIso8601String(),
+        'author' => $blog->author ? ['@type' => 'Person', 'name' => $blog->author->name] : null,
+        'publisher' => ['@type' => 'Organization', 'name' => 'Cleann Organics'], 'mainEntityOfPage' => $canonicalUrl,
+    ]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
     <div class="section breedcrumb">
       <div class="breedcrumb__img-wrapper">
         <div class="container">
@@ -23,6 +31,7 @@
               <div class="single-blog__img-wrapper one">
                 <img
                     src="{{ storage_image_url($blog->featured_image, asset('images/blogs/img-01.png')) }}"
+                    {{ image_sizes($blog->featured_image, '(max-width: 991px) 92vw, 870px') }}
                     alt="{{ $blog->title }}"
                 />
               </div>
@@ -98,9 +107,9 @@
                   <p>{{ number_format($blog->view_count) }} {{ Str::plural('View', $blog->view_count) }}</p>
                 </div>
               </div>
-              <h2 class="font-title--sm blog-head-title">
+              <h1 class="font-title--sm blog-head-title">
                 {{ $blog->title }}
-              </h2>
+              </h1>
 
               <div class="single-blog__author-details">
                 <div class="author">
@@ -195,7 +204,7 @@
           <div class="col-lg-4">
             <div class="sidebar">
               <!-- filter btn  -->
-              <button class="filter">
+              <button type="button" class="filter" aria-label="Show categories and recent posts">
                 <svg
                   width="22"
                   height="19"
@@ -296,7 +305,8 @@
                           <div class="blog__recent-product__img-wrapper">
                             <img
                               src="{{ storage_image_url($recent->featured_image, asset('images/blogs/blog-recent-1.png')) }}"
-                              alt="{{ $recent->title }}"
+                              {{ image_sizes($recent->featured_image, '100px') }}
+                              alt="{{ $recent->title }}" loading="lazy"
                             />
                           </div>
                           <div class="blog__recent-product__item-info">

@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\HandlesReportFilters;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Services\CsvExporter;
+use App\Support\Money;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -13,8 +15,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Payment-transaction report. Every financial total is SUM(payments.amount)
- * for the given status — never Order.grand_total — and there is exactly one
- * Payment row per Order, so no figure is double-counted.
+ * for the given status — never Order.grand_total. Refunds come from the refund
+ * records: only processed ones reduce the net amount.
  */
 class PaymentsReportController extends Controller
 {
@@ -38,8 +40,14 @@ class PaymentsReportController extends Controller
             SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed_count
         ")->first();
 
+        // Refunds of exactly the payments counted above, whenever they were processed.
+        $refunds = Refund::query()->genuine()->whereIn('payment_id', (clone $base)->select('payments.id'))
+            ->selectRaw('COALESCE(SUM(CASE WHEN status = ? AND is_duplicate_payment = 0 THEN amount_paise ELSE 0 END), 0) as processed, COALESCE(SUM(CASE WHEN status IN (?, ?, ?) THEN amount_paise ELSE 0 END), 0) as waiting, COALESCE(SUM(CASE WHEN status = ? THEN amount_paise ELSE 0 END), 0) as failed',
+                [Refund::PROCESSED, Refund::PENDING, Refund::APPROVED, Refund::PROCESSING, Refund::FAILED])->toBase()->first();
+        $collected = Money::paise(round((float) $totals->collected, 2));
+
         $payments = $this->baseQuery($request)
-            ->with('order.user')
+            ->with(['order.user', 'refunds'])
             ->latest()
             ->paginate(15)
             ->withQueryString();
@@ -51,7 +59,10 @@ class PaymentsReportController extends Controller
                 'pending' => (float) $totals->pending,
                 'failed' => (float) $totals->failed,
                 'failed_count' => (int) $totals->failed_count,
-                'refunded' => (float) $totals->refunded,
+                'refunded' => Money::float(Money::paise(round((float) $totals->refunded, 2)) + (int) $refunds->processed),
+                'net' => Money::float($collected - (int) $refunds->processed),
+                'refunds_waiting' => Money::float($refunds->waiting),
+                'refunds_failed' => Money::float($refunds->failed),
             ],
             'statuses' => self::STATUSES,
             'paymentMethods' => self::PAYMENT_METHODS,
@@ -63,9 +74,9 @@ class PaymentsReportController extends Controller
         $this->validatePaymentFilters($request);
 
         $rows = $this->baseQuery($request)
-            ->with('order.user')
-            ->latest()
-            ->lazy(200)
+            ->with(['order.user', 'refunds'])
+            ->reorder()
+            ->lazyByIdDesc(500)
             ->map(fn (Payment $payment) => [
                 $payment->order->order_number ?? null,
                 $payment->transaction_id,
@@ -74,6 +85,7 @@ class PaymentsReportController extends Controller
                 $payment->payment_method,
                 number_format((float) $payment->amount, 2, '.', ''),
                 $payment->status,
+                Money::rupees($payment->refundedPaise()),
                 $payment->isTestMode() ? 'yes' : 'no',
                 $payment->paid_at?->inStoreTime()->format('Y-m-d H:i'),
                 $payment->created_at->inStoreTime()->format('Y-m-d'),
@@ -81,7 +93,7 @@ class PaymentsReportController extends Controller
 
         return $exporter->stream(
             'payments-report.csv',
-            ['order_number', 'transaction_id', 'customer_name', 'customer_email', 'payment_method', 'amount', 'status', 'test_mode', 'paid_at', 'date'],
+            ['order_number', 'transaction_id', 'customer_name', 'customer_email', 'payment_method', 'amount', 'status', 'refunded', 'test_mode', 'paid_at', 'date'],
             $rows,
         );
     }

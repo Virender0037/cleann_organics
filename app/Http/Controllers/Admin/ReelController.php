@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveReelRequest;
 use App\Models\Product;
 use App\Models\Reel;
+use App\Support\ImageSizes;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ReelController extends Controller
@@ -47,7 +47,7 @@ class ReelController extends Controller
     {
         foreach ([$reel->thumbnail, $reel->video_path] as $path) {
             if ($path) {
-                Storage::disk('public')->delete($path);
+                ImageSizes::delete($path);
             }
         }
 
@@ -64,15 +64,15 @@ class ReelController extends Controller
 
         if ($request->hasFile('thumbnail')) {
             if ($existing?->thumbnail) {
-                Storage::disk('public')->delete($existing->thumbnail);
+                ImageSizes::delete($existing->thumbnail);
             }
 
-            $data['thumbnail'] = $request->file('thumbnail')->store('reels/thumbnails', 'public');
+            $data['thumbnail'] = ImageSizes::store($request->file('thumbnail'), 'reels/thumbnails');
         }
 
         if ($request->hasFile('video')) {
             if ($existing?->video_path) {
-                Storage::disk('public')->delete($existing->video_path);
+                ImageSizes::delete($existing->video_path);
             }
 
             $data['video_path'] = $request->file('video')->store('reels/videos', 'public');

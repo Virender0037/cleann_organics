@@ -4,9 +4,9 @@
         <x-admin.breadcrumb :items="[['label' => 'CMS'], ['label' => 'Reels']]" />
         <x-admin.page-header title="Reels" subtitle="Shoppable videos shown on the homepage">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.reels.create') }}" class="btn btn-primary">
+                @adminroute('admin.cms.reels.create')<a href="{{ route('admin.cms.reels.create') }}" class="btn btn-primary">
                     <i class="ph ph-plus me-1"></i> Add Reel
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
@@ -30,7 +30,7 @@
                     <td>{{ $reel->id }}</td>
                     <td>
                         @if ($reel->thumbnail)
-                            <img src="{{ Storage::url($reel->thumbnail) }}" alt="" class="rounded border" style="height:56px">
+                            <img src="{{ storage_image_url($reel->thumbnail, asset('images/placeholders/product.svg')) }}" alt="" class="rounded border" style="height:56px">
                         @else
                             <span class="text-muted">—</span>
                         @endif
@@ -43,12 +43,12 @@
                     <td>{{ $reel->sort_order }}</td>
                     <td><x-admin.status-badge :status="$reel->status" /></td>
                     <td>
-                        <a href="{{ route('admin.cms.reels.edit', $reel) }}" class="btn btn-sm btn-warning" title="Edit" aria-label="Edit"><i class="ph ph-pencil-simple"></i></a>
-                        <form action="{{ route('admin.cms.reels.destroy', $reel) }}" method="POST" class="d-inline" data-confirm="Delete this reel?">
+                        @adminroute('admin.cms.reels.edit')<a href="{{ route('admin.cms.reels.edit', $reel) }}" class="btn btn-sm btn-warning" title="Edit" aria-label="Edit"><i class="ph ph-pencil-simple"></i></a>@endadminroute
+                        @adminroute('admin.cms.reels.destroy')<form action="{{ route('admin.cms.reels.destroy', $reel) }}" method="POST" class="d-inline" data-confirm="Delete this reel?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-danger" title="Delete" aria-label="Delete"><i class="ph ph-trash"></i></button>
-                        </form>
+                        </form>@endadminroute
                     </td>
                 </tr>
             @empty

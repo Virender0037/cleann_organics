@@ -16,7 +16,7 @@ class UpdateSeoSettingsRequest extends FormRequest
     {
         return [
             'meta_title' => ['nullable', 'string', 'max:255'],
-            'canonical_url' => ['nullable', 'string', 'max:255'],
+            'canonical_url' => ['nullable', 'string', 'max:255', 'regex:~^(https?://|/(?!/))~i'],
             'meta_keywords' => ['nullable', 'string', 'max:500'],
             'meta_description' => ['nullable', 'string'],
             'google_analytics_code' => ['nullable', 'string', 'max:50'],

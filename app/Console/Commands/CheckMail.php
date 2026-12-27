@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Mail\MailConfig;
 use App\Support\MailDelivery;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
@@ -13,8 +14,10 @@ class CheckMail extends Command
 
     protected $description = 'Show the effective mail settings (no secrets); --to=address sends a test message';
 
-    public function handle(): int
+    public function handle(MailConfig $config): int
     {
+        $config->apply();
+        $this->line('Settings in use: '.['admin' => 'saved in admin (Settings → Email)', 'off' => 'switched off in admin', 'environment' => 'MAIL_* in .env'][$config->source()]);
         $mailer = (string) config('mail.default');
         $smtp = (array) config("mail.mailers.{$mailer}");
         $set = fn ($value) => filled($value) ? 'set' : 'MISSING';

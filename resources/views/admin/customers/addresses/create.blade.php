@@ -8,15 +8,15 @@
         ]" />
         <x-admin.page-header title="Add Address" subtitle="Add a new customer address">
             <x-slot:actions>
-                <a href="{{ route('admin.customers.addresses.index', $customer) }}" class="btn btn-light">
+                @adminroute('admin.customers.addresses.index')<a href="{{ route('admin.customers.addresses.index', $customer) }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
 
-        <form action="{{ route('admin.customers.addresses.store', $customer) }}" method="POST">
+        @adminroute('admin.customers.addresses.store')<form action="{{ route('admin.customers.addresses.store', $customer) }}" method="POST">
             @csrf
 
             <div class="card">
@@ -96,7 +96,7 @@
                     </div>
 
                     <div class="text-end">
-                        <a href="{{ route('admin.customers.addresses.index', $customer) }}" class="btn btn-light">Cancel</a>
+                        @adminroute('admin.customers.addresses.index')<a href="{{ route('admin.customers.addresses.index', $customer) }}" class="btn btn-light">Cancel</a>@endadminroute
                         <button type="submit" class="btn btn-primary">
                             <i class="ph ph-floppy-disk me-1"></i>
                             Save Address
@@ -105,7 +105,7 @@
                 </div>
             </div>
 
-        </form>
+        </form>@endadminroute
 
     </main>
 </x-admin-layout>

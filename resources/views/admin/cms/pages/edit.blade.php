@@ -9,17 +9,17 @@
         ]" />
         <x-admin.page-header title="Edit CMS Page" subtitle="Update website content page">
             <x-slot:actions>
-                <a href="{{ route('admin.cms.pages.index') }}" class="btn btn-light">
+                @adminroute('admin.cms.pages.index')<a href="{{ route('admin.cms.pages.index') }}" class="btn btn-light">
                     <i class="ph ph-arrow-left me-1"></i>
                     Back
-                </a>
+                </a>@endadminroute
             </x-slot:actions>
         </x-admin.page-header>
 
 
         @include('admin.partials.alerts')
 
-        <form action="{{ route('admin.cms.pages.update', $page) }}" method="POST" enctype="multipart/form-data">
+        @adminroute('admin.cms.pages.update')<form action="{{ route('admin.cms.pages.update', $page) }}" method="POST" enctype="multipart/form-data">
             @csrf
             @method('PUT')
 
@@ -44,13 +44,13 @@
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Featured Image</label>
+                            <label for="fld-featured-image" class="form-label">Featured Image</label>
                             @if ($page->featured_image)
                                 <div class="mb-2">
-                                    <img src="{{ \Illuminate\Support\Facades\Storage::url($page->featured_image) }}" alt="{{ $page->title }}" width="90" class="rounded">
+                                    <img src="{{ storage_image_url($page->featured_image, asset('images/placeholders/product.svg')) }}" alt="{{ $page->title }}" width="90" class="rounded">
                                 </div>
                             @endif
-                            <input type="file" name="featured_image" class="form-control @error('featured_image') is-invalid @enderror" accept="image/*">
+                            <input type="file" id="fld-featured-image" name="featured_image" class="form-control @error('featured_image') is-invalid @enderror" accept="image/*">
                             @error('featured_image') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
@@ -104,15 +104,18 @@
             </div>
 
             <div class="text-end mb-4">
-                <a href="{{ route('admin.cms.pages.index') }}" class="btn btn-light">Cancel</a>
+                @adminroute('admin.cms.pages.index')<a href="{{ route('admin.cms.pages.index') }}" class="btn btn-light">Cancel</a>@endadminroute
 
+                <button type="submit" name="save" value="draft" class="btn btn-light-secondary">Save draft</button>
                 <button type="submit" class="btn btn-primary">
-                    <i class="ph ph-floppy-disk me-1"></i>
-                    Update Page
+                    <i class="ph ph-floppy-disk me-1" aria-hidden="true"></i>
+                    {{ $draft ? 'Publish draft' : 'Save and publish' }}
                 </button>
             </div>
 
-        </form>
+        </form>@endadminroute
+
+        @include('admin.cms._versions', ['base' => 'pages', 'content' => $page])
 
     </main>
 
