@@ -71,6 +71,8 @@ Found and fixed in the final review: "Compare prices" on product cards did nothi
 
 ## Deploy
 
+> History: these steps were for the release of 20 December. For the current release use [deployment-hostinger.md](deployment-hostinger.md).
+
 Nothing here runs by itself. Run it over SSH on the Hostinger server, one block at a time. Stop if a line fails.
 
 **1. Back up.** Note the commit that is printed: it is the rollback commit (production ran `fbe5850` when this was written).

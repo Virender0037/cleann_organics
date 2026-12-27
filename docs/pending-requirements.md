@@ -1,36 +1,73 @@
-# Pending requirements
+# Requirement tracker
 
-As of 2026-12-20. An item is closed only with evidence: a date, who checked it, and an order number, screenshot or command output. Automated tests alone do not close the "to verify" items.
+27 December 2026. Code: branch `release/2026-12-final`, based on `016dbd3`. Not merged into `main`, not deployed.
 
-## Not built
+**No row is proven on production.** "Yes, stand-in" means that Razorpay, NimbusPost, Google or the mail server was imitated in the test. "Raced" means tried with parallel processes. P0 = needed before taking orders safely.
 
-| # | Requirement | Today | Done when |
-|---|---|---|---|
-| 1 | Order cancellation | Admin can move an order forward only; no cancel button anywhere and no stock return | An order can be cancelled with a reason and its stock is returned |
-| 2 | Refund processing | Refunds are made in the Razorpay Dashboard; the shop does not record them | A refund is made or recorded in admin and matches Razorpay |
-| 3 | Customer return requests | Admin can approve or reject, but customers cannot create a request; nothing is refunded or restocked | A customer can request a return and follow it to the end |
-| 4 | Admin roles and permissions | Screens are placeholders; access is "superadmin or nothing" | Limited roles work and are enforced on the server |
-| 5 | Admin activity logs | Placeholder screen; only payment decisions, Razorpay settings and Google settings are recorded | Important admin actions are recorded and can be viewed |
-| 6 | Working admin Email settings | Values are saved but not used; email uses `MAIL_*` in `.env` (the page says so) | Saved settings send a real email, with the password encrypted |
-| 13 | Admin dark mode | Light only | The admin can switch, and every screen stays readable |
-| 14 | Complementary product recommendations | Related Products (same category) only; nothing says which products go together | An admin can link products and they are shown |
-| 15 | Registration and order-confirmation emails | Not sent; the FAQ now says so | A real order email arrives |
-| 16 | Photo compression on upload | Product photos are stored as uploaded, often 1.5 MB or more | Uploads are resized and converted |
+| # | Requirement | Prio | Built | Automatic tests | MariaDB | Browser | Production | Still needed | Your approval |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Razorpay settings, Test and Live | P0 | Done | Yes, stand-in | Yes | Yes | No | Live keys; one approved real payment | Go live |
+| 2 | Razorpay refunds and their webhook events | P1 | Done, sending off | Yes, stand-in | Yes, raced | Yes | No | Add 2 webhook events; one approved real refund | Refund rules |
+| 3 | NimbusPost serviceability, booking, cancelling, tracking | P0 | Done | Yes, stand-in | Yes, raced | Pages only | No | Key; one approved real parcel | First booking |
+| 4 | NimbusPost settings page, encrypted | P0 | Done | Yes, stand-in | Yes | Yes | No | Key and secret | – |
+| 5 | Customer order tracking timeline | P1 | Done | Yes | Yes | Yes | No | A real parcel | – |
+| 6 | Email settings page | P0 | Done | Yes, stand-in | Yes | Yes | No | Mailbox | Mailbox |
+| 7 | Order emails to customers and administrators, editor, history | P0 | Done, all off | Yes, stand-in | Yes | Yes | No | #6 | Wording |
+| 8 | Password reset really arrives | P0 | Done | Yes, stand-in | Yes | Page only | No | #6 | – |
+| 9 | Google Sign-In | P1 | Done, testers only | Yes, stand-in | Yes | Page only | You reported a real sign-in; not re-checked | Brand verification | Public opening |
+| 10 | Order life cycle and single timeline | P1 | Done | Yes | Yes | Yes | No | – | – |
+| 11 | Refund management | P1 | Done | Yes, stand-in | Yes, raced | Yes | No | #2 | Refund rules |
+| 12 | Cancellation, whole order and single items | P1 | Done, customers off | Yes | Yes, raced | Yes | No | – | Yes |
+| 13 | Returns with photos and inspection | P1 | Done, customers off | Yes | Yes, raced | Yes | No | – | Yes |
+| 14 | Cash on Delivery recording | P1 | Done | Yes | Yes | Yes | No | – | – |
+| 15 | Bank transfer check, one reference credited once | P2 | Done | Yes | Yes, raced | Yes | No | – | – |
+| 16 | Roles and permissions: nine editable roles plus Super Admin | P0 | Done | Yes | Yes | Yes | No | – | Role defaults |
+| 17 | Staff accounts | P0 | Done | Yes | Yes, raced | Yes | No | – | – |
+| 18 | Activity log | P1 | Done | Yes | Yes | Yes | No | – | Retention |
+| 19 | Stock history on every path | P1 | Done | Yes | Yes, raced | Yes | No | – | – |
+| 20 | Dashboard after refunds, returns, cancellations | P1 | Done | Yes | Yes | Yes | No | Compare one month with your records | – |
+| 21 | Reports and CSV | P1 | Done, 9 new | Yes | Yes | Yes | No | Same | – |
+| 22 | Admin dark mode | P2 | Done | Yes | Yes | Yes, all pages | No | – | – |
+| 23 | Complementary products | P2 | Done | Yes | Yes | Yes | No | Choose the pairs | – |
+| 24 | Content and policies | P1 | Tools done; texts are yours | Yes | Yes | Yes | No | Approved wording | Yes |
+| 25 | Smaller pictures | P2 | Done | Yes | Yes | Yes | No | Run `images:sizes` | – |
+| 26 | Product sharing | P1 | Done | Yes | Yes | Yes | Popup seen; links not followed | Paste test on your accounts | – |
+| 27 | Search engine data | P1 | Done | Yes | Yes | Yes | Old state only | Deploy | Address change, #8 of the checklist |
+| 28 | Session lengths | P1 | Done | Yes | Yes | No | Cookie showed 2 h instead of 24 h | `SESSION_LIFETIME` in `.env` | – |
+| 29 | Speed and size | P2 | Measured, slow parts fixed | Yes | Yes | Yes | No | Hostinger itself and many visitors not tested | – |
+| 30 | Security review | P0 | Done | Yes | Yes | – | Read-only checks on 26 Dec | `composer audit`, two-step sign-in for staff | – |
+| 31 | Screen sizes and accessibility | P1 | Done | Yes | – | Chrome, WebKit engine | No | Real phones, Safari itself, Firefox, screen reader | – |
+| 32 | Upgrade keeps old data | P0 | Done | Yes | Yes, value by value | – | No | Copy of real data without personal details | – |
+| 33 | Deployment, rollback, local guide | P1 | Done | – | Old code on new database tried | – | No | – | Deployment |
+| 34 | Hide buttons a person may not use | P1 | Done | Yes, all roles | Yes | Yes | No | – | – |
+| 35 | Dashboard links for limited roles | P1 | Done | Yes, all roles | Yes | Yes | No | – | – |
+| 36 | Limits on repeated requests | P1 | Done | Yes | Yes | – | No | – | – |
+| 37 | Mail server address check | P1 | Done | Yes, stand-in | Yes | – | No | #6 | – |
+| 38 | Clean product, category and blog addresses with redirects | P1 | Done, not run | Yes | Yes | – | No | Dry run on the server | Yes |
+| 39 | Brand spelling in product names and brand field | P2 | Not changed; data is yours | – | – | – | – | Edit in admin | Yes |
+| 40 | One cart, one order | P0 | Fixed (was in 016dbd3) | Yes | Yes, raced | – | No | – | – |
+| 41 | Second payment for the same order is found and refunded | P0 | Done | Yes, stand-in | Yes, raced | Yes | No | – | – |
+| 42 | Alert when an outside service stops answering | P1 | Done | Yes, stand-in | Yes | – | No | #6 | – |
+| 43 | Drafts, planned publishing and versions for texts | P2 | Done | Yes | Yes | Yes | No | – | – |
+| 44 | Banner and reel forms | P1 | Fixed (was in 016dbd3) | – | – | Yes | No | – | – |
+| 45 | ₹60 below ₹499, never free by accident | P0 | Done. An empty, zero or unusable setting now charges ₹60 | Yes, all payment methods | Yes | Yes | No | Save the two amounts once | Confirmed |
+| 46 | Automatic pickup of returns by NimbusPost | P2 | **Not built** | – | – | – | – | NimbusPost must confirm that their API offers it | – |
+| 47 | Tests can not empty the real database | P0 | Done | Tried | – | – | – | – | – |
+| 48 | Packing slip | P2 | Done | Yes | Yes | Chrome print to A4, WebKit on screen | No | – | – |
+| 49 | Security updates of the PHP packages | P0 | Done, own commit | Yes, whole suite | Yes | Yes | **Live runs the old versions** | `composer audit` on your computer | Deployment |
+| 50 | One authorised person may approve refunds | P1 | Switch exists, off | Yes | Yes | Yes | No | – | Decision 8 |
+| 51 | Laravel 13 | P1 | **Not started.** Laravel 12 gets security fixes until 24 February 2027 | – | – | – | – | Own project | – |
 
-## Built, to verify for real
+## What this replaces
 
-| # | Requirement | Evidence so far | Done when |
-|---|---|---|---|
-| 7 | Instagram and YouTube link acceptance | Fixed and covered by automated tests of the page URLs and share previews; never pasted into either app | A live product link is accepted and opens correctly in both |
-| 8 | Google authentication | Tested with a stand-in Google only | A real sign-in succeeds on the live site (testers only) |
-| 9 | Razorpay payments | Automated tests only | A Test Mode payment and its webhook are confirmed, then one approved live payment |
-| 10 | NimbusPost shipping | Automated tests only | `nimbuspost:check` passes live, then one approved real booking is tracked |
-| 11 | Real mobile devices | Emulated screen sizes only | Checked on a real Android phone and a real iPhone |
-| 12 | Email delivery | Simulated only | `mail:check --to=` and a real password reset arrive |
-| 17 | Scalability and load | No load test was run. Queries per page were counted: 35 at most in admin, 52 on the homepage | A load test on a staging copy with agreed visitor numbers |
+Batches A to C were lost and have been rebuilt from `016dbd3`. The old figures (1,296 tests, 9,817 assertions, 71 or 72 migrations, 25 modules, 276 admin routes) belong to the lost version. They are not evidence for this one. Current figures: [qa/tests.md](qa/tests.md).
 
-## Decisions needed
+| Older statement | Now |
+|---|---|
+| The permission package is unused | It decides every admin address |
+| Nine or ten roles | Nine editable roles plus Super Admin, which is a flag on the account |
+| Blog addresses are not covered | Covered, with redirects |
+| Cancellation, return and refund emails are locked | Available; off like all others |
+| Partial cancellation, refund-aware revenue, dark mode, picture sizes, related products not built | Built |
 
-- How long to keep order details and UPI screenshots of deleted accounts (business and tax/legal adviser).
-- Final wording of the privacy policy (`docs/google-sign-in.md`, section 6).
-- The content items in [content-checklist.md](content-checklist.md).
+Decisions: [business-approval.md](business-approval.md). Steps with real services: [production-readiness.md](production-readiness.md).

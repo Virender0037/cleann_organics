@@ -85,9 +85,9 @@ Status below reflects this repo's actual git state (verify with `git log`/`grep 
 
 **Reports** — real controllers (sales/orders/products/customers/inventory/payments/coupons/returns), each with export.
 
-**Administration** (admin audit 2026-09-20): only the admin **Users list** is real (read-only). Users create/edit, Roles, Permissions and Activity Logs are static `Route::view` mock-ups with sample data — they now show a `<x-admin.not-implemented>` banner and disabled forms. Spatie roles/permissions are installed but **unused**: admin access is the `superadmin` middleware on `users.role`.
+**Administration** (2026-12-26): staff users, roles, permissions and activity logs are real. See "Operations release" below.
 
-**Known gaps found by the admin audit (not built, not faked):** no order-cancel path (admin status flow is confirmed→packed→shipped→delivered only; `cancelled_at`/`cancellation_reason` are never written, so no stock-restore-on-cancel); Returns are approve/reject flags only — nothing in the storefront creates a `ReturnRequest`, and approving neither refunds nor restocks; Payment refunds and Packing Slip are disabled with a "not available yet" label (Shipping Label now links to the NimbusPost label once a shipment is booked); `ShippingMethod` is not connected to checkout; Razorpay keys are managed in Settings → Payment Gateway, with `.env` as fallback (Settings → Payment shows a read-only status; the old Stripe/Razorpay-key/currency/toggle rows are no longer shown or written, but are not deleted); Stripe is not integrated. Header and footer logos are independent since 2026-10-18 (see "Storefront QA pass" below).
+**Known gaps:** `ShippingMethod` is not connected to checkout; Stripe is not integrated; the way back of a return is recorded by hand (no NimbusPost reverse API confirmed).
 
 Update this list as work lands — don't rely on chat history to track this.
 
@@ -147,7 +147,7 @@ Payment-proof screenshots are stored on the **private `local` disk** (`storage/a
 Business rules live in **one place**: `App\Services\Storefront\StorefrontSettings` (typed reader over the admin-editable `storefront` settings group — Admin → Settings → Storefront & Offers). Cart, checkout, shipping, vouchers and the homepage all read it, so they cannot disagree.
 
 - **Prices are tax-inclusive.** The admin/listed price is the final customer price; GST is only a *breakup* extracted backwards (`amount × rate ÷ (100 + rate)`, per line, after its share of any coupon) into `orders.tax_amount` / `order_items.tax_amount`. It is never added to `grand_total` (`CheckoutService::taxAmount()`, `includedTaxByLine()`). Cart/checkout/PDP say "Inclusive of all taxes".
-- **Shipping / offers** are judged on `CheckoutService::eligibleAmount()` = subtotal − discount, before shipping. Below the free-shipping threshold (₹499, confirmed 2026-12-19; an order of exactly ₹499 ships free) the existing zone/rate logic applies unchanged, falling back to the admin `flat_shipping_charge` (null/0 until configured — no amount is invented). Two offers only: ≥₹499 free shipping + gift; ≥₹999 free shipping + gift + ₹150 voucher (`StorefrontSettings::offers()`, rendered by `<x-frontend.offer-bar>` on cart and checkout).
+- **Shipping / offers** are judged on `CheckoutService::eligibleAmount()` = subtotal − discount, before shipping. Below the free-shipping threshold (₹499, confirmed 2026-12-19; an order of exactly ₹499 ships free) the existing zone/rate logic applies unchanged, falling back to the admin `flat_shipping_charge`. A missing, zero or unusable saved amount uses `StorefrontSettings::DEFAULT_FLAT_SHIPPING_CHARGE` (₹60, approved 2026-12-27) / the ₹499 default, never free shipping. Two offers only: ≥₹499 free shipping + gift; ≥₹999 free shipping + gift + ₹150 voucher (`StorefrontSettings::offers()`, rendered by `<x-frontend.offer-bar>` on cart and checkout).
 - **₹150 voucher** = an ordinary `Coupon` (fixed, `usage_limit` 1) with `user_id` (only that customer can redeem) and `source_order_id` (UNIQUE — makes issuing idempotent at DB level). `VoucherService` issues it from an `Order::updated` hook in `AppServiceProvider` when `order_status` first becomes `delivered`, from any code path that saves the model. Validity days / min order are admin-configurable (validity defaults to 365 days, not client-specified).
 - **Reviews**: only a customer with a **delivered** order containing the product, once per product (`ReviewEligibility`, enforced in `StoreProductReviewRequest`; also gates the "Write a Review" links on order pages).
 - **COD wording**: customers see "Payment on Delivery" via `Order::customerPaymentLabel()`; the stored `payment_status` stays `pending`. Admin screens use the raw value. Dashboard "Total/Active Orders" link to `/order-history` and `/order-history?status=active` (`Order::ACTIVE_STATUSES`).
@@ -373,6 +373,21 @@ Rules: `docs/design-system.md`. Audit, requirement matrix, deploy and rollback: 
 - **Homepage sections** are switched by `home_show_*` (`StorefrontSettings::HOME_SECTIONS`).
 - **Integrations page** says "Connected" only after a check that really ran.
 - **CSV exports** prefix formula-like text with an apostrophe (`CsvExporter::safeCell()`); the import reader removes it.
+
+## Operations release (2026-12-26): staff, order life cycle, refunds, stock, reports
+
+Guides are in `docs/` (tracker: `docs/pending-requirements.md`). Rules that code must keep:
+
+- **Admin access**: `App\Support\AdminAccess` maps every `admin.*` route to a permission; an unmapped route is refused, so a new route needs a mapping there. In Blade use `@adminroute('name')`, `@adminurl($url)`, `@admincan('module.action')`. Do not put another `@directive` or a word character directly after `@endadminroute`. Super Admin = `users.role = superadmin`; staff = `users.role = staff` plus a Spatie role on the `admin` guard.
+- **Money** is counted in whole paise (`App\Support\Money`). Income, refunds and net come from `App\Services\Finance\{Ledger,OrderMoney,ItemSales}`; definitions in `docs/business-metrics.md`. Never sum `orders.grand_total` for a report.
+- **Stock** changes only through `App\Services\Inventory\StockService`, which writes `stock_movements` (append-only).
+- **Lock order**: payment, order, then cancellation / return / refund / shipment, then variants by id. Checkout: cart, coupon, order insert, variants. Another order causes deadlocks; `tests/Race` checks it.
+- **Outside calls** (Razorpay refund, courier cancel) run outside the transaction. No answer means "unknown": ask (`orders:reconcile`), never send again.
+- **Emails** go through `Notifier` with a once-key, after commit. Templates allow the listed `{placeholders}` only.
+- **Integration values** (`NimbusPostConfig`, `MailConfig`, `RazorpayConfig`): admin values, encrypted, win over `.env`. Never show or log them.
+- **Order policies** (`OrderPolicies`) are off by default. Do not change a default without the owner's decision (`docs/business-approval.md`).
+- **Uploads**: use `image_sizes()` for `srcset`; `ImageSizes` makes WebP copies and never touches the original.
+- **Tests** also run on MariaDB: `vendor/bin/phpunit -c phpunit.mariadb.xml` (database `cleann_test`). `tests/TestCase.php` stops when the database is not a test database. `tests/{Race,Upgrade,Performance}/run.php` are separate and insist on their own database names.
 
 ## Workflow: implementing a module
 
