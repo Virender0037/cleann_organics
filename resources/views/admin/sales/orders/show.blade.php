@@ -312,10 +312,10 @@
                                 Invoice (Print / Save as PDF)
                             </a>@endadminroute
 
-                            <button class="btn btn-light-secondary" disabled aria-disabled="true" title="Not available yet — no packing-slip document has been built">
-                                <i class="ph ph-package me-1"></i>
-                                Packing Slip <small>(not available yet)</small>
-                            </button>
+                            @adminroute('admin.sales.orders.packing-slip')<a href="{{ route('admin.sales.orders.packing-slip', $order) }}" target="_blank" rel="noopener" class="btn btn-light-secondary">
+                                <i class="ph ph-package me-1" aria-hidden="true"></i>
+                                Print Packing Slip
+                            </a>@endadminroute
 
                             @if ($order->activeShipment?->label_url)
                                 <a href="{{ $order->activeShipment->label_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-light-primary">

@@ -95,7 +95,7 @@ final class AdminAccess
     ];
 
     private const ACTIONS = [
-        'index' => 'view', 'show' => 'view', 'print' => 'view',
+        'index' => 'view', 'show' => 'view', 'print' => 'view', 'packing-slip' => 'view',
         'create' => 'create', 'store' => 'create',
         'edit' => 'update', 'update' => 'update', 'toggle' => 'update', 'status' => 'update', 'bulk' => 'update', 'update-status' => 'update',
         'destroy' => 'delete',

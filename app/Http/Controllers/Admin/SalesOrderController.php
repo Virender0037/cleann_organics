@@ -138,6 +138,19 @@ class SalesOrderController extends Controller
         ]);
     }
 
+    /** For the person who packs: what goes into the parcel and where it goes. No prices, no payment details. */
+    public function packingSlip(Order $order): View
+    {
+        $order->load(['items.variant:id,variant_name', 'activeShipment']);
+
+        return view('admin.sales.orders.packing-slip', [
+            'order' => $order,
+            'items' => $order->items->where('quantity', '>', 0)->values(), // fully cancelled lines stay out of the box
+            'company' => Setting::cached('general'),
+            'warning' => $order->fulfilmentBlockedReason(),
+        ]);
+    }
+
     /**
      * Moves an order forward through fulfilment (confirmed → packed →
      * shipped → delivered). Saved through the model (not a bulk query) so

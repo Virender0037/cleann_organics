@@ -461,6 +461,7 @@ Route::prefix('admin')
             Route::get('/orders/export', [SalesOrderController::class, 'export'])->name('orders.export');
             Route::get('/orders/{order}', [SalesOrderController::class, 'show'])->name('orders.show');
             Route::get('/orders/{order}/print', [SalesOrderController::class, 'print'])->name('orders.print');
+            Route::get('/orders/{order}/packing-slip', [SalesOrderController::class, 'packingSlip'])->name('orders.packing-slip');
             Route::patch('/orders/{order}/status', [SalesOrderController::class, 'updateStatus'])->name('orders.status.update');
             Route::patch('/orders/{order}/note', [SalesOrderController::class, 'updateNote'])->name('orders.note.update');
             // Shipping / fulfilment (NimbusPost). Each action re-checks that the shipment belongs to the order.
