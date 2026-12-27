@@ -189,7 +189,7 @@ class GoogleSignInSettingsTest extends TestCase
         $this->callbackWith(['state' => $params['state'], 'code' => 'c'])->assertRedirect(self::URL);
 
         $this->assertSame('failed', $this->settings()->verification_status);
-        $this->get(self::URL)->assertSee('Google rejected the Client ID or Client Secret');
+        $this->get(self::URL)->assertOk()->assertSee('Google rejected the Client ID or Client Secret');
         $this->send('access', ['mode' => 'everyone', 'current_password' => 'password'])->assertSessionHasErrors('revision');
     }
 

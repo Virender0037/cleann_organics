@@ -70,6 +70,7 @@ class GoogleVerification
             'verification_message' => $message,
             'last_verified_at' => now(),
         ])->save();
+        $settings->timestamps = true; // off, Eloquent also reads updated_at as plain text
 
         AuthProviderAudit::create([
             'provider' => GoogleSignInConfig::PROVIDER,

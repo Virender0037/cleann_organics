@@ -5,7 +5,7 @@
 | | SQLite (in memory) | MariaDB 10.11.14 |
 |---|---|---|
 | Tests | 1,359 | the same 1,359 |
-| Assertions | 11,528 | 11,528 |
+| Assertions | 11,529 | 11,529 |
 | Failed / skipped | 0 / 0 | 0 / 0 |
 | Duration | about 1.5 minutes | about 2 minutes |
 
