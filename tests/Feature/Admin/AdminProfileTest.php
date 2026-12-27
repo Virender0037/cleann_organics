@@ -216,4 +216,24 @@ class AdminProfileTest extends TestCase
     {
         $this->get('/admin/profile')->assertRedirect('/admin/login');
     }
+
+    public function test_each_person_keeps_their_own_colour_scheme(): void
+    {
+        [$dark, $other] = User::factory()->count(2)->create(['role' => 'superadmin', 'status' => 'active']);
+
+        $this->actingAs($dark)->get('/admin/dashboard')->assertSee('data-ap-theme="light" data-bs-theme="light"', false);
+        $this->put(route('admin.profile.theme'), ['theme' => 'purple'])->assertSessionHasErrors('theme');
+        $this->putJson(route('admin.profile.theme'), ['theme' => 'dark'])->assertOk()->assertJson(['theme' => 'dark']);
+        $this->get('/admin/dashboard')->assertSee('data-ap-theme="dark" data-bs-theme="dark"', false);
+
+        // "System" is decided in the browser, before the first paint.
+        $this->put(route('admin.profile.theme'), ['theme' => 'system'])->assertRedirect();
+        $this->get('/admin/dashboard')->assertSee('data-ap-theme="system" data-bs-theme="light"', false)->assertSee('prefers-color-scheme: dark', false);
+        $this->assertNull($other->fresh()->admin_theme);
+    }
+
+    public function test_customers_cannot_set_an_admin_colour_scheme(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'customer']))->put(route('admin.profile.theme'), ['theme' => 'dark'])->assertRedirect(route('admin.login'));
+    }
 }

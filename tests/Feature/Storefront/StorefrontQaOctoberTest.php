@@ -71,23 +71,25 @@ class StorefrontQaOctoberTest extends TestCase
     public function test_header_and_footer_logos_are_independent_and_fall_back_to_the_default_logo(): void
     {
         Storage::fake('public');
+        // The visible page only: the structured data for search engines names the logo too.
+        $visible = fn () => preg_replace('#<script type="application/ld\+json">.*?</script>#s', '', $this->get('/')->getContent());
 
         $this->saveGeneral(['logo' => UploadedFile::fake()->image('default.png', 800, 200)])->assertSessionHasNoErrors();
         $default = Setting::group('general')['logo'];
 
-        $html = $this->get('/')->getContent();
+        $html = $visible();
         $this->assertSame(2, substr_count($html, Storage::url($default)), 'both slots use the default logo');
         $this->assertStringNotContainsString('footer__brand-info-logo--own', $html);
 
         $this->saveGeneral(['header_logo' => UploadedFile::fake()->image('header.png', 800, 200)])->assertSessionHasNoErrors();
         $header = Setting::group('general')['header_logo'];
 
-        $html = $this->get('/')->getContent();
+        $html = $visible();
         $this->assertSame(1, substr_count($html, Storage::url($header)), 'only the header uses the header logo');
         $this->assertSame(1, substr_count($html, Storage::url($default)), 'the footer keeps the default logo');
 
         $this->saveGeneral(['footer_logo' => UploadedFile::fake()->image('footer.png', 800, 200)])->assertSessionHasNoErrors();
-        $html = $this->get('/')->getContent();
+        $html = $visible();
         $this->assertStringContainsString(Storage::url(Setting::group('general')['footer_logo']), $html);
         $this->assertStringContainsString('footer__brand-info-logo--own', $html);
         $this->assertStringContainsString(Storage::url($header), $html, 'replacing the footer logo leaves the header alone');

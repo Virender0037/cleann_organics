@@ -785,9 +785,9 @@ class NimbusPostFulfilmentTest extends TestCase
             ->expectsOutputToContain('Set NIMBUSPOST_WAREHOUSE_ID to one of the warehouse ids listed above')
             ->assertFailed();
 
-        // Shipment-related calls still refuse to run without the warehouse id.
+        // Creating an order still refuses to run without the warehouse id; tracking needs only the key pair.
         $this->expectException(NimbusPostNotConfigured::class);
-        app(NimbusPostService::class)->track('AWB1');
+        app(NimbusPostService::class)->createOrder([]);
     }
 
     public function test_check_command_verifies_auth_and_warehouse_without_printing_secrets(): void

@@ -130,11 +130,11 @@ class MailRecoveryTest extends TestCase
         $this->artisan('mail:check')->expectsOutputToContain('not delivered')->assertFailed();
     }
 
-    public function test_admin_email_page_says_its_values_are_not_used(): void
+    public function test_admin_email_page_says_which_settings_send_the_mail(): void
     {
         $this->actingAsAdmin(User::factory()->create(['role' => 'superadmin', 'status' => 'active'])->fresh());
 
-        $this->get('/admin/settings/email')->assertOk()->assertSee('not used to send email yet')->assertDontSee('Send Test Email');
+        $this->get('/admin/settings/email')->assertOk()->assertDontSee('not used to send email yet')->assertSee("The server's .env file");
     }
 
     public function test_live_site_without_a_mail_server_does_not_claim_a_reset_email_was_sent(): void

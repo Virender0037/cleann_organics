@@ -10,6 +10,23 @@ abstract class TestCase extends BaseTestCase
 {
     private string $configuredDefaultGuard = 'web';
 
+    /**
+     * The tests empty their database. A cached configuration (`php artisan config:cache`) makes Laravel ignore the
+     * database named in phpunit.xml and use the one in .env, so stop before anything is touched.
+     */
+    public function createApplication()
+    {
+        $app = parent::createApplication();
+        $database = (string) $app['config']->get('database.connections.'.$app['config']->get('database.default').'.database');
+
+        if ($database !== ':memory:' && ! str_contains(basename($database), '_test')) {
+            fwrite(STDERR, "\nStopped: the tests would empty the database \"{$database}\". Run: php artisan config:clear\n");
+            exit(1);
+        }
+
+        return $app;
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -35,7 +52,7 @@ abstract class TestCase extends BaseTestCase
 
         parent::actingAs($user, $guard);
 
-        if ($guard === null && ($user->role ?? null) === 'superadmin') {
+        if ($guard === null && in_array($user->role ?? null, ['superadmin', 'staff'], true)) {
             $this->actingAsAdmin($user);
         }
 

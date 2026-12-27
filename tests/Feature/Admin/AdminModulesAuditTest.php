@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Address;
 use App\Models\ContactMessage;
 use App\Models\Coupon;
 use App\Models\Order;
@@ -209,17 +210,14 @@ class AdminModulesAuditTest extends TestCase
 
     // ------------------------------------------- Placeholders & settings honesty
 
-    public function test_administration_placeholders_say_they_are_not_implemented_and_forms_are_disabled(): void
+    public function test_administration_placeholders_are_now_real_screens(): void
     {
         $admin = $this->admin();
 
-        foreach (['roles.index', 'roles.create', 'roles.edit', 'permissions.index', 'activity-logs.index', 'users.create', 'users.edit'] as $name) {
+        foreach (['roles.index', 'roles.create', 'permissions.index', 'activity-logs.index', 'users.index', 'users.create'] as $name) {
             $html = $this->actingAs($admin)->get(route("admin.administration.$name"))->assertOk()->getContent();
-            $this->assertStringContainsString('data-not-implemented', $html, "$name gives no not-implemented notice");
-        }
-
-        foreach (['roles.create', 'roles.edit', 'users.create', 'users.edit'] as $name) {
-            $this->assertStringContainsString('<fieldset disabled>', $this->actingAs($admin)->get(route("admin.administration.$name"))->getContent(), $name);
+            $this->assertStringNotContainsString('data-not-implemented', $html, $name);
+            $this->assertStringNotContainsString('<fieldset disabled>', $html, $name);
         }
     }
 
@@ -260,7 +258,7 @@ class AdminModulesAuditTest extends TestCase
     {
         $admin = $this->admin();
         $customer = User::factory()->create();
-        $address = \App\Models\Address::create([
+        $address = Address::create([
             'user_id' => $customer->id, 'type' => 'shipping', 'name' => 'Asha', 'phone' => '9000000000',
             'address_line_1' => '12 Original Street', 'city' => 'Ludhiana', 'state' => 'Punjab', 'country' => 'India', 'pincode' => '141001', 'is_default' => true,
         ]);
