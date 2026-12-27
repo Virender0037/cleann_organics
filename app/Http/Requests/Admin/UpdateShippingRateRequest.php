@@ -23,7 +23,7 @@ class UpdateShippingRateRequest extends FormRequest
             'min_weight' => ['required', 'numeric', 'min:0'],
             'max_weight' => ['nullable', 'numeric', 'min:0', 'gte:min_weight'],
             'shipping_charge' => ['required', 'numeric', 'min:0'],
-            'free_shipping_above' => ['nullable', 'numeric', 'min:0'],
+            'free_shipping_above' => ['nullable', 'numeric', 'gt:0'],
             'status' => ['required', 'in:active,inactive'],
         ];
     }

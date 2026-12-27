@@ -420,7 +420,8 @@ class CheckoutTest extends TestCase
             'payment_status' => 'pending',
             'order_status' => 'pending',
             'subtotal' => 300,
-            'grand_total' => 300,
+            'shipping_amount' => 60, // approved default below ₹499
+            'grand_total' => 360,
         ]);
         $this->assertDatabaseHas('order_items', [
             'order_id' => $order->id,
@@ -432,7 +433,7 @@ class CheckoutTest extends TestCase
         $this->assertDatabaseHas('payments', [
             'order_id' => $order->id,
             'payment_method' => 'cod',
-            'amount' => 300,
+            'amount' => 360,
             'status' => 'pending',
         ]);
         $this->assertDatabaseHas('product_variants', ['id' => $variant->id, 'stock_quantity' => 7]);

@@ -63,8 +63,8 @@
                 <td>{{ $rate->id }}</td>
                 <td><strong>{{ $rate->zone->name ?? '—' }}</strong></td>
                 <td>{{ number_format((float) $rate->min_weight, 2) }} kg - {{ $rate->max_weight !== null ? number_format((float) $rate->max_weight, 2).' kg' : 'and above' }}</td>
-                <td>₹{{ number_format((float) $rate->shipping_charge, 2) }}</td>
-                <td>{{ $rate->free_shipping_above !== null ? '₹'.number_format((float) $rate->free_shipping_above, 2) : '—' }}</td>
+                <td>{{ (float) $rate->shipping_charge > 0 ? '₹'.number_format((float) $rate->shipping_charge, 2) : 'Free' }}</td>
+                <td>{{ (float) $rate->free_shipping_above > 0 ? '₹'.number_format((float) $rate->free_shipping_above, 2) : '—' }}</td>
                 <td>
                     <x-admin.status-badge :status="$rate->status" />
                 </td>

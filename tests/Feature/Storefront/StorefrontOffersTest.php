@@ -173,13 +173,14 @@ class StorefrontOffersTest extends TestCase
         $this->assertEquals(499.00, (float) $order->grand_total);
     }
 
-    public function test_no_shipping_fee_is_invented_while_no_flat_charge_is_configured(): void
+    public function test_the_approved_charge_applies_while_none_is_configured(): void
     {
         $user = User::factory()->create();
 
         $order = $this->placeOrder($user, $this->variant($this->product(), 100));
 
-        $this->assertEquals(0.00, (float) $order->shipping_amount);
+        $this->assertEquals(60.00, (float) $order->shipping_amount);
+        $this->assertEquals(160.00, (float) $order->grand_total);
     }
 
     // ------------------------------------------------------------------

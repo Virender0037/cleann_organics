@@ -34,8 +34,8 @@ class AdminAlerts
             [$returns, 'ph-arrow-counter-clockwise', 'return request', 'return requests', route('admin.sales.returns.index', ['status' => 'requested'])],
             [$reviews, 'ph-star', 'review to approve', 'reviews to approve', route('admin.catalog.reviews.index', ['status' => 'pending'])],
             [$messages, 'ph-envelope-simple', 'unread message', 'unread messages', route('admin.cms.contact-messages.index', ['status' => 'unread'])],
-            // Without it, a parcel that fits no shipping rate (its weight, an unknown region) is sent for free.
-            [(int) (app(StorefrontSettings::class)->flatShippingCharge() === null), 'ph-truck', 'shipping setting missing: set the flat charge for orders that fit no rate', '', route('admin.settings.storefront.index')],
+            // Orders are still charged (StorefrontSettings defaults), but nobody has confirmed the amounts.
+            [(int) app(StorefrontSettings::class)->shippingNeedsSaving(), 'ph-truck', 'shipping setting to confirm: built-in amounts are used until you save', '', route('admin.settings.storefront.index')],
             [$out, 'ph-package', 'variant out of stock', 'variants out of stock', route('admin.inventory.out-of-stock.index')],
         ])->filter(fn (array $row) => $row[0] > 0 && AdminAccess::allowsUrl($row[4]))->map(fn (array $row) => [
             'icon' => $row[1],

@@ -19,14 +19,14 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label for="fld-free-shipping-threshold" class="form-label">Free shipping threshold (₹) *</label>
-                        <input id="fld-free-shipping-threshold" type="number" step="0.01" min="0" name="free_shipping_threshold" class="form-control @error('free_shipping_threshold') is-invalid @enderror" value="{{ old('free_shipping_threshold', $settings['free_shipping_threshold'] ?? \App\Services\Storefront\StorefrontSettings::DEFAULT_FREE_SHIPPING_THRESHOLD) }}" required>
+                        <input id="fld-free-shipping-threshold" type="number" step="0.01" min="1" name="free_shipping_threshold" class="form-control @error('free_shipping_threshold') is-invalid @enderror" value="{{ old('free_shipping_threshold', app(\App\Services\Storefront\StorefrontSettings::class)->freeShippingThreshold()) }}" required>
                         <div class="form-text">An order of exactly this amount ships free. Applies to merchandise value after coupon discount, before shipping. Prices already include tax. FAQ answers and CMS pages can show this amount with <code>{free_shipping_threshold}</code>.</div>
                         @error('free_shipping_threshold') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label for="fld-flat-shipping-charge" class="form-label">Flat shipping charge below threshold (₹)</label>
-                        <input id="fld-flat-shipping-charge" type="number" step="0.01" min="0" name="flat_shipping_charge" class="form-control @error('flat_shipping_charge') is-invalid @enderror" value="{{ old('flat_shipping_charge', $settings['flat_shipping_charge'] ?? '') }}" placeholder="Not configured">
-                        <div class="form-text">Used when no Shipping Zone rate matches the delivery address. Leave empty and orders below the threshold ship at ₹0 — <strong>set this before go-live</strong>. Zone rates configured under Shipping still take precedence.</div>
+                        <label for="fld-flat-shipping-charge" class="form-label">Flat shipping charge below threshold (₹) *</label>
+                        <input id="fld-flat-shipping-charge" type="number" step="0.01" min="1" name="flat_shipping_charge" class="form-control @error('flat_shipping_charge') is-invalid @enderror" value="{{ old('flat_shipping_charge', app(\App\Services\Storefront\StorefrontSettings::class)->flatShippingCharge()) }}" required>
+                        <div class="form-text">Used when no shipping zone rate matches the address or weight. Zone rates come first; a zone rate of ₹0 makes that area free.@if (app(\App\Services\Storefront\StorefrontSettings::class)->shippingNeedsSaving()) <strong>These amounts are the built-in ones. Save once to confirm them.</strong>@endif</div>
                         @error('flat_shipping_charge') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                 </div>

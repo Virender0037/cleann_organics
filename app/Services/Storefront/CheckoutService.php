@@ -156,7 +156,7 @@ class CheckoutService
             return 0.0;
         }
 
-        return $this->settings->flatShippingCharge() ?? 0.0;
+        return $this->settings->flatShippingCharge();
     }
 
     /**
@@ -198,8 +198,7 @@ class CheckoutService
     /**
      * The name of the ShippingZone the rate was resolved against — frozen
      * onto the order at placement so it survives the admin later renaming
-     * or deleting the zone. Null when nothing matched (free-shipping
-     * fallback).
+     * or deleting the zone. Null when nothing matched (flat charge).
      */
     public function shippingZoneName(Address $address): ?string
     {
@@ -213,8 +212,8 @@ class CheckoutService
      *   2. otherwise the matched ShippingZone/ShippingRate charge, unchanged
      *      from before (still honouring that rate's own free_shipping_above);
      *   3. otherwise, with no zone/rate matching, the admin flat fallback
-     *      charge — or 0 while none has been configured (never blocks
-     *      checkout over an admin data gap).
+     *      charge. A missing or unusable setting falls back to the approved
+     *      default (StorefrontSettings), never to free shipping.
      */
     public function shippingAmount(Address $address): float
     {
@@ -227,14 +226,16 @@ class CheckoutService
         $rate = $this->resolveShippingRate($address);
 
         if (! $rate) {
-            return $this->settings->flatShippingCharge() ?? 0.0;
+            return $this->settings->flatShippingCharge();
         }
 
-        if ($rate->free_shipping_above !== null && $eligible >= (float) $rate->free_shipping_above) {
+        // An amount of 0 would make every parcel of this rate free: treated as "not set".
+        if ((float) $rate->free_shipping_above > 0 && $eligible >= (float) $rate->free_shipping_above) {
             return 0.0;
         }
 
-        return (float) $rate->shipping_charge;
+        // A charge of 0 is a rate somebody saved as free. A negative one is a mistake and must not reduce the total.
+        return (float) $rate->shipping_charge < 0 ? $this->settings->flatShippingCharge() : (float) $rate->shipping_charge;
     }
 
     public function appliedCouponCode(): ?string

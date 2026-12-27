@@ -40,7 +40,7 @@
             <div class="form-check form-switch mb-3">
                 <input type="checkbox" role="switch" class="form-check-input" id="refund_second_person" name="refund_second_person" value="1" @checked($policies->on('refund_second_person')) aria-describedby="refund_second_person-help">
                 <label class="form-check-label" for="refund_second_person">A second person approves refunds</label>
-                <small class="d-block text-muted" id="refund_second_person-help">The person who requested a refund cannot approve it.</small>
+                <small class="d-block text-muted" id="refund_second_person-help">On: whoever requested a refund cannot approve it. Off: one person with the right to approve refunds may do both steps, for shops with a single administrator. Every step is recorded either way.</small>
             </div>
             <div class="form-check form-switch mb-3">
                 <input type="checkbox" role="switch" class="form-check-input" id="razorpay_refunds" name="razorpay_refunds" value="1" @checked($policies->on('razorpay_refunds')) aria-describedby="razorpay_refunds-help">

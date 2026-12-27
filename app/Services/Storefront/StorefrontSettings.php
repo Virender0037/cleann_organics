@@ -21,6 +21,12 @@ class StorefrontSettings
      */
     public const DEFAULT_FREE_SHIPPING_THRESHOLD = 499.0;
 
+    /**
+     * Charged below the threshold when no zone rate fits and the saved value is missing or unusable (confirmed by the
+     * client 2026-12-27). Free shipping must always be somebody's decision, never the result of an empty field.
+     */
+    public const DEFAULT_FLAT_SHIPPING_CHARGE = 60.0;
+
     /** Placeholder for admin-written text (FAQ answers, CMS pages, benefit cards): replaced with the live threshold. */
     public const THRESHOLD_TOKEN = '{free_shipping_threshold}';
 
@@ -47,17 +53,30 @@ class StorefrontSettings
     /** Orders at/above this (after discount, before shipping) ship free. */
     public function freeShippingThreshold(): float
     {
-        return $this->number('free_shipping_threshold', self::DEFAULT_FREE_SHIPPING_THRESHOLD);
+        return $this->positive('free_shipping_threshold') ?? self::DEFAULT_FREE_SHIPPING_THRESHOLD;
     }
 
     /**
      * Flat charge applied below the free-shipping threshold when no shipping
-     * zone/rate matches. Deliberately null until an admin configures it —
-     * no amount is invented.
+     * zone/rate matches. Missing, zero, negative or not a number: the default.
      */
-    public function flatShippingCharge(): ?float
+    public function flatShippingCharge(): float
     {
-        return $this->number('flat_shipping_charge', null);
+        return $this->positive('flat_shipping_charge') ?? self::DEFAULT_FLAT_SHIPPING_CHARGE;
+    }
+
+    /** True while the shop runs on the built-in shipping amounts because a saved one is missing or unusable. */
+    public function shippingNeedsSaving(): bool
+    {
+        return $this->positive('flat_shipping_charge') === null || $this->positive('free_shipping_threshold') === null;
+    }
+
+    /** The saved amount, or null when it is missing, zero, negative or not a plain number. */
+    private function positive(string $key): ?float
+    {
+        $value = $this->all()[$key] ?? null;
+
+        return is_numeric($value) && is_finite((float) $value) && (float) $value > 0 ? (float) $value : null;
     }
 
     /** Admin-written text with the free-shipping token filled in, so it can never quote an old amount. */

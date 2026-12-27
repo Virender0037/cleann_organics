@@ -986,7 +986,8 @@ class CartTest extends TestCase
         $response->assertOk()
             ->assertSee('Applied')
             ->assertSee('SAVE10')
-            ->assertSee('₹90.00'); // 100 - 10% discount
+            ->assertSee('₹10.00') // 10% of 100
+            ->assertSee('₹150.00'); // 100 - 10 + the 60 shipping that applies when nothing is saved
     }
 
     public function test_cart_page_coupon_box_submits_to_a_real_endpoint(): void
