@@ -363,7 +363,7 @@ html[data-bs-theme="dark"] body[data-pc-preset="preset-1"] { --bs-link-color: va
 [data-bs-theme="dark"] .ap :is(.card, .modal-content, .dropdown-menu, .list-group-item, .form-control, .form-select, .input-group-text, .page-link, .accordion-item, .toast) { border-color: var(--admin-border); background-color: var(--admin-surface); color: var(--admin-text); }
 [data-bs-theme="dark"] .ap :is(.form-control, .form-select, .input-group-text, .btn-light, .btn-light-secondary) { border-color: var(--admin-border-strong); }
 [data-bs-theme="dark"] .ap :is(.form-control, .form-select):focus { border-color: var(--admin-link); }
-[data-bs-theme="dark"] .ap :is(.form-control, .form-select):disabled, [data-bs-theme="dark"] .ap .form-control[readonly] { background-color: var(--admin-neutral-bg); color: var(--admin-muted); }
+[data-bs-theme="dark"] .ap :is(.form-control, .form-select):disabled, [data-bs-theme="dark"] .ap .form-control[readonly]:not([data-no-autofill]) { background-color: var(--admin-neutral-bg); color: var(--admin-muted); }
 [data-bs-theme="dark"] .ap .form-check-input:not(:checked) { border-color: var(--admin-border-strong); background-color: var(--admin-bg); }
 [data-bs-theme="dark"] .ap .table { --bs-table-color: var(--admin-text); --bs-table-hover-color: var(--admin-text); --bs-table-hover-bg: #1e2938; --bs-table-bg: transparent; --bs-table-border-color: var(--admin-border); border-color: var(--admin-border); }
 [data-bs-theme="dark"] .ap .btn-light-primary { background: var(--admin-primary-light); color: var(--admin-link); border-color: var(--admin-primary-light); }
@@ -386,5 +386,5 @@ html[data-bs-theme="dark"] body[data-pc-preset="preset-1"] { --bs-link-color: va
 .ap .btn-light-danger { border-color: var(--admin-danger-bg); background: var(--admin-danger-bg); color: var(--admin-danger-text); }
 .ap .btn-light-danger:hover { border-color: var(--admin-danger); background: var(--admin-danger); color: #fff; }
 .ap .btn-outline-secondary { --bs-btn-color: var(--admin-text-secondary); --bs-btn-border-color: var(--admin-border-strong); }
-.ap .form-control[readonly], .ap .form-control:disabled { opacity: 1; color: var(--admin-text-secondary); }
+.ap .form-control[readonly]:not([data-no-autofill]), .ap .form-control:disabled { opacity: 1; color: var(--admin-text-secondary); }
 .ap .form-control:focus, .ap .form-control:focus-within, .ap .form-select:focus { outline: 2px solid var(--admin-link); outline-offset: 0; }

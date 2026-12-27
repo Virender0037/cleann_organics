@@ -42,13 +42,13 @@
             </div>
             <div class="col-md-6 mb-3">
                 <label for="username" class="form-label">User name</label>
-                <input id="username" type="text" name="username" class="form-control @error('username') is-invalid @enderror" value="{{ old('username', $settings?->option('username')) }}" maxlength="255" autocomplete="off" spellcheck="false" required aria-describedby="username-help">
+                <input id="username" readonly data-no-autofill type="text" name="username" class="form-control @error('username') is-invalid @enderror" value="{{ old('username', $settings?->option('username')) }}" maxlength="255" autocomplete="off" spellcheck="false" required aria-describedby="username-help">
                 @error('username') <div class="invalid-feedback" role="alert">{{ $message }}</div> @enderror
                 <small class="text-muted" id="username-help">Usually the full mailbox address.</small>
             </div>
             <div class="col-md-6 mb-3">
                 <label for="password" class="form-label">Password</label>
-                <input id="password" type="password" name="password" class="form-control @error('password') is-invalid @enderror" placeholder="{{ $passwordSaved ? 'Saved (leave blank to keep)' : '' }}" maxlength="255" autocomplete="new-password" aria-describedby="password-help">
+                <input id="password" readonly data-no-autofill type="password" name="password" class="form-control @error('password') is-invalid @enderror" placeholder="{{ $passwordSaved ? 'Saved (leave blank to keep)' : '' }}" maxlength="255" autocomplete="new-password" aria-describedby="password-help">
                 @error('password') <div class="invalid-feedback" role="alert">{{ $message }}</div> @enderror
                 <small class="text-muted" id="password-help">Stored encrypted and never shown again.</small>
             </div>

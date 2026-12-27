@@ -24,6 +24,7 @@
 | One cart sent several times became several orders | Yes |
 | Private files could get a temporary public address through a framework route | Yes; now off |
 | A canonical address could contain something else than a web address | Yes |
+| Browsers could fill saved sign-ins into the key and secret fields of the settings pages | Yes |
 | Running the tests with a cached configuration would have emptied the real database | Yes |
 
 Response headers now sent: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and a content policy against framing.

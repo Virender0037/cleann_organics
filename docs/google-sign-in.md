@@ -127,7 +127,7 @@ Check: `curl -sI https://www.cleannorganics.com/ | head -3` shows a 301 to the n
 
 Sessions: customers stay signed in. The admin panel gets its own sign-in, so admins sign in once more.
 
-Scheduler: one cron entry, if not there yet: `* * * * * cd ~/domains/cleannorganics.com/cleann_organics && php artisan schedule:run >> /dev/null 2>&1`.
+Scheduler: one cron entry, if not there yet: see [deployment-hostinger.md](deployment-hostinger.md), step 7.
 
 Razorpay: register the Test and Live webhooks at `https://cleannorganics.com/api/webhooks/razorpay` (the non-www address), each with its own secret.
 

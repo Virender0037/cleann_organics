@@ -1,13 +1,23 @@
 # Deploying to Hostinger
 
-Only after your approval. Run the blocks over SSH, one at a time. Stop when a line fails. Never paste a password into a chat or ticket.
+Only after your approval. Never paste a password into a chat or ticket.
+
+**The short way.** One script does steps 1, 2, 4, 5 and 6, stops at the first problem and says what state the shop is in. Over SSH, once the release is on `main`:
+
+```
+cd ~/domains/cleannorganics.com/cleann_organics && git fetch origin main && git show FETCH_HEAD:tools/deploy-hostinger.sh > ~/deploy.sh && bash ~/deploy.sh
+```
+
+It refuses to start if the live version is not `016dbd3` or files were changed on the server. It makes the backups, compares orders, payments, stock and accounts before and after, and never touches `.env` or `APP_KEY`. Then continue with step 8.
+
+**The long way.** Run the blocks below one at a time. Stop when a line fails.
 
 | | |
 |---|---|
-| Expected production commit | `016dbd3` (reported, not checked) |
+| Expected production commit | `016dbd3`. The live pages match it; step 1 confirms it |
 | New release | `release/2026-12-final`, after it has been merged into `main` with your approval |
 | New `.env` values | None required. Keep `APP_KEY`: saved passwords depend on it |
-| New packages | Security updates in `composer.lock`, two small new packages ([dependencies.md](dependencies.md)). PHP 8.3 or 8.4 with `gd` including WebP; 8.2 works but gets no security fixes after December 2026 |
+| New packages | Security updates in `composer.lock`, two small new packages ([dependencies.md](dependencies.md)). The live site already runs PHP 8.3; leave it. `php -v` in SSH must also say 8.2 or newer |
 
 ## 1. Look
 
@@ -21,7 +31,8 @@ php -v | head -1
 php -r 'var_dump(function_exists("imagewebp"));'      # expect true
 php artisan db:show | head -12                         # MariaDB version, expect 10.6 or newer
 php artisan migrate:status --pending                  # expect none
-crontab -l                                            # the scheduler, see step 7
+crontab -l                                            # may be empty: the job is kept in hPanel, see step 7
+grep -c '^APP_KEY=base64:' .env                       # expect 1. Never create a new key
 ```
 
 ## 2. Back up and check the backup
@@ -115,11 +126,13 @@ If an old style or picture remains, clear the cache in hPanel → CDN.
 
 ## 7. Scheduler
 
-hPanel → Advanced → Cron Jobs, every minute:
+Set up on 27 December 2026 in hPanel → Advanced → Cron Jobs, type "Custom", every minute, and seen running:
 
 ```
-cd ~/domains/cleannorganics.com/cleann_organics && php artisan schedule:run >> /dev/null 2>&1
+/usr/bin/php /home/u184704256/domains/cleannorganics.com/cleann_organics/artisan schedule:run
 ```
+
+Hostinger never ran the usual form with `cd … && …`: it does not accept special characters such as `&&` or `>` in the command.
 
 Check with `php artisan schedule:list`.
 
@@ -138,7 +151,8 @@ Planned publishing of texts works by the clock and needs no cron. **No queue wor
 1. **Settings → Homepage & offers: flat shipping charge 60, free from 499.** If a value is missing or unusable, the shop now charges ₹60 below ₹499 instead of shipping for free, and the bell asks you to confirm.
 2. `grep SESSION_LIFETIME .env` must say 1440. The live cookie showed 2 hours.
 3. Leave Settings → Order policies as it is.
-4. Go through [production-readiness.md](production-readiness.md).
+4. Fill in the "after" column of [integration-acceptance.md](integration-acceptance.md). A difference means: go back.
+5. Then switch the services on in the order given there.
 
 ## 9. Check
 

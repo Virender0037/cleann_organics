@@ -1,5 +1,7 @@
 # From local tests to real use
 
+> The state of each service today and the exact plan for the first payment, parcel and email: [integration-acceptance.md](integration-acceptance.md).
+
 Each step uses a real service, so each needs your go-ahead and is done by you or with you. Write date, person and order number behind it; only then is it proven.
 
 | Step | What to do | Passed when |

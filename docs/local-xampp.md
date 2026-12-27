@@ -47,12 +47,24 @@ Compare the first line with the commit in my report. `origin/main` must still be
 ## 4. A separate folder
 
 ```
-git worktree add C:\xampp\htdocs\cleann_release release/2026-12-final
-cd C:\xampp\htdocs\cleann_release
+git worktree add C:\xampp\htdocs\cleann_organics_release release/2026-12-final
+cd C:\xampp\htdocs\cleann_organics_release
 git status
 ```
 
 Expect "On branch release/2026-12-final" and "nothing to commit".
+
+## 4b. The security and QA fixes of 27 December
+
+These are **not committed yet**. Put `cleann-organics-security-qa-fixes.patch` in `C:\cleann-backup`, stay in the release folder:
+
+```
+git log -1 --format=%H
+git apply --check C:\cleann-backup\cleann-organics-security-qa-fixes.patch
+git apply C:\cleann-backup\cleann-organics-security-qa-fixes.patch
+```
+
+The first line must show `c5867e95e1a101b783ee4e714c2987c8499b8b2d`. `--check` prints nothing when the patch fits.
 
 ## 5. Packages
 
@@ -158,7 +170,7 @@ It uses `cleann_race` and refuses any database whose name does not end in `_race
 php artisan serve
 ```
 
-Leave the window open. Use `http://127.0.0.1:8000`, not `localhost/cleann_release/public`.
+Leave the window open. Use `http://127.0.0.1:8000`, not `localhost/cleann_organics_release/public`.
 
 ## 14. Shop
 
@@ -195,6 +207,6 @@ Leave the window open. Use `http://127.0.0.1:8000`, not `localhost/cleann_releas
 
 Stop the server with Ctrl+C. Your old project still works as before. You can leave the folder and the databases.
 
-To remove the folder later: `git worktree remove C:\xampp\htdocs\cleann_release`, from the old project. **This deletes that folder** with its `.env` and copied pictures; it refuses if you changed files there. The branch stays.
+To remove the folder later: `git worktree remove C:\xampp\htdocs\cleann_organics_release`, from the old project. **This deletes that folder** with its `.env` and copied pictures; it refuses if you changed files there. The branch stays.
 
-Without internet access to GitHub, the same code is in `cleann-organics-final-cumulative-source.zip`: unpack it into `C:\xampp\htdocs\cleann_release` and start at step 5.
+Without internet access to GitHub, the same code is in `cleann-organics-final-cumulative-source.zip`: unpack it into `C:\xampp\htdocs\cleann_organics_release` and start at step 5.

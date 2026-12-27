@@ -370,4 +370,16 @@ class AdminPanelRedesignTest extends TestCase
         $rows = app(SpreadsheetImportReader::class)->parse($file)['rows'];
         $this->assertSame(['=kept as typed', "'quoted"], [$rows[0]['data']['name'], $rows[1]['data']['name']]);
     }
+
+    /** Seen on the live site: Chrome put an email address into the Razorpay key field. Saving would have replaced the key. */
+    public function test_browsers_cannot_fill_key_and_secret_fields_by_themselves(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'superadmin']));
+        $pages = ['admin.settings.payment-gateway.razorpay' => 6, 'admin.settings.authentication.google' => 2, 'admin.settings.nimbuspost.index' => 2, 'admin.settings.email.index' => 2];
+
+        foreach ($pages as $route => $fields) {
+            $this->assertSame($fields, substr_count($this->get(route($route))->assertOk()->getContent(), 'readonly data-no-autofill'), $route);
+        }
+        $this->assertStringContainsString("removeAttribute('readonly')", file_get_contents(public_path('assets/js/admin-panel.js')));
+    }
 }

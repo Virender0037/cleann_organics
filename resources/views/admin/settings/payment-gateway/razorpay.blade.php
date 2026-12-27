@@ -178,18 +178,18 @@
                             <div class="mb-3">
                                 <label class="form-label" for="{{ $credMode }}_key_id">{{ ucfirst($credMode) }} API Key ID</label>
                                 <input type="text" class="form-control @error($credMode.'_key_id') is-invalid @enderror" id="{{ $credMode }}_key_id" name="{{ $credMode }}_key_id"
-                                       placeholder="{{ $status[$credMode]['key_id'] ?: 'rzp_'.$credMode.'_…' }}" spellcheck="false" autocomplete="off">
+                                       placeholder="{{ $status[$credMode]['key_id'] ?: 'rzp_'.$credMode.'_…' }}" spellcheck="false" autocomplete="off" readonly data-no-autofill>
                                 <small class="text-muted">Saved: {{ $status[$credMode]['key_id'] ?: 'none' }}. Must start with <code>rzp_{{ $credMode }}_</code>.</small>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label" for="{{ $credMode }}_key_secret">{{ ucfirst($credMode) }} API Key Secret</label>
                                 <input type="password" class="form-control @error($credMode.'_key_secret') is-invalid @enderror" id="{{ $credMode }}_key_secret" name="{{ $credMode }}_key_secret"
-                                       placeholder="{{ $status[$credMode]['key_secret_set'] ? '•••••••• saved — leave blank to keep' : 'Not set' }}" autocomplete="new-password">
+                                       placeholder="{{ $status[$credMode]['key_secret_set'] ? '•••••••• saved — leave blank to keep' : 'Not set' }}" autocomplete="new-password" readonly data-no-autofill>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label" for="{{ $credMode }}_webhook_secret">{{ ucfirst($credMode) }} Webhook Secret</label>
                                 <input type="password" class="form-control @error($credMode.'_webhook_secret') is-invalid @enderror" id="{{ $credMode }}_webhook_secret" name="{{ $credMode }}_webhook_secret"
-                                       placeholder="{{ $status[$credMode]['webhook_secret_set'] ? '•••••••• saved — leave blank to keep' : 'Not set' }}" autocomplete="new-password">
+                                       placeholder="{{ $status[$credMode]['webhook_secret_set'] ? '•••••••• saved — leave blank to keep' : 'Not set' }}" autocomplete="new-password" readonly data-no-autofill>
                             </div>
                             <button type="submit" form="test-{{ $credMode }}" class="btn btn-outline-primary btn-sm" @disabled($status[$credMode]['key_id'] === '' || ! $status[$credMode]['key_secret_set'])>
                                 <i class="ph ph-plugs-connected" aria-hidden="true"></i> Test {{ ucfirst($credMode) }} connection

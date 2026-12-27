@@ -386,6 +386,7 @@ Guides are in `docs/` (tracker: `docs/pending-requirements.md`). Rules that code
 - **Emails** go through `Notifier` with a once-key, after commit. Templates allow the listed `{placeholders}` only.
 - **Integration values** (`NimbusPostConfig`, `MailConfig`, `RazorpayConfig`): admin values, encrypted, win over `.env`. Never show or log them.
 - **Order policies** (`OrderPolicies`) are off by default. Do not change a default without the owner's decision (`docs/business-approval.md`).
+- **Key and secret fields** in settings carry `readonly data-no-autofill`, otherwise browsers fill saved sign-ins into them.
 - **Uploads**: use `image_sizes()` for `srcset`; `ImageSizes` makes WebP copies and never touches the original.
 - **Tests** also run on MariaDB: `vendor/bin/phpunit -c phpunit.mariadb.xml` (database `cleann_test`). `tests/TestCase.php` stops when the database is not a test database. `tests/{Race,Upgrade,Performance}/run.php` are separate and insist on their own database names.
 

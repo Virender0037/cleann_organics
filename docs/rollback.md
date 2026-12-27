@@ -17,6 +17,7 @@ Later, `git switch main` returns to the newer code.
 
 ## What changes while the old code runs
 
+- Google, Razorpay and NimbusPost settings that were saved before the release keep working: neither the release nor going back changes them.
 - Refunds, returns, cancellations and logs stay stored but are not shown. **Reports count refunded money as income again.**
 - Mail and NimbusPost use `.env` again, not the values saved in the admin panel.
 - Staff with a role other than superadmin cannot sign in to the admin panel.

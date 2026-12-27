@@ -17,6 +17,14 @@
     if (toggle) toggle.focus();
   }
 
+  // Chrome fills saved sign-ins into key and secret fields even with autocomplete="off", and saving would then replace
+  // a working key. It leaves read-only fields alone, so these open for typing only when somebody goes to them.
+  document.querySelectorAll('[data-no-autofill]').forEach(function (field) {
+    var open = function () { field.removeAttribute('readonly'); };
+    field.addEventListener('pointerdown', open);
+    field.addEventListener('focus', open);
+  });
+
   if (toggle && sidebar) {
     toggle.addEventListener('click', function () {
       if (small.matches) {

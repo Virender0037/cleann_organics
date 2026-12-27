@@ -8,12 +8,18 @@
  * All records are invented. The database is emptied first, so its name must contain "_upgrade".
  */
 
+use App\Models\IntegrationSetting;
 use App\Models\User;
+use App\Services\Auth\Google\GoogleSignInConfig;
 use App\Services\Finance\Ledger;
+use App\Services\Mail\MailConfig;
 use App\Services\Orders\OrderPolicies;
+use App\Services\Payment\RazorpayConfig;
+use App\Services\Shipping\NimbusPostConfig;
 use App\Support\AdminAccess;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -82,6 +88,9 @@ foreach (['general' => ['site_name' => 'CleannOrganics', 'company_phone' => '+91
         $add('settings', array_intersect_key(['group' => $group, 'key' => $key, 'value' => $value], array_flip(Schema::getColumnListing('settings'))));
     }
 }
+// Working integrations, encrypted as the admin pages save them.
+$add('payment_gateway_settings', ['gateway' => 'razorpay', 'enabled' => 1, 'mode' => 'live', 'test_key_id' => 'rzp_test_A', 'test_key_secret' => Crypt::encryptString('ts'), 'test_webhook_secret' => Crypt::encryptString('tw'), 'live_key_id' => 'rzp_live_A', 'live_key_secret' => Crypt::encryptString('ls'), 'live_webhook_secret' => Crypt::encryptString('lw'), 'live_previous_key_id' => 'rzp_live_OLD', 'live_previous_key_secret' => Crypt::encryptString('los'), 'revision' => 7]);
+$add('auth_provider_settings', ['provider' => 'google', 'enabled' => 1, 'access_mode' => 'testers', 'tester_emails' => json_encode(['tester@example.test']), 'client_id' => '1-a.apps.googleusercontent.com', 'client_secret' => Crypt::encryptString('gs'), 'verification_status' => 'verified', 'revision' => 3]);
 $add('pages', ['title' => 'Our Story', 'slug' => 'our-story', 'content' => 'CleannOrganics text', 'status' => 'active']);
 if (Schema::hasTable('payment_audits')) {
     DB::table('payment_audits')->insert(['payment_id' => 2, 'user_id' => $owner, 'admin_name' => 'Owner', 'action' => 'cash_received', 'amount' => 359.97, 'once_key' => 'cash_received:2', 'created_at' => $t]);
@@ -124,6 +133,9 @@ $checks = [
     'the owner still signs in and may do everything' => Hash::check('old-password', User::find($owner)->password) && AdminAccess::allows('refunds.approve', User::find($owner)),
     'nobody received staff rights' => User::where('role', 'staff')->count() === 0 && DB::table('model_has_roles')->count() === 0,
     'the Google account is still linked' => DB::table('social_identities')->where('user_id', $people[2])->count() === 1,
+    'Razorpay: live mode, both key pairs, webhook and previous keys still work' => ($live = app(RazorpayConfig::class)->credentials('live')) && app(RazorpayConfig::class)->mode() === 'live' && app(RazorpayConfig::class)->isEnabled() && [$live->keyId, $live->keySecret, $live->webhookSecret, $live->previousKeyId, app(RazorpayConfig::class)->credentials('test')->keySecret] === ['rzp_live_A', 'ls', 'lw', 'rzp_live_OLD', 'ts'],
+    'Google: on for testers only, id and secret readable' => app(GoogleSignInConfig::class)->isEnabled() && ! app(GoogleSignInConfig::class)->isOpenToEveryone() && app(GoogleSignInConfig::class)->clientSecret() === 'gs',
+    'NimbusPost and mail still use .env' => IntegrationSetting::count() === 0 && app(MailConfig::class)->source() === 'environment' && app(NimbusPostConfig::class)->enabled() === (bool) config('nimbuspost.enabled'),
     'one opening balance per variant, equal to its stock' => DB::table('stock_movements')->count() === count($variants) && (int) DB::table('stock_movements')->sum('quantity_after') === (int) DB::table('product_variants')->sum('stock_quantity'),
     'the second payment is now a record' => (int) DB::table('duplicate_payments')->where('gateway_payment_id', 'pay_TWICE')->value('amount_paise') === 39998,
     // cod 359.97 + razorpay live 399.98 + manual upi 359.97 + upi 359.97 + bank 399.98; upi refunded; second payment 399.98

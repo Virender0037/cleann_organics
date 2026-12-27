@@ -1,20 +1,20 @@
 # Requirement tracker
 
-27 December 2026. Code: branch `release/2026-12-final`, based on `016dbd3`. Not merged into `main`, not deployed.
+27 December 2026. Code: branch `release/2026-12-final`, based on `016dbd3`. Not merged into `main`, not deployed. The fixes of 27 December are not committed yet.
 
 **No row is proven on production.** "Yes, stand-in" means that Razorpay, NimbusPost, Google or the mail server was imitated in the test. "Raced" means tried with parallel processes. P0 = needed before taking orders safely.
 
 | # | Requirement | Prio | Built | Automatic tests | MariaDB | Browser | Production | Still needed | Your approval |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | Razorpay settings, Test and Live | P0 | Done | Yes, stand-in | Yes | Yes | No | Live keys; one approved real payment | Go live |
+| 1 | Razorpay settings, Test and Live | P0 | Done | Yes, stand-in | Yes | Yes | Checked: Test Mode works, no Live keys | Live keys; one approved real payment | Go live |
 | 2 | Razorpay refunds and their webhook events | P1 | Done, sending off | Yes, stand-in | Yes, raced | Yes | No | Add 2 webhook events; one approved real refund | Refund rules |
 | 3 | NimbusPost serviceability, booking, cancelling, tracking | P0 | Done | Yes, stand-in | Yes, raced | Pages only | No | Key; one approved real parcel | First booking |
-| 4 | NimbusPost settings page, encrypted | P0 | Done | Yes, stand-in | Yes | Yes | No | Key and secret | – |
+| 4 | NimbusPost settings page, encrypted | P0 | Done | Yes, stand-in | Yes | Yes | Checked: not configured, no warehouse | Key, secret, warehouse, wallet | – |
 | 5 | Customer order tracking timeline | P1 | Done | Yes | Yes | Yes | No | A real parcel | – |
-| 6 | Email settings page | P0 | Done | Yes, stand-in | Yes | Yes | No | Mailbox | Mailbox |
+| 6 | Email settings page | P0 | Done | Yes, stand-in | Yes | Yes | Checked: nothing is sent | Mailbox | Mailbox |
 | 7 | Order emails to customers and administrators, editor, history | P0 | Done, all off | Yes, stand-in | Yes | Yes | No | #6 | Wording |
 | 8 | Password reset really arrives | P0 | Done | Yes, stand-in | Yes | Page only | No | #6 | – |
-| 9 | Google Sign-In | P1 | Done, testers only | Yes, stand-in | Yes | Page only | You reported a real sign-in; not re-checked | Brand verification | Public opening |
+| 9 | Google Sign-In | P1 | Done, testers only | Yes, stand-in | Yes | Page only | **Checked: real sign-in works, testers only** | Brand verification | Public opening |
 | 10 | Order life cycle and single timeline | P1 | Done | Yes | Yes | Yes | No | – | – |
 | 11 | Refund management | P1 | Done | Yes, stand-in | Yes, raced | Yes | No | #2 | Refund rules |
 | 12 | Cancellation, whole order and single items | P1 | Done, customers off | Yes | Yes, raced | Yes | No | – | Yes |
@@ -50,12 +50,14 @@
 | 42 | Alert when an outside service stops answering | P1 | Done | Yes, stand-in | Yes | – | No | #6 | – |
 | 43 | Drafts, planned publishing and versions for texts | P2 | Done | Yes | Yes | Yes | No | – | – |
 | 44 | Banner and reel forms | P1 | Fixed (was in 016dbd3) | – | – | Yes | No | – | – |
-| 45 | ₹60 below ₹499, never free by accident | P0 | Done. An empty, zero or unusable setting now charges ₹60 | Yes, all payment methods | Yes | Yes | No | Save the two amounts once | Confirmed |
+| 45 | ₹60 below ₹499, never free by accident | P0 | Done. An empty, zero or unusable setting now charges ₹60 | Yes, all payment methods | Yes | Yes | Checked: 499 and 60 are saved | – | Confirmed |
 | 46 | Automatic pickup of returns by NimbusPost | P2 | **Not built** | – | – | – | – | NimbusPost must confirm that their API offers it | – |
 | 47 | Tests can not empty the real database | P0 | Done | Tried | – | – | – | – | – |
 | 48 | Packing slip | P2 | Done | Yes | Yes | Chrome print to A4, WebKit on screen | No | – | – |
-| 49 | Security updates of the PHP packages | P0 | Done, own commit | Yes, whole suite | Yes | Yes | **Live runs the old versions** | `composer audit` on your computer | Deployment |
+| 49 | Security updates of the PHP packages | P0 | Done, own commit | Yes, whole suite | Yes | Yes | **Live runs the old versions** | Confirm with `composer audit` | Deployment |
 | 50 | One authorised person may approve refunds | P1 | Switch exists, off | Yes | Yes | Yes | No | – | Decision 8 |
+| 52 | Settings of Google, Razorpay, NimbusPost and mail survive the update | P0 | Done | Yes, 4 upgrade tests | Yes, value by value | Yes | Before-values recorded | Compare after deployment | – |
+| 53 | Scheduler on the server | P1 | Code ready | Yes | – | – | Created 27 December, runs every minute | – | – |
 | 51 | Laravel 13 | P1 | **Not started.** Laravel 12 gets security fixes until 24 February 2027 | – | – | – | – | Own project | – |
 
 ## What this replaces

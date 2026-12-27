@@ -195,13 +195,13 @@
                 <div class="row">
                     <div class="col-lg-6 mb-3">
                         <label class="form-label" for="client_id">Google Client ID</label>
-                        <input type="text" class="form-control @error('client_id') is-invalid @enderror" id="client_id" name="client_id" maxlength="255" spellcheck="false" autocomplete="off"
+                        <input type="text" class="form-control @error('client_id') is-invalid @enderror" id="client_id" readonly data-no-autofill name="client_id" maxlength="255" spellcheck="false" autocomplete="off"
                                placeholder="{{ $maskedClientId ?: '1234567890-abc123.apps.googleusercontent.com' }}">
                         <small class="text-muted text-break">Saved: {{ $maskedClientId ?: 'none' }}. Leave blank to keep it.</small>
                     </div>
                     <div class="col-lg-6 mb-3">
                         <label class="form-label" for="client_secret">Google Client Secret</label>
-                        <input type="password" class="form-control @error('client_secret') is-invalid @enderror" id="client_secret" name="client_secret" maxlength="255" autocomplete="new-password"
+                        <input type="password" class="form-control @error('client_secret') is-invalid @enderror" id="client_secret" readonly data-no-autofill name="client_secret" maxlength="255" autocomplete="new-password"
                                placeholder="{{ $secretSet ? '•••••••• saved — leave blank to keep' : 'Not set' }}">
                         <small class="text-muted">Encrypted before it is stored, and never shown again.</small>
                     </div>

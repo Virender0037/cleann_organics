@@ -36,12 +36,12 @@
         <div class="row">
             <div class="col-md-6 mb-3">
                 <label for="api_key" class="form-label">API key</label>
-                <input id="api_key" type="text" name="api_key" class="form-control @error('api_key') is-invalid @enderror" placeholder="{{ $maskedKey ? $maskedKey.' (leave blank to keep)' : 'npk_…' }}" maxlength="255" autocomplete="off" spellcheck="false">
+                <input id="api_key" readonly data-no-autofill type="text" name="api_key" class="form-control @error('api_key') is-invalid @enderror" placeholder="{{ $maskedKey ? $maskedKey.' (leave blank to keep)' : 'npk_…' }}" maxlength="255" autocomplete="off" spellcheck="false">
                 @error('api_key') <div class="invalid-feedback" role="alert">{{ $message }}</div> @enderror
             </div>
             <div class="col-md-6 mb-3">
                 <label for="api_secret" class="form-label">API secret</label>
-                <input id="api_secret" type="password" name="api_secret" class="form-control @error('api_secret') is-invalid @enderror" placeholder="{{ $secretSaved ? 'Saved (leave blank to keep)' : '' }}" maxlength="255" autocomplete="new-password" aria-describedby="api_secret-help">
+                <input id="api_secret" readonly data-no-autofill type="password" name="api_secret" class="form-control @error('api_secret') is-invalid @enderror" placeholder="{{ $secretSaved ? 'Saved (leave blank to keep)' : '' }}" maxlength="255" autocomplete="new-password" aria-describedby="api_secret-help">
                 @error('api_secret') <div class="invalid-feedback" role="alert">{{ $message }}</div> @enderror
                 <small class="text-muted" id="api_secret-help">Stored encrypted and never shown again.</small>
             </div>
