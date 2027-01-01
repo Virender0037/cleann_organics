@@ -116,6 +116,10 @@ final class AdminAccess
         // Parts of a record the person is already editing.
         'catalog.categories.image.destroy' => 'categories.update',
         'catalog.variants.images.destroy' => 'variants.update',
+        'catalog.variants.shipping.index' => 'variants.view',
+        'catalog.variants.shipping.update' => 'variants.update',
+        'catalog.variants.shipping.export' => 'variants.export',
+        'catalog.variants.shipping.import' => 'variants.update',
         'catalog.products.marketplace-prices.store' => 'products.update',
         'catalog.products.marketplace-prices.destroy' => 'products.update',
         'cms.review.index' => 'content.view',

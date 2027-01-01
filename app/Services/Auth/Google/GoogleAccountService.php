@@ -4,6 +4,7 @@ namespace App\Services\Auth\Google;
 
 use App\Models\SocialIdentity;
 use App\Models\User;
+use App\Services\Notifications\AccountNotices;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -69,6 +70,7 @@ class GoogleAccountService
 
         try {
             $this->createIdentity($user, $identity);
+            app(AccountNotices::class)->changed($user, 'Google sign-in was connected to your account.');
         } catch (UniqueConstraintViolationException) {
             $owner = $this->findIdentity($identity)?->user_id;
 
@@ -90,7 +92,9 @@ class GoogleAccountService
 
     public function unlink(User $user): void
     {
-        $this->identityOf($user)?->delete();
+        if ($this->identityOf($user)?->delete()) {
+            app(AccountNotices::class)->changed($user, 'Google sign-in was disconnected from your account.');
+        }
     }
 
     public function identityOf(User $user): ?SocialIdentity

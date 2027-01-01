@@ -398,3 +398,6 @@ Whenever asked to implement a module (any item above, or a new one), **before wr
 2. Check for reusable pieces already in the codebase — `resources/views/components/admin/*` (`breadcrumb`, `page-header`, `table-card`), existing form-request classes, existing model relationships/scopes — instead of writing new ones.
 3. Do not duplicate logic/markup that already exists elsewhere in the app.
 4. Present the implementation plan (routes, controller methods, form requests, view changes) and get confirmation before writing code.
+
+- Emails: `docs/notifications.md`. New ones go into `NotificationCatalog` and are announced from `OrderNotificationObserver` or `AccountNotices`, never from a controller's happy path.
+- Parcel data: Catalog → Variants → Weights and sizes (`VariantShippingController`). Never invent a measurement.

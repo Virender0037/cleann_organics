@@ -14,6 +14,11 @@
                 Export
             </a>@endadminroute
 
+            @adminroute('admin.catalog.variants.shipping.index')<a href="{{ route('admin.catalog.variants.shipping.index') }}" class="btn btn-light-secondary me-2">
+                <i class="ph ph-ruler me-1"></i>
+                Weights and sizes
+            </a>@endadminroute
+
             @adminroute('admin.catalog.variants.create')<a href="{{ route('admin.catalog.variants.create') }}" class="btn btn-primary">
                 <i class="ph ph-plus me-1"></i>
                 Add Variant

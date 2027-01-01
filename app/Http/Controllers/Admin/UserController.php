@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\User;
 use App\Services\Admin\Staff\StaffAccounts;
+use App\Services\Notifications\AccountNotices;
 use App\Support\AdminAccess;
 use App\Support\ConfirmsAdminPassword;
 use Illuminate\Http\RedirectResponse;
@@ -99,6 +100,7 @@ class UserController extends Controller
         $data = $request->validate(['password' => ['required', 'confirmed', Password::defaults()]]);
         $this->confirmAdminPassword($request);
         $this->staff->setPassword(AdminAccess::user(), $user, $data['password']);
+        app(AccountNotices::class)->passwordChanged($user);
 
         return redirect()->route('admin.administration.users.show', $user)->with('success', 'Password changed. Every open session of this account has ended.');
     }

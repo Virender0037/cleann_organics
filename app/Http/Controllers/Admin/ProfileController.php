@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateAdminPasswordRequest;
 use App\Http\Requests\Admin\UpdateAdminProfileRequest;
+use App\Services\Notifications\AccountNotices;
 use App\Support\ImageSizes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -57,6 +58,8 @@ class ProfileController extends Controller
         $request->user()->update([
             'password' => Hash::make($request->validated('password')),
         ]);
+
+        app(AccountNotices::class)->passwordChanged($request->user());
 
         return back()->with('success', 'Password updated.');
     }

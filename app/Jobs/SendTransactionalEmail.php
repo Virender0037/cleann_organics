@@ -6,6 +6,7 @@ use App\Mail\TransactionalMail;
 use App\Models\EmailDelivery;
 use App\Services\Notifications\NotificationCatalog;
 use App\Services\Notifications\NotificationTemplates;
+use App\Services\Notifications\OrderEmailDetails;
 use App\Support\MailDelivery;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -46,7 +47,7 @@ class SendTransactionalEmail implements ShouldQueue
         try {
             $variables = $delivery->variables ?? [];
             $text = $templates->render($delivery->type, $variables);
-            Mail::to($delivery->recipient)->send(new TransactionalMail($text['subject'], $text['body'], $catalog['button'], $variables['order_url'] ?? null));
+            Mail::to($delivery->recipient)->send(new TransactionalMail($text['subject'], $text['body'], $catalog['button'], $variables['order_url'] ?? null, details: OrderEmailDetails::for($delivery)));
         } catch (Throwable $e) {
             // The mail server's own words can contain addresses and user names: only the kind of error is logged.
             Log::warning('notification.not_sent', ['delivery' => $delivery->id, 'exception' => $e::class]);

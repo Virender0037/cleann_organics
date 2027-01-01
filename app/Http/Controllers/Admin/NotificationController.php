@@ -8,6 +8,7 @@ use App\Models\EmailDelivery;
 use App\Services\Notifications\NotificationCatalog;
 use App\Services\Notifications\NotificationTemplates;
 use App\Services\Notifications\Notifier;
+use App\Services\Notifications\OrderEmailDetails;
 use App\Support\MailDelivery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -149,7 +150,7 @@ class NotificationController extends Controller
         $examples = array_map(fn (array $variable) => $variable[1], NotificationCatalog::VARIABLES);
         $text = $this->templates->render($type, ['site_name' => $this->templates->siteName(), 'support_email' => $this->templates->supportEmail()] + $examples, $subject, $body);
 
-        return new TransactionalMail($text['subject'], $text['body'], $catalog['button'], url('/'));
+        return new TransactionalMail($text['subject'], $text['body'], $catalog['button'], url('/'), details: OrderEmailDetails::example($type));
     }
 
     private function type(string $type): array

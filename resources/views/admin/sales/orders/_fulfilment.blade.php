@@ -177,6 +177,12 @@
                     <label for="fld-package-height-cm" class="form-label small">Height (cm) *</label>
                     <input id="fld-package-height-cm" type="number" name="package_height_cm" min="{{ $pkg::MIN_DIMENSION_CM }}" max="{{ $pkg::MAX_DIMENSION_CM }}" step="0.01" class="form-control" required value="{{ old('package_height_cm', $reusePackage ? (float) $reuse->package_height_cm : $packageSuggestion['height_cm']) }}">
                 </div>
+                @if (session('confirm_weight'))
+                    <div class="col-12 order-last">
+                        <input type="checkbox" class="form-check-input" id="fld-weight-confirmed" name="weight_confirmed" value="1">
+                        <label class="form-check-label small" for="fld-weight-confirmed">I weighed the packed parcel and this weight is right.</label>
+                    </div>
+                @endif
                 <div class="col-sm-3 d-grid">
                     <button type="submit" class="btn btn-primary" @if ($shipmentBlockers !== []) disabled aria-disabled="true" title="{{ implode(' ', $shipmentBlockers) }}" @endif>
                         <i class="ph ph-truck me-1"></i>{{ $order->shipments->isNotEmpty() ? 'Retry shipment' : 'Create shipment' }}

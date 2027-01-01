@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Services\Customers\AccountDeletionService;
+use App\Services\Notifications\AccountNotices;
 use App\Support\Auth\GoogleConfirmation;
 use App\Support\Auth\GuardSession;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +30,12 @@ class ProfileController extends Controller
             $request->user()->email_verified_at = null;
         }
 
+        $before = $request->user()->getOriginal('email');
         $request->user()->save();
+
+        if ($before !== $request->user()->email) {
+            app(AccountNotices::class)->changed($request->user(), 'The email address of your account was changed. This message goes to the previous address.', $before);
+        }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
@@ -52,7 +58,9 @@ class ProfileController extends Controller
             return back()->with('error', 'Please confirm it is you with Google before deleting your account.');
         }
 
+        $user = $request->user()->replicate(['id'])->forceFill(['id' => $request->user()->id]);
         $accounts->delete($request->user());
+        app(AccountNotices::class)->changed($user, 'Your account was deleted. Past orders stay in our records.', $user->email);
 
         GuardSession::logout($request, GuardSession::WEB);
 

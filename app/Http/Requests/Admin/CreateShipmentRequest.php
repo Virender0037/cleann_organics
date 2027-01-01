@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Order;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -29,6 +31,28 @@ class CreateShipmentRequest extends FormRequest
             'package_width_cm' => $dimension,
             'package_height_cm' => $dimension,
         ];
+    }
+
+    /**
+     * A parcel cannot weigh less than the products in it. Too little weight means extra courier charges afterwards, so it
+     * has to be confirmed. Products without a recorded weight are left out of the sum.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            $order = $this->route('order');
+
+            if ($validator->errors()->isNotEmpty() || ! $order instanceof Order || $this->boolean('weight_confirmed')) {
+                return;
+            }
+
+            $known = (int) $order->items->sum(fn ($item) => (int) round((float) $item->weight * 1000) * (int) $item->quantity);
+
+            if ($this->integer('package_weight_grams') < $known) {
+                $validator->errors()->add('package_weight_grams', "The products alone weigh {$known} g according to the catalogue. Check the scale, or tick the box to confirm your figure.");
+                $this->session()->flash('confirm_weight', true);
+            }
+        });
     }
 
     public function attributes(): array

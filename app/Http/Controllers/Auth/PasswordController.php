@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\Notifications\AccountNotices;
 use App\Support\Auth\GoogleConfirmation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,7 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        app(AccountNotices::class)->passwordChanged($request->user());
         GoogleConfirmation::forget($request);
 
         return back()->with('status', 'password-updated');

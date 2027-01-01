@@ -4,6 +4,7 @@ namespace App\Services\Inventory;
 
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
+use App\Services\Notifications\NotificationTemplates;
 use App\Services\Notifications\Notifier;
 use App\Support\AdminAccess;
 use Illuminate\Support\Facades\DB;
@@ -127,11 +128,21 @@ class StockService
         // Only when the level is crossed, so a slow seller does not cause an email with every order.
         $limit = (int) $variant->low_stock_quantity;
 
-        if ($after <= $limit && $before > $limit) {
+        $moment = (string) StockMovement::where('product_variant_id', $variant->id)->max('id');
+
+        if ($after <= 0 && $before > 0) {
+            app(Notifier::class)->admins('admin_out_of_stock', $variant, [
+                'product_name' => $variant->product?->name ?? 'A product', 'sku' => (string) $variant->sku,
+                'order_url' => route('admin.inventory.out-of-stock.index'),
+            ], $moment);
+        }
+
+        // Straight from plenty to nothing: the sold-out message says it all, when it is switched on.
+        if ($after <= $limit && $before > $limit && ! ($after <= 0 && app(NotificationTemplates::class)->enabled('admin_out_of_stock'))) {
             app(Notifier::class)->admins('admin_low_stock', $variant, [
                 'product_name' => $variant->product?->name ?? 'A product', 'sku' => (string) $variant->sku, 'stock_quantity' => (string) $after,
                 'order_url' => route('admin.inventory.low-stock.index'),
-            ], (string) StockMovement::where('product_variant_id', $variant->id)->max('id'));
+            ], $moment);
         }
     }
 }

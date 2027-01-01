@@ -7,7 +7,7 @@ APP="${APP:-$HOME/domains/cleannorganics.com/cleann_organics}"
 WEB="${WEB:-$HOME/domains/cleannorganics.com/public_html}"
 URL="${URL:-https://cleannorganics.com}"
 BRANCH="${BRANCH:-main}"
-EXPECTED_LIVE="${EXPECTED_LIVE:-016dbd3}"
+EXPECTED_LIVE="${EXPECTED_LIVE:-ca53b68}"   # the version this release was tested on top of
 BACKUPS="${BACKUPS:-$HOME/backups}"
 PHP="${PHP:-php}"
 COMPOSER_CMD="${COMPOSER_CMD:-composer}"
@@ -100,12 +100,15 @@ echo "$AFTER"
 echo "orders, payments, stock and accounts are unchanged"
 
 say "Public files"
-mkdir -p "$WEB/images/placeholders"
-for f in css/storefront.css css/style.css js/main.js js/product.js js/storefront.js js/share.js \
-  assets/css/admin-panel.css assets/css/admin-custom.css assets/js/admin-panel.js \
-  images/placeholders/product.svg; do
+# What this release changed under public/. index.php and .htaccess differ on purpose: the site lives in its own folder.
+CHANGED=$(git diff --name-only --diff-filter=AM "$OLD" "$NEW" -- public | sed 's#^public/##' | grep -vxE 'index\.php|\.htaccess|robots\.txt' || true)
+[ -n "$CHANGED" ] || echo "none changed"
+while IFS= read -r f; do
+  [ -n "$f" ] || continue
+  # Folders made here must be readable by the web server.
+  (umask 022; mkdir -p "$WEB/$(dirname "$f")"); chmod 755 "$WEB/$(dirname "$f")"
   cp "$APP/public/$f" "$WEB/$f"; chmod 644 "$WEB/$f"; cmp "$APP/public/$f" "$WEB/$f"; echo "ok $f"
-done
+done <<< "$CHANGED"
 
 say "Caches and pictures"
 $PHP artisan config:cache; $PHP artisan route:cache; $PHP artisan view:cache

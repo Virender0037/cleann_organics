@@ -59,6 +59,7 @@ use App\Http\Controllers\Admin\TaxRateController;
 use App\Http\Controllers\Admin\TeamMemberController;
 use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\VariantShippingController;
 use App\Http\Controllers\FaqPageController;
 use App\Http\Controllers\PageController as PublicPageController;
 use App\Http\Controllers\ProfileController;
@@ -236,6 +237,7 @@ Route::get('/delivery-check', DeliveryCheckController::class)->middleware('throt
 Route::get('/search/suggest', SearchSuggestController::class)->middleware('throttle:search-suggest')->name('search.suggest');
 
 Route::get('/shopping-cart', [CartController::class, 'index'])->name('shopping-cart');
+Route::redirect('/cart', '/shopping-cart');
 Route::prefix('cart')->name('cart.')->group(function () {
     Route::get('/mini', [CartController::class, 'mini'])->name('mini');
     Route::post('/items', [CartController::class, 'store'])->name('items.store');
@@ -397,6 +399,12 @@ Route::prefix('admin')
                 });
             });
             // Variants
+            Route::prefix('variants/shipping')->name('variants.shipping.')->controller(VariantShippingController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::put('/', 'update')->name('update');
+                Route::get('/export', 'export')->name('export');
+                Route::post('/import', 'import')->name('import');
+            });
             Route::prefix('variants')->name('variants.')->controller(ProductVariantController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('/export', 'export')->name('export');

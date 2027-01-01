@@ -48,3 +48,12 @@ The first audit covers what runs live, the second also the test tools. Send me a
 | MariaDB | 10.6 or newer | Tests ran on 10.11.14. XAMPP often has 10.4: the MariaDB tests in [local-xampp.md](local-xampp.md) show whether it works there |
 | Extensions | ctype, curl, dom, fileinfo, filter, gd (with WebP), hash, iconv, json, libxml, mbstring, openssl, pdo_mysql, session, simplexml, tokenizer, xml, xmlreader, xmlwriter, zip, zlib | `composer check-platform-reqs --no-dev` lists missing ones |
 | Hostinger | PHP 8.3 active, 8.2 to 8.5 offered | Seen in hPanel on 27 December. MariaDB version and the PHP of the command line are read in step 1 of [deployment-hostinger.md](deployment-hostinger.md) |
+
+## 1 January 2027
+
+| Package | From | To | Why |
+|---|---|---|---|
+| league/commonmark | 2.11.5 | 2.12.2 | GHSA-5gh6-chcf-gvwv, medium: unlimited fetching in the Embed extension. Fixed in 2.12.0 |
+| nette/utils | 4.1.4 | 4.1.7 | GHSA-hccp-p4jh-xqp3, low: slow `Strings::toAscii()`. Fixed in 4.1.7 |
+
+The shop uses neither function. `composer.json` is unchanged. The audit itself has to run on the server; the workspace cannot reach Packagist.
