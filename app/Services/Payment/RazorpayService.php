@@ -169,7 +169,12 @@ class RazorpayService
 
         $items = $response->json('items');
 
-        return is_array($items) ? array_values(array_filter($items, 'is_array')) : [];
+        // "No payments" must be said, not guessed: stock is released on the strength of this answer.
+        if (! is_array($items)) {
+            throw new RuntimeException('Razorpay gave no usable list of payments.');
+        }
+
+        return array_values(array_filter($items, 'is_array'));
     }
 
     /**

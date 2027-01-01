@@ -53,8 +53,8 @@ class CheckMail extends Command
         }
 
         try {
-            Mail::raw('This is a test message from '.config('app.name').'. If you can read it, password reset emails can be delivered too.',
-                fn ($message) => $message->to($to)->subject(config('app.name').' email test'));
+            Mail::raw('[TEST] This is a test message from '.config('app.name').'. If you can read it, password reset emails can be delivered too.',
+                fn ($message) => $message->to($to)->subject('[TEST] '.config('app.name').' email test'));
         } catch (\Throwable $e) {
             // The exception text can contain the username, so only its type is shown.
             $this->error('The mail server did not accept the message ('.class_basename($e).'). Check host, port, username and password.');

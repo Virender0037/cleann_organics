@@ -10,6 +10,7 @@ use App\Services\Orders\CancellationService;
 use App\Services\Orders\NotAllowed;
 use App\Services\Orders\OrderPolicies;
 use App\Services\Orders\ReturnService;
+use App\Services\Storefront\CartService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,6 +36,26 @@ class OrderRequestController extends Controller
         }
 
         return redirect()->route('orders.show', $order)->with('success', 'We have received your request. Your order is not cancelled yet: we will check it and show the decision here.');
+    }
+
+    /**
+     * An order that expired unpaid is never paid again: its items go back into the cart, where today's stock and prices
+     * count, and become a new order. Asking twice does not double the quantities.
+     */
+    public function again(Order $order, CartService $cart): RedirectResponse
+    {
+        $this->own($order);
+        abort_unless($order->isExpired() && ! in_array($order->payment_status, [...Order::MONEY_RECEIVED, 'refunded'], true), 404);
+        $missing = [];
+
+        foreach ($order->items as $item) {
+            $added = $item->product_variant_id ? $cart->ensureItem((int) $item->product_variant_id, (int) $item->quantity) : ['success' => false];
+            $added['success'] || $missing[] = $item->product_name;
+        }
+
+        return $missing === []
+            ? redirect()->route('shopping-cart')->with('success', 'The items are in your cart again, at today\'s prices.')
+            : redirect()->route('shopping-cart')->with('error', 'Not available in this quantity any more: '.implode(', ', array_unique($missing)).'.');
     }
 
     public function createReturn(Order $order, ReturnService $returns, OrderPolicies $policies): View

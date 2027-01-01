@@ -108,14 +108,14 @@ class NotificationController extends Controller
         }
 
         try {
-            Mail::to($request->user()->email)->send($this->example($type, $catalog));
+            Mail::to($request->user()->email)->send($this->example($type, $catalog)->markAsTest());
         } catch (Throwable $e) {
             Log::warning('notification.test_failed', ['exception' => $e::class]);
 
             return back()->with('error', 'The mail server did not accept the message.');
         }
 
-        return back()->with('success', 'The mail server accepted an example to '.$request->user()->email.'.');
+        return back()->with('success', 'The mail server accepted an example marked [TEST] to '.$request->user()->email.'.');
     }
 
     public function deliveries(Request $request): View

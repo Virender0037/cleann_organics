@@ -127,7 +127,7 @@ class EmailSettingsController extends Controller
         }
 
         try {
-            Mail::to($request->user()->email)->send(new TransactionalMail('Email test', 'This is a test from the admin panel. If you can read it, the shop can send email.'));
+            Mail::to($request->user()->email)->send(new TransactionalMail('[TEST] Email test', '[TEST] This is a test from the admin panel. If you can read it, the shop can send email.'));
         } catch (Throwable $e) {
             Log::warning('email.test_failed', ['exception' => $e::class]);
             $this->store->audit(IntegrationSetting::EMAIL, 'test_email', ['result' => 'failed']);

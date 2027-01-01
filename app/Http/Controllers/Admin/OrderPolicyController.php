@@ -22,9 +22,12 @@ class OrderPolicyController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
-        $request->validate(['cancel_until' => ['required', 'in:'.implode(',', array_keys(OrderPolicies::CANCEL_UNTIL))]]);
+        $request->validate([
+            'cancel_until' => ['required', 'in:'.implode(',', array_keys(OrderPolicies::CANCEL_UNTIL))],
+            'unpaid_minutes' => ['required', 'integer', 'between:10,1440'],
+        ], [], ['unpaid_minutes' => 'time to pay']);
         $this->confirmAdminPassword($request);
-        $values = ['cancel_until' => $request->input('cancel_until')];
+        $values = ['cancel_until' => $request->input('cancel_until'), 'unpaid_minutes' => (string) $request->integer('unpaid_minutes')];
 
         foreach (array_keys($this->policies->all()) as $key) {
             $values[$key] ??= $request->boolean($key) ? '1' : '0';

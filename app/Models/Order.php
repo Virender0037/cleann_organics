@@ -75,7 +75,23 @@ class Order extends Model
         'shipped_at' => 'datetime',
         'delivered_at' => 'datetime',
         'cancelled_at' => 'datetime',
+        'payment_expires_at' => 'datetime',
+        'payment_checked_at' => 'datetime',
+        'expired_at' => 'datetime',
     ];
+
+    /** Closed because it was not paid in time (UnpaidOrders). An order that was paid late after all is not expired. */
+    public function isExpired(): bool
+    {
+        return $this->order_status === 'cancelled' && $this->expired_at !== null && $this->cancelled_at?->equalTo($this->expired_at);
+    }
+
+    /** The time to pay online is over, and the order is still open. */
+    public function isPaymentOverdue(): bool
+    {
+        return $this->order_status === 'pending' && $this->payment_method === 'razorpay' && $this->payment_expires_at?->isPast()
+            && ! in_array($this->payment_status, [...self::MONEY_RECEIVED, 'refunded'], true);
+    }
 
     public function user()
     {
@@ -136,7 +152,9 @@ class Order extends Model
         $events->push([$payment?->paid_at, $payment?->isTestMode() ? 'Test payment recorded (no real money)' : 'Payment received', $payment ? '₹'.number_format((float) $payment->amount, 2) : null, $online ? 'Razorpay' : 'Staff', 'payment']);
         $events->push([$payment?->refunded_at, 'Payment refunded', null, null, 'payment']);
 
-        foreach (['confirmed', 'packed', 'shipped', 'delivered', 'cancelled'] as $status) {
+        $events->push([$this->expired_at, 'Not paid in time, items back in stock', $this->isExpired() ? $this->cancellation_reason : 'Paid later: the order goes on', 'System', 'order']);
+
+        foreach (['confirmed', 'packed', 'shipped', 'delivered', ...($this->isExpired() ? [] : ['cancelled'])] as $status) {
             $events->push([$this->{$status.'_at'}, 'Order '.$status, $status === 'cancelled' ? $this->cancellation_reason : null, $status === 'confirmed' && $online ? 'System' : 'Staff', 'order']);
         }
 
@@ -297,6 +315,10 @@ class Order extends Model
                 $this->payment_status === 'refunded' => 'Refunded',
                 default => 'Payment on Delivery',
             };
+        }
+
+        if ($this->isExpired() && in_array($this->payment_status, ['pending', 'failed'], true)) {
+            return 'Not paid';
         }
 
         return $this->payment_status === 'partially_refunded' ? 'Paid, partly refunded' : ucfirst($this->payment_status);

@@ -23,6 +23,16 @@ class TransactionalMail extends Mailable
         }
     }
 
+    /** An example with made-up order data. It must never look like a real customer's order, even when forwarded. */
+    public function markAsTest(): static
+    {
+        $this->title = '[TEST] '.$this->title;
+        $this->body = "[TEST] This is an example from the admin panel. Names, orders and amounts are made up. Nothing was ordered, paid or shipped.\n\n".$this->body;
+        $this->footnote = '[TEST] Example message. No action is needed.';
+
+        return $this;
+    }
+
     public function envelope(): Envelope
     {
         return new Envelope(subject: $this->title);

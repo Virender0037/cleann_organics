@@ -24,3 +24,6 @@ Schedule::command('notifications:retry')->everyThirtyMinutes()->withoutOverlappi
 
 // Refunds and courier cancellations whose answer was lost: asks Razorpay and NimbusPost how they ended. Sends nothing.
 Schedule::command('orders:reconcile')->everyFifteenMinutes()->withoutOverlapping();
+
+// Online orders whose time to pay is over: Razorpay is asked first, then unpaid items go back in stock.
+Schedule::command('orders:expire-unpaid')->everyFiveMinutes()->withoutOverlapping(15);

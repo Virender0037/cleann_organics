@@ -6,6 +6,7 @@ use App\Models\DuplicatePayment;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\Orders\RefundService;
+use App\Services\Orders\UnpaidOrders;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -55,6 +56,11 @@ class RazorpayPaymentService
     {
         /** @var Payment $payment */
         $payment = $order->payment()->firstOrFail();
+
+        // Cancelled, or expired a moment ago: its items are back in stock and may be sold.
+        if ($order->newQuery()->whereKey($order->getKey())->value('order_status') === 'cancelled') {
+            throw new RuntimeException('This order is closed and can no longer be paid.');
+        }
 
         if ($payment->gateway_order_id && $this->modeForNextAttempt($payment) === $this->modeOf($payment)) {
             return $payment;
@@ -266,6 +272,9 @@ class RazorpayPaymentService
                 return self::CAPTURE_AMOUNT_MISMATCH;
             }
 
+            // Paid after the time limit: the order goes on if its items are still there, before anyone is told about it.
+            $order->isExpired() && app(UnpaidOrders::class)->reopen($order);
+
             $payment->update([
                 'status' => 'paid',
                 'gateway_mode' => $this->modeOf($payment), // recorded for good: a Test payment must never ship
@@ -277,7 +286,7 @@ class RazorpayPaymentService
                 'failure_reason' => null,
             ]);
 
-            $order->forceFill(['payment_status' => 'paid'])->save();
+            $order->forceFill(['payment_status' => 'paid', 'payment_review' => null])->save();
 
             if ($order->order_status === 'pending') {
                 $order->forceFill([

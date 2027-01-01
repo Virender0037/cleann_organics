@@ -10,6 +10,7 @@ use App\Models\Refund;
 use App\Models\ReturnRequest;
 use App\Models\Shipment;
 use App\Services\Admin\DashboardMetrics;
+use App\Services\Orders\UnpaidOrders;
 use App\Services\Storefront\StorefrontSettings;
 
 /** Real work waiting for an admin, counted from the database. Shown in the top bar's bell menu. */
@@ -28,6 +29,7 @@ class AdminAlerts
         return collect([
             [$unconfirmed, 'ph-warning', 'shipment to check in NimbusPost', 'shipments to check in NimbusPost', route('admin.sales.orders.index', ['shipping_status' => Shipment::CREATION_UNCONFIRMED])],
             [$proofs, 'ph-bank', 'payment to verify', 'payments to verify', route('admin.sales.payments.index', ['status' => 'pending'])],
+            [UnpaidOrders::waiting()->whereNotNull('payment_review')->count(), 'ph-warning', 'online payment to check', 'online payments to check', route('admin.sales.unpaid.index', ['show' => 'review'])],
             [OrderCancellation::whereIn('status', ['requested', 'processing'])->count(), 'ph-x-circle', 'cancellation to decide', 'cancellations to decide', route('admin.sales.cancellations.index')],
             [Refund::where('status', Refund::PENDING)->count(), 'ph-hand-coins', 'refund to approve', 'refunds to approve', route('admin.sales.refunds.index', ['status' => Refund::PENDING])],
             [Refund::where('status', Refund::PROCESSING)->where('outcome_unknown', true)->count(), 'ph-warning', 'refund to check with Razorpay', 'refunds to check with Razorpay', route('admin.sales.refunds.index', ['status' => Refund::PROCESSING])],

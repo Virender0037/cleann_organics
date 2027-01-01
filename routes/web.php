@@ -58,6 +58,7 @@ use App\Http\Controllers\Admin\TagController;
 use App\Http\Controllers\Admin\TaxRateController;
 use App\Http\Controllers\Admin\TeamMemberController;
 use App\Http\Controllers\Admin\TestimonialController;
+use App\Http\Controllers\Admin\UnpaidOrderController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VariantShippingController;
 use App\Http\Controllers\FaqPageController;
@@ -166,6 +167,7 @@ Route::middleware(['auth', 'no-store'])->group(function () {
 
     // Cancelling and returning. Every switch behind these is off by default (Admin → Settings → Order policies).
     Route::post('/orders/{order}/cancel', [OrderRequestController::class, 'cancel'])->middleware('throttle:10,1')->name('orders.cancel');
+    Route::post('/orders/{order}/again', [OrderRequestController::class, 'again'])->middleware('throttle:10,1')->name('orders.again');
     Route::get('/orders/{order}/return', [OrderRequestController::class, 'createReturn'])->name('orders.return');
     Route::post('/orders/{order}/return', [OrderRequestController::class, 'storeReturn'])->middleware('throttle:10,1')->name('orders.return.store');
     Route::get('/orders/{order}/returns/{return}/photos/{evidence}', [OrderRequestController::class, 'evidence'])->name('orders.return.photo');
@@ -517,6 +519,11 @@ Route::prefix('admin')
                 Route::post('/cancellations/{cancellation}/approve', 'approve')->name('approve');
                 Route::post('/cancellations/{cancellation}/reject', 'reject')->name('reject');
                 Route::post('/cancellations/{cancellation}/recover', 'recover')->name('recover');
+            });
+            Route::name('unpaid.')->controller(UnpaidOrderController::class)->group(function () {
+                Route::get('/unpaid-orders', 'index')->name('index');
+                Route::post('/unpaid-orders/{order}/check', 'check')->middleware('throttle:staff-change')->name('check');
+                Route::post('/unpaid-orders/{order}/release', 'release')->middleware('throttle:staff-change')->name('release');
             });
             Route::name('refunds.')->controller(RefundController::class)->group(function () {
                 Route::get('/refunds', 'index')->name('index');

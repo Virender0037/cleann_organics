@@ -16,6 +16,7 @@ class StockMovement extends Model
         'import' => 'Spreadsheet import',
         'adjustment' => 'Manual adjustment',
         'sale' => 'Order placed',
+        'expiry' => 'Online order not paid in time',
         'cancellation' => 'Order cancelled',
         'return' => 'Returned item back in stock',
         'direct' => 'Changed outside the stock screens',

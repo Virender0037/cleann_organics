@@ -5,6 +5,18 @@
     @include('admin.partials.alerts')
 
     <x-admin.form-card title="Rules" :action="route('admin.settings.order-policies.update')" method="PUT">
+        <h3 class="h6">Unpaid online orders</h3>
+            <div class="form-check form-switch mb-3">
+                <input type="checkbox" role="switch" class="form-check-input" id="unpaid_release" name="unpaid_release" value="1" @checked($policies->on('unpaid_release')) aria-describedby="unpaid_release-help">
+                <label class="form-check-label" for="unpaid_release">Online orders have to be paid in time</label>
+                <small class="d-block text-muted" id="unpaid_release-help">After that Razorpay is asked. Only if nothing was paid, the order closes and its items go back in stock. Cash on Delivery and bank transfer have no time limit.</small>
+            </div>
+            <div class="mb-3">
+                <label for="unpaid_minutes" class="form-label">Time to pay, in minutes</label>
+                <input type="number" id="unpaid_minutes" name="unpaid_minutes" class="form-control @error('unpaid_minutes') is-invalid @enderror" min="10" max="1440" step="1" required value="{{ old('unpaid_minutes', $policies->all()['unpaid_minutes']) }}" aria-describedby="unpaid_minutes-help">
+                @error('unpaid_minutes') <div class="invalid-feedback" role="alert">{{ $message }}</div> @enderror
+                <small class="text-muted" id="unpaid_minutes-help">10 to 1440. A change counts for new orders; customers keep the time they were shown.</small>
+            </div>
         <h3 class="h6">Cancelling</h3>
             <div class="form-check form-switch mb-3">
                 <input type="checkbox" role="switch" class="form-check-input" id="customer_cancellation" name="customer_cancellation" value="1" @checked($policies->on('customer_cancellation')) aria-describedby="customer_cancellation-help">

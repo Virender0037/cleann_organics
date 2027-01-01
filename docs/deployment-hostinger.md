@@ -8,7 +8,7 @@ Only after your approval. Never paste a password into a chat or ticket.
 cd ~/domains/cleannorganics.com/cleann_organics && git fetch origin main && git show FETCH_HEAD:tools/deploy-hostinger.sh > ~/deploy.sh && bash ~/deploy.sh
 ```
 
-The live version is `ca53b68` since 27 December 2026; the script refuses to start on any other or when files were changed on the server. **The January release has no database change**, so steps 3 and the table in step 4 belong to the December release. It makes the backups, compares orders, payments, stock and accounts before and after, and never touches `.env` or `APP_KEY`. Then continue with step 8.
+The live version is `ca065f2` since 1 January 2027; the script refuses to start on any other or when files were changed on the server. **The unpaid-orders release adds four empty columns to `orders`** and changes no existing row; the script runs that migration. Step 3 and the table in step 4 belong to the December release. It makes the backups, compares orders, payments, stock and accounts before and after, and never touches `.env` or `APP_KEY`. Then continue with step 8.
 
 **The long way.** Run the blocks below one at a time. Stop when a line fails.
 
@@ -141,6 +141,7 @@ Check with `php artisan schedule:list`.
 | `orders:reconcile` | 15 minutes | Unclear refunds and courier cancellations wait until someone presses the check button |
 | `notifications:retry` | 30 minutes | Failed emails are not tried again by themselves |
 | `nimbuspost:sync-tracking` | 1 hour | Tracking is updated only from the order page |
+| `orders:expire-unpaid` | Every 5 minutes | Stock of unpaid online orders stays reserved until someone opens the order or uses Sales → Unpaid online orders |
 | `carts:prune-guest` | Daily | Old rows stay; expired carts are ignored anyway |
 | `images:sizes` | Daily | Only pictures copied in by hand lack small copies |
 

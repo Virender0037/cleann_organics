@@ -17,6 +17,7 @@ class OrderPolicies
     private const DEFAULTS = [
         'customer_cancellation' => '0', 'cancel_until' => 'confirmed', 'cancel_cod' => '1', 'cancel_prepaid' => '1', 'partial_cancellation' => '0',
         'customer_returns' => '0', 'refund_second_person' => '1', 'razorpay_refunds' => '0',
+        'unpaid_release' => '1', 'unpaid_minutes' => '30',
     ];
 
     public function all(): array

@@ -25,6 +25,12 @@
                 <span class="font-body--xl-500">₹{{ number_format((float) $payment->amount, 2) }}</span>
               </div>
 
+              @if ($secondsLeft !== null)
+                <p id="pay-deadline" class="font-body--md-400" style="text-align:center;margin-bottom:16px;" data-seconds="{{ $secondsLeft }}">
+                  Please pay by <strong>{{ $order->payment_expires_at->inStoreTime()->format('g:i A') }}</strong>. We keep your items until then<span data-left aria-hidden="true"></span>.
+                </p>
+              @endif
+
               @if ($gatewayError)
                 <p class="font-body--md-400" style="color:#b3261e;text-align:center;margin-bottom:16px;">{{ $gatewayError }}</p>
                 <div style="display:flex;gap:12px;justify-content:center;">
@@ -60,6 +66,20 @@
 
           var payLabel = payButton.getAttribute('data-label');
           var completing = false;
+          // Counted from when the page was made, so a wrong clock on the customer's device does not matter.
+          var deadline = document.getElementById('pay-deadline');
+          var endsAt = deadline ? performance.now() + Number(deadline.getAttribute('data-seconds')) * 1000 : null;
+          function secondsLeft() { return endsAt === null ? null : Math.max(0, Math.round((endsAt - performance.now()) / 1000)); }
+          if (deadline) {
+            var tick = setInterval(function () {
+              var left = secondsLeft();
+              deadline.querySelector('[data-left]').textContent = ' (' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ' left)';
+              if (left > 0) return;
+              clearInterval(tick);
+              // The server asks Razorpay what happened and shows the result.
+              if (!completing) { payButton.disabled = true; window.location.reload(); }
+            }, 1000);
+          }
           var scriptMissing = false;
 
           function showStatus(message, isError) {
@@ -106,6 +126,7 @@
               return;
             }
 
+            if (secondsLeft() === 0) { window.location.reload(); return; }
             setBusy(true);
             showStatus('', false);
 
@@ -136,6 +157,8 @@
                   preferences: { show_default_blocks: true }
                 }
               },
+              // Razorpay closes its window by itself when the time is over.
+              timeout: secondsLeft() === null ? undefined : secondsLeft(),
               retry: { enabled: true },
               theme: { color: '#2c742f' },
               handler: function (response) {

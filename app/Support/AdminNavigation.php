@@ -32,6 +32,7 @@ class AdminNavigation
             ['Sales', 'ph-shopping-cart', [
                 ['Orders', 'admin.sales.orders.index'],
                 ['Payments', 'admin.sales.payments.index'],
+                ['Unpaid online orders', 'admin.sales.unpaid.index'],
                 ['Coupons', 'admin.sales.coupons.index'],
                 ['Cancellations', 'admin.sales.cancellations.index'],
                 ['Returns', 'admin.sales.returns.index'],

@@ -14,6 +14,7 @@ use App\Models\ShippingRate;
 use App\Models\ShippingZone;
 use App\Models\TaxRate;
 use App\Services\Inventory\StockService;
+use App\Services\Orders\UnpaidOrders;
 use App\Services\Payment\RazorpayPaymentService;
 use App\Services\Payment\RazorpayService;
 use App\Services\Shipping\FulfilmentService;
@@ -541,6 +542,11 @@ class CheckoutService
                 'billing_same_as_shipping' => true,
                 'shipping_zone_name' => $shippingZoneName,
             ]);
+
+            // Online payment: the items are kept for a limited time only.
+            if ($paymentMethod === 'razorpay' && $deadline = app(UnpaidOrders::class)->deadline()) {
+                $order->forceFill(['payment_expires_at' => $deadline])->saveQuietly();
+            }
 
             // Always in the same order, so two customers with the same products can never wait for each other.
             foreach ($lines->sortBy(fn (array $line) => $line['variant']->id) as $line) {

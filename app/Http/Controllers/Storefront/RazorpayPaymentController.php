@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\Orders\UnpaidOrders;
 use App\Services\Payment\RazorpayPaymentService;
 use App\Services\Payment\RazorpayService;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +26,7 @@ class RazorpayPaymentController extends Controller
     public function __construct(
         private readonly RazorpayService $razorpay,
         private readonly RazorpayPaymentService $paymentService,
+        private readonly UnpaidOrders $unpaid,
     ) {}
 
     public function show(Order $order): View|RedirectResponse
@@ -51,6 +53,18 @@ class RazorpayPaymentController extends Controller
             return redirect()->route('orders.show', $order)->with('success', 'Payment successful! Order #'.$order->order_number);
         }
 
+        // The time to pay is over. The scheduler does the same; doing it here too means the customer sees the real state
+        // at once and can never pay for items that are about to be released.
+        if ($order->isPaymentOverdue()) {
+            if (Cache::add('razorpay.expire.order.'.$order->id, true, 30)) {
+                $this->unpaid->settle($order);
+            }
+
+            return $order->fresh()->isPaymentOverdue()
+                ? redirect()->route('orders.show', $order)
+                : redirect()->route('orders.show', $order)->with(...($order->fresh()->payment_status === 'paid' ? ['success', 'Payment successful! Order #'.$order->order_number] : ['error', 'The time to pay for this order is over.']));
+        }
+
         $gatewayError = null;
         $payment = $order->payment;
 
@@ -67,6 +81,10 @@ class RazorpayPaymentController extends Controller
                 $payment = $this->paymentService->ensureGatewayOrder($order);
                 $mode = $this->paymentService->modeOf($payment);
             } catch (\Throwable $e) {
+                if ($order->fresh()->order_status === 'cancelled') {
+                    return redirect()->route('orders.show', $order);
+                }
+
                 $gatewayError = 'We could not start the payment right now. Please try again in a moment, or choose Cash on Delivery instead.';
             }
         }
@@ -82,6 +100,7 @@ class RazorpayPaymentController extends Controller
             'customerName' => $user->name,
             'customerEmail' => $user->email,
             'customerPhone' => $order->shipping_phone,
+            'secondsLeft' => $order->payment_expires_at ? max(0, (int) now()->diffInSeconds($order->payment_expires_at, false)) : null,
         ]);
     }
 

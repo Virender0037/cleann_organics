@@ -56,7 +56,8 @@ class OrderNotificationObserver
             'shipped' => $this->notifier->customer('order_shipped', $email, $order, self::courier($order->activeShipment()->first()) + self::variables($order)),
             'delivered' => $this->notifier->customer('order_delivered', $email, $order, self::variables($order)),
             // "Cancellation approved" says the same and comes from the same click: never both.
-            'cancelled' => app(NotificationTemplates::class)->enabled('cancellation_approved') ? null : $this->notifier->customer('order_cancelled', $email, $order, self::variables($order)),
+            // Never paid and never announced: an expired order needs no email either.
+            'cancelled' => $order->isExpired() || app(NotificationTemplates::class)->enabled('cancellation_approved') ? null : $this->notifier->customer('order_cancelled', $email, $order, self::variables($order)),
             default => null,
         };
     }
@@ -82,13 +83,14 @@ class OrderNotificationObserver
 
         match ($payment->status) {
             'paid' => [
-                $by === 'razorpay' ? $this->placed($order) : null,
+                // Too late for a cancelled order: the payment is confirmed, the order is not.
+                $by === 'razorpay' && $order->order_status !== 'cancelled' ? $this->placed($order) : null,
                 $this->notifier->customer('payment_received', $email, $payment, self::variables($order)),
                 // Cash and bank transfers are recorded by an admin: nobody needs an email about their own click.
                 $by === 'razorpay' ? $this->notifier->admins('admin_payment_received', $payment, self::adminVariables($order)) : null,
             ],
             // At most one a day for an order, however often the customer tries.
-            'failed' => [
+            'failed' => $order->order_status === 'cancelled' ? null : [
                 $this->notifier->customer('payment_failed', $email, $payment, self::variables($order), now()->toDateString()),
                 $this->notifier->admins('admin_payment_failed', $payment, self::adminVariables($order), now()->toDateString()),
             ],

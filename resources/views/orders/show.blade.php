@@ -25,7 +25,12 @@
     <x-frontend.account-page title="Order Details" active="orders" :items="[['My account', route('user-dashboard')], ['Orders', route('order-history')], ['#'.$order->order_number, route('orders.show', $order)]]">
         <p class="sf-account__who"><strong>#{{ $order->order_number }}</strong> placed on {{ $order->created_at->inStoreTime()->format('d M Y') }} <x-frontend.order-status :status="$order->order_status" /></p>
 
-        @if ($cancelled)
+        @if ($order->isExpired() && $unpaid)
+            <div class="alert alert-danger">
+                <p style="margin-bottom:12px;">This order was not paid in time, so it is closed and its items are on sale again. If money left your account, please do not pay again: it will be matched to this order or refunded. Contact us if you do not hear from us.</p>
+                <form method="POST" action="{{ route('orders.again', $order) }}">@csrf <button type="submit" class="button button--md">Put the items back in my cart</button></form>
+            </div>
+        @elseif ($cancelled)
             <p class="alert alert-danger">This order was cancelled{{ $order->cancelled_at ? ' on '.$order->cancelled_at->inStoreTime()->format('d M Y') : '' }}.</p>
         @else
             <ol class="sf-track" aria-label="Order progress">
@@ -148,10 +153,18 @@
                 </dl>
 
                 @if ($order->payment_method === 'razorpay' && $unpaid && ! $cancelled)
+                    @if ($order->isPaymentOverdue())
+                        <p class="sf-totals__note" role="status">The time to pay for this order is over. We are checking with Razorpay whether a payment arrived. Please do not pay again.</p>
+                        <a href="{{ route('orders.pay', $order) }}" class="button button--md button--outline w-100">Check again</a>
+                    @else
+                    @if ($order->payment_expires_at)
+                        <p class="sf-totals__note">Please pay by <strong>{{ $order->payment_expires_at->inStoreTime()->format('g:i A, d M Y') }}</strong>. We keep your items until then.</p>
+                    @endif
                     @if ($order->payment_status === 'failed')
                         <p class="sf-inline-error">Your last payment attempt didn't go through. Please try again.</p>
                     @endif
                     <a href="{{ route('orders.pay', $order) }}" class="button button--lg w-100">Complete Payment</a>
+                    @endif
                 @elseif ($order->payment_method === 'bank_transfer' && $unpaid && ! $cancelled)
                     @php $bank = app(\App\Services\Payment\BankTransferDetails::class)->details(); @endphp
                     <div class="sf-bank" data-bank-details>

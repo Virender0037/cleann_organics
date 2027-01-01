@@ -53,6 +53,7 @@ function outside(array $answers = []): void
         '*/v2/orders' => $call('nimbus.order', $answers['order'] ?? fn () => Http::response(['success' => true, 'data' => ['order_id' => 'NP'.random_int(1, 1e9)]])),
         '*/v2/tracking/*' => $call('nimbus.track', $answers['track'] ?? fn () => Http::response(['success' => true, 'data' => ['orderStatus' => 'booked']])),
         '*/v2/serviceability' => Http::response(['success' => true, 'data' => ['available' => [['courier' => 'x']]]]),
+        '*/v1/orders/*/payments' => $call('razorpay.payments', $answers['payments'] ?? fn () => Http::response(['items' => []])),
         '*/v1/orders' => $call('razorpay.order', fn ($request) => Http::response(['id' => 'order_'.random_int(1, 1e9), 'amount' => $request['amount'], 'currency' => 'INR'])),
     ]);
 }

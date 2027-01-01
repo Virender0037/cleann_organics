@@ -25,6 +25,7 @@ use App\Services\Inventory\StockService;
 use App\Services\Orders\CancellationService;
 use App\Services\Orders\RefundService;
 use App\Services\Orders\ReturnService;
+use App\Services\Orders\UnpaidOrders;
 use App\Services\Payment\ManualUpiPaymentService;
 use App\Services\Payment\RazorpayPaymentService;
 use App\Services\Shipping\FulfilmentService;
@@ -85,6 +86,16 @@ $webhook = function (string $event, array $payload) {
 
     return app(RazorpayWebhookController::class)->handle($request)->getData(true)['message'];
 };
+$overdue = function (int $left = 9, int $units = 1) use ($make) {
+    $order = $make->razorpayOrder(500, 'live', ['paid' => false, 'order_status' => 'pending', 'confirmed_at' => null, 'payment_expires_at' => now()->subMinute()]);
+    $order->payment->update(['gateway_payment_id' => null]);
+    app(StockService::class)->set($order->items->first()->product_variant_id, $left, 'adjustment');
+
+    return ['o' => $order->id, 'v' => $order->items->first()->product_variant_id, 'g' => $order->payment->gateway_order_id];
+};
+$pays = fn (array $d, string $id = 'pay_A') => $webhook('payment.captured', ['payment' => ['entity' => ['id' => $id, 'order_id' => $d['g'], 'amount' => 50000, 'currency' => 'INR', 'status' => 'captured']]]);
+$settles = fn (array $d) => app(UnpaidOrders::class)->settle(Order::find($d['o']));
+$moves = fn (array $d, string $type) => StockMovement::where('order_id', $d['o'])->where('type', $type)->count();
 $approved = function (Order $order, int $paise) use ($make) {
     $refunds = app(RefundService::class);
 
@@ -92,6 +103,54 @@ $approved = function (Order $order, int $paise) use ($make) {
 };
 
 return [
+    // ---------------------------------------------------------------- Unpaid online orders
+    'expire' => ['The same unpaid order expires 8 times', 8,
+        fn () => $overdue(),
+        fn ($d) => $settles($d),
+        fn ($d, $r) => ['released by 1' => count(array_filter($r, fn ($x) => $x['value'] === 'released')) === 1, 'stock back once' => $stock($d['v']) === 10 && $moves($d, 'expiry') === 1, 'history adds up' => $balanced($d['v'])]],
+    'expire_capture' => ['The payment arrives while the order expires', 8,
+        fn () => $overdue(),
+        fn ($d, $i) => $i % 2 ? $settles($d) : $pays($d),
+        fn ($d, $r) => ['paid and going on' => Payment::sole()->status === 'paid' && Order::find($d['o'])->order_status === 'confirmed', 'the unit is taken exactly once' => $stock($d['v']) === 9, 'released as often as taken again' => $moves($d, 'expiry') === $moves($d, 'sale'), 'no refund' => Refund::count() === 0, 'history adds up' => $balanced($d['v'])]],
+    'expire_cancel' => ['Staff cancel an order while it expires', 8,
+        fn () => $overdue() + ['c' => 0],
+        function ($d, $i) use ($settles, $make) {
+            if ($i % 2) {
+                return $settles($d);
+            }
+
+            $service = app(CancellationService::class);
+
+            return $service->approve($service->request(Order::find($d['o']), 'x', $admin = $make->admin(), true), $admin)->status;
+        },
+        fn ($d, $r) => ['cancelled' => Order::find($d['o'])->order_status === 'cancelled', 'stock back once' => $stock($d['v']) === 10 && $moves($d, 'expiry') + $moves($d, 'cancellation') === 1, 'history adds up' => $balanced($d['v'])]],
+    'late_last_unit' => ['A late payment and 6 customers want the last unit', 8,
+        function () use ($overdue, $settles, $make) {
+            outside();
+            $d = $overdue(0);
+            $settles($d);
+
+            return $d + ['u' => array_map(fn () => $make->shopper($d['v'], 1), range(1, 6))];
+        },
+        fn ($d, $i) => $i < 2 ? $pays($d) : $checkout(...$d['u'][$i - 2]),
+        fn ($d, $r) => ['sold once' => $stock($d['v']) === 0 && Order::whereIn('order_status', ['confirmed', 'pending'])->count() === 1, 'money kept in order' => Payment::where('order_id', $d['o'])->value('status') === 'paid', 'goods or refund, never both' => (Order::find($d['o'])->order_status === 'confirmed') === (Refund::count() === 0), 'history adds up' => $balanced($d['v'])]],
+    'expire_many' => ['4 orders with the same two products expire while 4 customers buy them (deadlock test)', 8,
+        function () use ($make) {
+            [$a, $b] = [$make->variant(50), $make->variant(50)];
+            config(['services.razorpay.key' => 'rzp_live_KEY']);
+            $orders = array_map(fn ($i) => $make->orderOf($i % 2 ? [[$a, 1], [$b, 1]] : [[$b, 1], [$a, 1]], ['payment_method' => 'razorpay', 'paid' => false, 'order_status' => 'pending', 'payment_expires_at' => now()->subMinute(), 'payment' => ['gateway_mode' => 'live', 'gateway_order_id' => 'order_m'.$i]])->id, range(0, 3));
+            $users = array_map(function ($i) use ($make, $a, $b) {
+                [$first, $second] = $i % 2 ? [$a, $b] : [$b, $a];
+                $user = $make->shopper($first->id, 1);
+                Cart::where('user_id', $user[0])->first()->items()->create(['product_variant_id' => $second->id, 'product_id' => $second->product_id, 'quantity' => 1, 'unit_price' => 100, 'total_price' => 100]);
+
+                return $user;
+            }, range(0, 3));
+
+            return ['a' => $a->id, 'b' => $b->id, 'o' => $orders, 'u' => $users];
+        },
+        fn ($d, $i) => $i < 4 ? $settles(['o' => $d['o'][$i]]) : $checkout(...$d['u'][$i - 4]),
+        fn ($d, $r) => ['all done' => $ok($r) === 8, 'all expired' => Order::whereNotNull('expired_at')->count() === 4, 'stock 50' => $stock($d['a']) === 50 && $stock($d['b']) === 50, 'history adds up' => $balanced($d['a']) && $balanced($d['b'])]],
     // ---------------------------------------------------------------- Checkout
     'last_units' => ['8 customers buy the last 3 units', 8,
         function () use ($make) {
